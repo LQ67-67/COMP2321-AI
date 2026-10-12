@@ -1,35 +1,32 @@
 """
 COMP2321 Artificial Intelligence - Coursework 1
-8-Puzzle Search Studio: Native macOS System Preferences / Inspector Style GUI
--------------------------------------------------------------------------------
-Submission Constraints Compliance:
-1. Entire algorithm logic, supporting functions, and native desktop GUI are
-   self-contained inside this single file (agent.py).
-2. Uses strictly Python's built-in standard library (tkinter, collections, heapq,
-   itertools, time, tracemalloc, math, random, typing).
-   Zero third-party packages (no NumPy, SciPy, PyTorch, etc.).
-3. Safe import hooks for coursework environments (chessmaker, board_utils).
-4. Dual-mode execution:
-   - Direct run (`python3 agent.py`): Launches native macOS desktop studio.
-   - Benchmark run (`python3 agent.py --benchmark`): Runs empirical CLI test suite.
-   - Module import (`from agent import Agent, solve`): Headless API for autograders.
--------------------------------------------------------------------------------
+8-Puzzle Problem Solver and Interactive Visualizer
+
+This module implements:
+1. The 8-puzzle domain model and legal moves.
+2. Solvability check based on inversion count parity.
+3. Heuristic functions (Misplaced Tiles, Manhattan Distance, Linear Conflict).
+4. Classical search algorithms (BFS, Greedy Best-First Search, A* Search).
+5. An interactive Tkinter desktop GUI for step-by-step playback and tree visualization.
+6. A benchmark demonstration for evaluating search performance.
 """
 
 import sys
 import time
-import math
 import random
-from typing import List, Tuple, Dict, Optional, Any, Callable
 from collections import deque
 from heapq import heappush, heappop
-from itertools import count
-
-# Standard library Tkinter for Graphical User Interface
 import tkinter as tk
 from tkinter import ttk, messagebox
 
-# Safe hooks for coursework environment compatibility
+# Optional standard library module for memory measurement
+try:
+    import tracemalloc
+    HAS_TRACEMALLOC = True
+except ImportError:
+    HAS_TRACEMALLOC = False
+
+# Optional environment hooks for coursework compatibility
 try:
     import chessmaker  # type: ignore
 except ImportError:
@@ -40,20 +37,13 @@ try:
 except ImportError:
     board_utils = None
 
-# Standard library memory tracking
-try:
-    import tracemalloc
-    HAS_TRACEMALLOC = True
-except ImportError:
-    HAS_TRACEMALLOC = False
-
 
 # =============================================================================
-# 1. DOMAIN MODEL & STATE REPRESENTATION
+# 1. Puzzle Representation and Rules
 # =============================================================================
 
-# Canonical goal state represented as an immutable tuple of 9 integers (0 = blank)
-GOAL_STATE: Tuple[int, ...] = (1, 2, 3, 4, 5, 6, 7, 8, 0)
+# Standard 8-puzzle goal state (0 represents the blank space)
+GOAL_STATE = (1, 2, 3, 4, 5, 6, 7, 8, 0)
 
 ACTION_UP = "UP"
 ACTION_DOWN = "DOWN"
@@ -61,6 +51,7 @@ ACTION_LEFT = "LEFT"
 ACTION_RIGHT = "RIGHT"
 ALL_ACTIONS = (ACTION_UP, ACTION_DOWN, ACTION_LEFT, ACTION_RIGHT)
 
+# Row and column movement deltas for the blank space
 ACTION_DELTAS = {
     ACTION_UP: (-1, 0),
     ACTION_DOWN: (1, 0),
@@ -69,8 +60,8 @@ ACTION_DELTAS = {
 }
 
 
-def is_valid_state(state: Any) -> bool:
-    """Validate that the state is a valid 3x3 permutation of numbers 0 through 8."""
+def is_valid_state(state):
+    """Check if state is a valid 9-element permutation of numbers 0 to 8."""
     if not isinstance(state, (tuple, list)):
         return False
     if len(state) != 9:
@@ -78,142 +69,149 @@ def is_valid_state(state: Any) -> bool:
     return sorted(state) == list(range(9))
 
 
-def count_inversions(state: Tuple[int, ...]) -> int:
-    """
-    Calculate inversion count of nonzero tiles.
-    An inversion occurs when tile i > tile j for i < j in row-major order.
-    """
-    tiles = [t for t in state if t != 0]
+def count_inversions(state):
+    """Count the number of inversions in the state, ignoring the blank tile (0)."""
+    tiles = [tile for tile in state if tile != 0]
     inversions = 0
-    n = len(tiles)
-    for i in range(n):
-        for j in range(i + 1, n):
+    for i in range(len(tiles)):
+        for j in range(i + 1, len(tiles)):
             if tiles[i] > tiles[j]:
                 inversions += 1
     return inversions
 
 
-def is_solvable(state: Tuple[int, ...], goal: Tuple[int, ...] = GOAL_STATE) -> bool:
+def is_solvable(state, goal=GOAL_STATE):
     """
-    Mathematical solvability invariant:
-    On an odd-width board (3x3), legal sliding moves strictly preserve inversion parity:
-        count_inversions(state) % 2 == count_inversions(goal) % 2
-    Since canonical goal has 0 inversions (even), state is solvable iff inversions is even.
+    Check if a state can reach the goal.
+    In a 3x3 sliding puzzle, each legal move preserves the inversion parity.
+    Because the goal has 0 inversions (even), a state is solvable if and only if
+    its inversion count is also even.
     """
     return (count_inversions(state) % 2) == (count_inversions(goal) % 2)
 
 
-def get_successors(state: Tuple[int, ...]) -> List[Tuple[str, Tuple[int, ...], int]]:
+def get_successors(state):
     """
-    Generate all legal successors of state.
-    Returns: list of (action_name, next_state, step_cost).
-    Uniform step cost = 1.
+    Generate all legal next states from the current state.
+    Returns a list of tuples: (action, next_state, step_cost).
+    Every move has a step cost of 1.
     """
     zero_idx = state.index(0)
-    zero_r, zero_c = divmod(zero_idx, 3)
+    zero_row = zero_idx // 3
+    zero_col = zero_idx % 3
     successors = []
 
-    for action, (dr, dc) in ACTION_DELTAS.items():
-        new_r, new_c = zero_r + dr, zero_c + dc
-        if 0 <= new_r < 3 and 0 <= new_c < 3:
-            swap_idx = new_r * 3 + new_c
-            new_state_list = list(state)
-            new_state_list[zero_idx], new_state_list[swap_idx] = (
-                new_state_list[swap_idx],
-                new_state_list[zero_idx],
-            )
-            successors.append((action, tuple(new_state_list), 1))
+    for action, (d_row, d_col) in ACTION_DELTAS.items():
+        new_row = zero_row + d_row
+        new_col = zero_col + d_col
+
+        # Check if the new blank position is within the 3x3 board
+        if 0 <= new_row < 3 and 0 <= new_col < 3:
+            swap_idx = new_row * 3 + new_col
+            state_list = list(state)
+            # Swap blank with adjacent tile
+            state_list[zero_idx], state_list[swap_idx] = state_list[swap_idx], state_list[zero_idx]
+            next_state = tuple(state_list)
+            successors.append((action, next_state, 1))
 
     return successors
 
 
 # =============================================================================
-# 2. HEURISTIC FUNCTIONS
+# 2. Heuristic Functions
 # =============================================================================
 
-GOAL_POSITIONS: Dict[int, Tuple[int, int]] = {
-    tile: divmod(idx, 3) for idx, tile in enumerate(GOAL_STATE)
-}
+# Precompute goal positions: {tile: (row, col)}
+GOAL_POSITIONS = {tile: (idx // 3, idx % 3) for idx, tile in enumerate(GOAL_STATE)}
 
 
-def misplaced_tiles(state: Tuple[int, ...], goal: Tuple[int, ...] = GOAL_STATE) -> int:
-    """Heuristic h1: Number of misplaced tiles (excluding blank 0). Admissible."""
+def misplaced_tiles(state, goal=GOAL_STATE):
+    """Heuristic h1: Count tiles that are not in their goal position (ignoring 0)."""
     count = 0
-    for idx, tile in enumerate(state):
-        if tile != 0 and tile != goal[idx]:
+    for i in range(9):
+        tile = state[i]
+        if tile != 0 and tile != goal[i]:
             count += 1
     return count
 
 
-def manhattan_distance(state: Tuple[int, ...], goal: Tuple[int, ...] = GOAL_STATE) -> int:
+def manhattan_distance(state, goal=GOAL_STATE):
     """
-    Heuristic h2: Sum of Manhattan distances of all numbered tiles (excluding 0)
-    from their goal slots. Admissible and consistent (monotone).
+    Heuristic h2: Sum of horizontal and vertical distances of tiles to goal slots.
+    Admissible and consistent for unit-cost moves.
     """
-    dist = 0
-    for idx, tile in enumerate(state):
+    total_dist = 0
+    for i in range(9):
+        tile = state[i]
         if tile != 0:
-            goal_r, goal_c = GOAL_POSITIONS[tile]
-            curr_r, curr_c = divmod(idx, 3)
-            dist += abs(curr_r - goal_r) + abs(curr_c - goal_c)
-    return dist
+            current_row = i // 3
+            current_col = i % 3
+            goal_row, goal_col = GOAL_POSITIONS[tile]
+            total_dist += abs(current_row - goal_row) + abs(current_col - goal_col)
+    return total_dist
 
 
-def linear_conflict(state: Tuple[int, ...], goal: Tuple[int, ...] = GOAL_STATE) -> int:
-    """Heuristic h3: Manhattan Distance + Linear Conflict. Strictly admissible."""
+def linear_conflict(state, goal=GOAL_STATE):
+    """
+    Heuristic h3: Manhattan distance plus 2 for each linear conflict.
+    A conflict occurs when two tiles are in their goal row or column,
+    but in reversed order.
+    """
     md = manhattan_distance(state, goal)
     conflicts = 0
 
-    # Row conflicts
+    # Check conflicts in each row
     for r in range(3):
         row_tiles = [state[r * 3 + c] for c in range(3) if state[r * 3 + c] != 0]
         for i in range(len(row_tiles)):
             for j in range(i + 1, len(row_tiles)):
-                tj, tk = row_tiles[i], row_tiles[j]
-                gr_j, gc_j = GOAL_POSITIONS[tj]
-                gr_k, gc_k = GOAL_POSITIONS[tk]
-                if gr_j == r and gr_k == r and gc_j > gc_k:
+                tile_a = row_tiles[i]
+                tile_b = row_tiles[j]
+                gr_a, gc_a = GOAL_POSITIONS[tile_a]
+                gr_b, gc_b = GOAL_POSITIONS[tile_b]
+                if gr_a == r and gr_b == r and gc_a > gc_b:
                     conflicts += 1
 
-    # Column conflicts
+    # Check conflicts in each column
     for c in range(3):
         col_tiles = [state[r * 3 + c] for r in range(3) if state[r * 3 + c] != 0]
         for i in range(len(col_tiles)):
             for j in range(i + 1, len(col_tiles)):
-                tj, tk = col_tiles[i], col_tiles[j]
-                gr_j, gc_j = GOAL_POSITIONS[tj]
-                gr_k, gc_k = GOAL_POSITIONS[tk]
-                if gr_j == c and gr_k == c and gr_j > gr_k:
+                tile_a = col_tiles[i]
+                tile_b = col_tiles[j]
+                gr_a, gc_a = GOAL_POSITIONS[tile_a]
+                gr_b, gc_b = GOAL_POSITIONS[tile_b]
+                if gr_a == c and gr_b == c and gr_a > gr_b:
                     conflicts += 1
 
     return md + (2 * conflicts)
 
 
 # =============================================================================
-# 3. SEARCH RESULT STRUCTURE
+# 3. Search Result Container
 # =============================================================================
 
 class SearchResult:
-    """Structured container holding all metrics and results of a search execution."""
+    """Stores the metrics and results of a search execution."""
     def __init__(
         self,
-        success: bool,
-        status: str,
-        path: Optional[List[Tuple[int, ...]]],
-        actions: Optional[List[str]],
-        cost: int,
-        expanded_nodes: int,
-        generated_nodes: int,
-        peak_frontier: int,
-        runtime_seconds: float,
-        peak_memory_kb: float,
-        algorithm_name: str,
-        heuristic_name: str,
+        success,
+        status,
+        path,
+        actions,
+        cost,
+        expanded_nodes,
+        generated_nodes,
+        peak_frontier,
+        runtime_seconds,
+        peak_memory_kb,
+        algorithm_name,
+        heuristic_name,
     ):
         self.success = success
         self.status = status
-        self.path = path or []
-        self.actions = actions or []
+        self.path = path if path is not None else []
+        self.actions = actions if actions is not None else []
         self.cost = cost
         self.expanded_nodes = expanded_nodes
         self.generated_nodes = generated_nodes
@@ -223,7 +221,8 @@ class SearchResult:
         self.algorithm_name = algorithm_name
         self.heuristic_name = heuristic_name
 
-    def summary(self) -> Dict[str, Any]:
+    def summary(self):
+        """Return a dictionary summary of the search result."""
         return {
             "success": self.success,
             "status": self.status,
@@ -238,7 +237,7 @@ class SearchResult:
             "heuristic": self.heuristic_name,
         }
 
-    def __repr__(self) -> str:
+    def __repr__(self):
         return (
             f"SearchResult(status={self.status}, cost={self.cost}, moves={len(self.actions)}, "
             f"expanded={self.expanded_nodes}, generated={self.generated_nodes}, "
@@ -246,36 +245,38 @@ class SearchResult:
         )
 
 
-def _reconstruct_solution(
-    parent_map: Dict[Tuple[int, ...], Optional[Tuple[Tuple[int, ...], str]]],
-    goal_state: Tuple[int, ...]
-) -> Tuple[List[Tuple[int, ...]], List[str]]:
+def _reconstruct_solution(parent_map, goal_state):
+    """Trace back from goal to start using parent pointers."""
     path = []
     actions = []
-    curr = goal_state
-    while curr is not None:
-        path.append(curr)
-        info = parent_map.get(curr)
-        if info is not None:
-            parent_state, action = info
+    current = goal_state
+
+    while current is not None:
+        path.append(current)
+        parent_info = parent_map.get(current)
+        if parent_info is not None:
+            parent_state, action = parent_info
             actions.append(action)
-            curr = parent_state
+            current = parent_state
         else:
-            curr = None
+            current = None
+
+    # Reverse because we traced backwards from goal to start
     path.reverse()
     actions.reverse()
     return path, actions
 
 
 # =============================================================================
-# 4. CORE SEARCH ALGORITHMS
+# 4. Search Algorithms
 # =============================================================================
 
-def breadth_first_search(
-    start_state: Tuple[int, ...],
-    goal_state: Tuple[int, ...] = GOAL_STATE
-) -> SearchResult:
-    """Breadth-First Search (BFS) - Uninformed optimal baseline."""
+def breadth_first_search(start_state, goal_state=GOAL_STATE):
+    """
+    Breadth-First Search (BFS).
+    Explores the state space level by level using a FIFO queue.
+    Guarantees an optimal solution for unit-cost actions.
+    """
     if not is_valid_state(start_state):
         return SearchResult(False, "INVALID_STATE", None, None, 0, 0, 0, 0, 0.0, 0.0, "BFS", "None")
 
@@ -286,6 +287,7 @@ def breadth_first_search(
         tracemalloc.start()
     t_start = time.perf_counter()
 
+    # If the start state is already the goal
     if start_state == goal_state:
         elapsed = time.perf_counter() - t_start
         peak_mem = (tracemalloc.get_traced_memory()[1] / 1024) if HAS_TRACEMALLOC else 0.0
@@ -294,22 +296,25 @@ def breadth_first_search(
         return SearchResult(True, "SUCCESS", [start_state], [], 0, 0, 1, 1, elapsed, peak_mem, "BFS", "None")
 
     frontier = deque([start_state])
-    parent_map: Dict[Tuple[int, ...], Optional[Tuple[Tuple[int, ...], str]]] = {start_state: None}
-    
+    parent_map = {start_state: None}
+
     expanded_nodes = 0
     generated_nodes = 1
     peak_frontier = 1
 
-    while frontier:
-        peak_frontier = max(peak_frontier, len(frontier))
-        curr_state = frontier.popleft()
+    while len(frontier) > 0:
+        if len(frontier) > peak_frontier:
+            peak_frontier = len(frontier)
+
+        current_state = frontier.popleft()
         expanded_nodes += 1
 
-        for action, next_state, _ in get_successors(curr_state):
+        for action, next_state, _ in get_successors(current_state):
             if next_state not in parent_map:
-                parent_map[next_state] = (curr_state, action)
+                parent_map[next_state] = (current_state, action)
                 generated_nodes += 1
 
+                # Early goal test when generating nodes in BFS
                 if next_state == goal_state:
                     path, actions = _reconstruct_solution(parent_map, next_state)
                     elapsed = time.perf_counter() - t_start
@@ -331,12 +336,12 @@ def breadth_first_search(
     return SearchResult(False, "FAILED", None, None, 0, expanded_nodes, generated_nodes, peak_frontier, elapsed, peak_mem, "BFS", "None")
 
 
-def greedy_best_first_search(
-    start_state: Tuple[int, ...],
-    heuristic: Callable[[Tuple[int, ...], Tuple[int, ...]], int] = manhattan_distance,
-    goal_state: Tuple[int, ...] = GOAL_STATE
-) -> SearchResult:
-    """Greedy Best-First Search - Evaluation: f(n) = h(n). Informed, non-optimal."""
+def greedy_best_first_search(start_state, heuristic=manhattan_distance, goal_state=GOAL_STATE):
+    """
+    Greedy Best-First Search.
+    Selects the node with the lowest heuristic value: f(n) = h(n).
+    Fast, but not guaranteed to find the shortest path.
+    """
     h_name = heuristic.__name__ if hasattr(heuristic, "__name__") else "custom"
 
     if not is_valid_state(start_state):
@@ -349,27 +354,30 @@ def greedy_best_first_search(
         tracemalloc.start()
     t_start = time.perf_counter()
 
-    serial = count()
+    entry_count = 0
     h_start = heuristic(start_state, goal_state)
-    frontier: List[Tuple[int, int, Tuple[int, ...]]] = [(h_start, next(serial), start_state)]
-    parent_map: Dict[Tuple[int, ...], Optional[Tuple[Tuple[int, ...], str]]] = {start_state: None}
+    # Frontier stores (priority, tie_breaker, state)
+    frontier = [(h_start, entry_count, start_state)]
+    parent_map = {start_state: None}
     visited = set()
 
     expanded_nodes = 0
     generated_nodes = 1
     peak_frontier = 1
 
-    while frontier:
-        peak_frontier = max(peak_frontier, len(frontier))
-        _, _, curr_state = heappop(frontier)
+    while len(frontier) > 0:
+        if len(frontier) > peak_frontier:
+            peak_frontier = len(frontier)
 
-        if curr_state in visited:
+        _, _, current_state = heappop(frontier)
+
+        if current_state in visited:
             continue
-        visited.add(curr_state)
+        visited.add(current_state)
         expanded_nodes += 1
 
-        if curr_state == goal_state:
-            path, actions = _reconstruct_solution(parent_map, curr_state)
+        if current_state == goal_state:
+            path, actions = _reconstruct_solution(parent_map, current_state)
             elapsed = time.perf_counter() - t_start
             peak_mem = (tracemalloc.get_traced_memory()[1] / 1024) if HAS_TRACEMALLOC else 0.0
             if HAS_TRACEMALLOC:
@@ -380,12 +388,13 @@ def greedy_best_first_search(
                 elapsed, peak_mem, "Greedy", h_name
             )
 
-        for action, next_state, _ in get_successors(curr_state):
+        for action, next_state, _ in get_successors(current_state):
             if next_state not in visited and next_state not in parent_map:
-                parent_map[next_state] = (curr_state, action)
+                parent_map[next_state] = (current_state, action)
                 generated_nodes += 1
                 h_val = heuristic(next_state, goal_state)
-                heappush(frontier, (h_val, next(serial), next_state))
+                entry_count += 1
+                heappush(frontier, (h_val, entry_count, next_state))
 
     elapsed = time.perf_counter() - t_start
     peak_mem = (tracemalloc.get_traced_memory()[1] / 1024) if HAS_TRACEMALLOC else 0.0
@@ -394,12 +403,12 @@ def greedy_best_first_search(
     return SearchResult(False, "FAILED", None, None, 0, expanded_nodes, generated_nodes, peak_frontier, elapsed, peak_mem, "Greedy", h_name)
 
 
-def astar_search(
-    start_state: Tuple[int, ...],
-    heuristic: Callable[[Tuple[int, ...], Tuple[int, ...]], int] = manhattan_distance,
-    goal_state: Tuple[int, ...] = GOAL_STATE
-) -> SearchResult:
-    """A* Search - Evaluation: f(n) = g(n) + h(n). Guaranteed optimal with admissible heuristic."""
+def astar_search(start_state, heuristic=manhattan_distance, goal_state=GOAL_STATE):
+    """
+    A* Search.
+    Evaluation function: f(n) = g(n) + h(n).
+    Guaranteed to return the optimal path when h(n) is admissible and consistent.
+    """
     h_name = heuristic.__name__ if hasattr(heuristic, "__name__") else "custom"
 
     if not is_valid_state(start_state):
@@ -412,30 +421,32 @@ def astar_search(
         tracemalloc.start()
     t_start = time.perf_counter()
 
-    serial = count()
+    entry_count = 0
     h_start = heuristic(start_state, goal_state)
-    frontier: List[Tuple[int, int, int, Tuple[int, ...]]] = [(h_start, h_start, next(serial), start_state)]
-    
-    g_scores: Dict[Tuple[int, ...], int] = {start_state: 0}
-    parent_map: Dict[Tuple[int, ...], Optional[Tuple[Tuple[int, ...], str]]] = {start_state: None}
+    # Frontier stores (f, h, tie_breaker, state)
+    frontier = [(h_start, h_start, entry_count, start_state)]
+
+    g_scores = {start_state: 0}
+    parent_map = {start_state: None}
     closed_set = set()
 
     expanded_nodes = 0
     generated_nodes = 1
     peak_frontier = 1
 
-    while frontier:
-        peak_frontier = max(peak_frontier, len(frontier))
-        f_val, h_val, _, curr_state = heappop(frontier)
+    while len(frontier) > 0:
+        if len(frontier) > peak_frontier:
+            peak_frontier = len(frontier)
 
-        if curr_state in closed_set:
+        f_val, h_val, _, current_state = heappop(frontier)
+
+        if current_state in closed_set:
             continue
-
-        closed_set.add(curr_state)
+        closed_set.add(current_state)
         expanded_nodes += 1
 
-        if curr_state == goal_state:
-            path, actions = _reconstruct_solution(parent_map, curr_state)
+        if current_state == goal_state:
+            path, actions = _reconstruct_solution(parent_map, current_state)
             elapsed = time.perf_counter() - t_start
             peak_mem = (tracemalloc.get_traced_memory()[1] / 1024) if HAS_TRACEMALLOC else 0.0
             if HAS_TRACEMALLOC:
@@ -446,22 +457,25 @@ def astar_search(
                 elapsed, peak_mem, "A*", h_name
             )
 
-        curr_g = g_scores[curr_state]
+        current_g = g_scores[current_state]
 
-        for action, next_state, cost in get_successors(curr_state):
-            tentative_g = curr_g + cost
+        for action, next_state, cost in get_successors(current_state):
+            tentative_g = current_g + cost
 
+            # If we found a cheaper path to next_state
             if next_state not in g_scores or tentative_g < g_scores[next_state]:
                 g_scores[next_state] = tentative_g
-                parent_map[next_state] = (curr_state, action)
+                parent_map[next_state] = (current_state, action)
                 generated_nodes += 1
-                
+
+                # Reopen node if previously closed and a shorter path is found
                 if next_state in closed_set:
                     closed_set.remove(next_state)
 
                 next_h = heuristic(next_state, goal_state)
                 next_f = tentative_g + next_h
-                heappush(frontier, (next_f, next_h, next(serial), next_state))
+                entry_count += 1
+                heappush(frontier, (next_f, next_h, entry_count, next_state))
 
     elapsed = time.perf_counter() - t_start
     peak_mem = (tracemalloc.get_traced_memory()[1] / 1024) if HAS_TRACEMALLOC else 0.0
@@ -471,12 +485,12 @@ def astar_search(
 
 
 # =============================================================================
-# 5. AGENT CLASS INTERFACE
+# 5. Agent Class & Helper Functions
 # =============================================================================
 
 class EightPuzzleAgent:
-    """Intelligent Problem-Solving Agent for the 8-Puzzle."""
-    def __init__(self, algorithm: str = "A*", heuristic: str = "manhattan"):
+    """Problem-solving agent interface for the 8-puzzle."""
+    def __init__(self, algorithm="A*", heuristic="manhattan"):
         self.algorithm = algorithm.upper()
         self.heuristic_name = heuristic.lower()
         self._select_heuristic()
@@ -491,13 +505,13 @@ class EightPuzzleAgent:
         else:
             self.heuristic_func = manhattan_distance
 
-    def set_algorithm(self, algorithm: str, heuristic: Optional[str] = None):
+    def set_algorithm(self, algorithm, heuristic=None):
         self.algorithm = algorithm.upper()
         if heuristic:
             self.heuristic_name = heuristic.lower()
             self._select_heuristic()
 
-    def solve(self, start_state: Tuple[int, ...], goal_state: Tuple[int, ...] = GOAL_STATE) -> SearchResult:
+    def solve(self, start_state, goal_state=GOAL_STATE):
         if self.algorithm == "A*":
             return astar_search(start_state, self.heuristic_func, goal_state)
         elif self.algorithm == "BFS":
@@ -507,15 +521,17 @@ class EightPuzzleAgent:
         else:
             return astar_search(start_state, self.heuristic_func, goal_state)
 
-    def get_action(self, state: Tuple[int, ...]) -> Optional[str]:
+    def get_action(self, state):
+        """Return the next recommended action for the state, or None if already solved."""
         if state == GOAL_STATE:
             return None
         res = self.solve(state)
-        if res.success and res.actions:
+        if res.success and len(res.actions) > 0:
             return res.actions[0]
         return None
 
-    def get_plan(self, state: Tuple[int, ...]) -> List[str]:
+    def get_plan(self, state):
+        """Return the full sequence of actions to reach the goal."""
         res = self.solve(state)
         return res.actions if res.success else []
 
@@ -523,18 +539,121 @@ class EightPuzzleAgent:
 Agent = EightPuzzleAgent
 
 
-def agent(state: Tuple[int, ...], **kwargs) -> Optional[str]:
-    bot = EightPuzzleAgent(algorithm=kwargs.get("algorithm", "A*"), heuristic=kwargs.get("heuristic", "manhattan"))
+def agent(state, **kwargs):
+    """Coursework helper function returning the first action."""
+    algo = kwargs.get("algorithm", "A*")
+    heur = kwargs.get("heuristic", "manhattan")
+    bot = EightPuzzleAgent(algorithm=algo, heuristic=heur)
     return bot.get_action(state)
 
 
-def solve(state: Tuple[int, ...], algorithm: str = "A*", heuristic: str = "manhattan") -> SearchResult:
+def solve(state, algorithm="A*", heuristic="manhattan"):
+    """Coursework helper function returning the SearchResult."""
     bot = EightPuzzleAgent(algorithm=algorithm, heuristic=heuristic)
     return bot.solve(state)
 
 
 # =============================================================================
-# 6. EXACT NATIVE MACOS SETTINGS / PREFERENCES WINDOW (TKINTER)
+# 6. Search Tree Data Structure & Layout
+# =============================================================================
+
+class SearchTreeNode:
+    """Represents a node in the visualized search tree."""
+    def __init__(self, state, parent_state=None, action=None, depth=0, g=0, h=0, f=0):
+        self.state = state
+        self.parent_state = parent_state
+        self.action = action
+        self.depth = depth
+        self.g = g
+        self.h = h
+        self.f = f
+        self.children = []
+        self.is_solution = False
+        self.x = 0.0
+        self.y = 0.0
+
+
+def build_search_tree(start_state, max_depth=3, heuristic_fn=manhattan_distance, solution_path=None, only_solution_branch=False):
+    """
+    Build a small search tree up to max_depth for visual inspection.
+    Marks nodes that belong to the solution path.
+    """
+    sol_set = set(solution_path) if solution_path else set()
+    h0 = heuristic_fn(start_state)
+    root = SearchTreeNode(start_state, parent_state=None, action=None, depth=0, g=0, h=h0, f=h0)
+    root.is_solution = (start_state in sol_set)
+
+    queue = deque([root])
+
+    while len(queue) > 0:
+        node = queue.popleft()
+        if node.depth >= max_depth:
+            continue
+
+        for action, next_state, _ in get_successors(node.state):
+            # Avoid immediately bouncing back to parent
+            if next_state == node.parent_state:
+                continue
+
+            if only_solution_branch and solution_path:
+                if node.state not in sol_set and next_state not in sol_set:
+                    continue
+
+            h_val = heuristic_fn(next_state)
+            g_val = node.g + 1
+            f_val = g_val + h_val
+
+            child = SearchTreeNode(
+                next_state,
+                parent_state=node.state,
+                action=action,
+                depth=node.depth + 1,
+                g=g_val,
+                h=h_val,
+                f=f_val
+            )
+            child.is_solution = (next_state in sol_set)
+            node.children.append(child)
+            queue.append(child)
+
+    return root
+
+
+def layout_tree(root, node_w=48, node_h=48, h_gap=20, v_gap=52):
+    """Compute (x, y) coordinates for each node in the tree."""
+    leaf_x = [24.0]
+
+    def set_coords(node):
+        node.y = 30.0 + node.depth * (node_h + v_gap)
+        if len(node.children) == 0:
+            node.x = leaf_x[0]
+            leaf_x[0] += node_w + h_gap
+        else:
+            for child in node.children:
+                set_coords(child)
+            mid_x = (node.children[0].x + node.children[-1].x) / 2.0
+            if mid_x < leaf_x[0] - (node_w + h_gap) * len(node.children) / 2.0:
+                mid_x = max(mid_x, leaf_x[0])
+            node.x = mid_x
+
+    set_coords(root)
+
+    # Calculate overall bounding box
+    max_x = [root.x + node_w + 40]
+    max_y = [root.y + node_h + 40]
+
+    def find_bounds(node):
+        max_x[0] = max(max_x[0], node.x + node_w + 40)
+        max_y[0] = max(max_y[0], node.y + node_h + 40)
+        for child in node.children:
+            find_bounds(child)
+
+    find_bounds(root)
+    return max_x[0], max_y[0]
+
+
+# =============================================================================
+# 7. Preset Test Cases
 # =============================================================================
 
 PRESET_TEST_CASES = {
@@ -549,390 +668,190 @@ PRESET_TEST_CASES = {
 }
 
 
-def draw_rounded_rect(canvas: tk.Canvas, x1: float, y1: float, x2: float, y2: float, radius: float = 8, **kwargs) -> int:
-    """Draw smooth rounded rectangle polygon on Canvas with exact corner control."""
-    points = [
-        x1 + radius, y1,
-        x1 + radius, y1,
-        x2 - radius, y1,
-        x2 - radius, y1,
-        x2, y1,
-        x2, y1 + radius,
-        x2, y1 + radius,
-        x2, y2 - radius,
-        x2, y2 - radius,
-        x2, y2,
-        x2 - radius, y2,
-        x2 - radius, y2,
-        x1 + radius, y2,
-        x1 + radius, y2,
-        x1, y2,
-        x1, y2 - radius,
-        x1, y2 - radius,
-        x1, y1 + radius,
-        x1, y1 + radius,
-        x1, y1
-    ]
-    return canvas.create_polygon(points, smooth=True, **kwargs)
-
-
-# -----------------------------------------------------------------------------
-# SEARCH TREE DATA STRUCTURE & LAYOUT (FOR RIGHT-HAND TREE EXPLORER)
-# -----------------------------------------------------------------------------
-
-class SearchTreeNode:
-    """Node in the search tree visualization with state and cost metadata."""
-    def __init__(
-        self,
-        state: Tuple[int, ...],
-        parent_state: Optional[Tuple[int, ...]] = None,
-        action: Optional[str] = None,
-        depth: int = 0,
-        g: int = 0,
-        h: int = 0,
-        f: int = 0
-    ):
-        self.state = state
-        self.parent_state = parent_state
-        self.action = action
-        self.depth = depth
-        self.g = g
-        self.h = h
-        self.f = f
-        self.children: List['SearchTreeNode'] = []
-        self.is_solution: bool = False
-        self.x: float = 0.0
-        self.y: float = 0.0
-
-
-def build_search_tree(
-    start_state: Tuple[int, ...],
-    max_depth: int = 3,
-    heuristic_fn: Callable = manhattan_distance,
-    solution_path: Optional[List[Tuple[int, ...]]] = None,
-    only_solution_branch: bool = False
-) -> SearchTreeNode:
-    """
-    Construct search tree from root state up to max_depth.
-    Marks states that lie along the actual solution path.
-    """
-    sol_set = set(solution_path) if solution_path else set()
-    h0 = heuristic_fn(start_state)
-    root = SearchTreeNode(start_state, parent_state=None, action=None, depth=0, g=0, h=h0, f=h0)
-    root.is_solution = (start_state in sol_set)
-
-    queue = deque([root])
-
-    while queue:
-        node = queue.popleft()
-        if node.depth >= max_depth:
-            continue
-
-        successors = get_successors(node.state)
-        for act, succ_state, _ in successors:
-            if succ_state == node.parent_state:
-                continue
-            if only_solution_branch and solution_path:
-                if node.state not in sol_set and succ_state not in sol_set:
-                    continue
-
-            h_val = heuristic_fn(succ_state)
-            g_val = node.g + 1
-            f_val = g_val + h_val
-            child = SearchTreeNode(
-                succ_state,
-                parent_state=node.state,
-                action=act,
-                depth=node.depth + 1,
-                g=g_val,
-                h=h_val,
-                f=f_val
-            )
-            child.is_solution = (succ_state in sol_set)
-            node.children.append(child)
-            queue.append(child)
-
-    return root
-
-
-def layout_tree(
-    root: SearchTreeNode,
-    node_w: int = 48,
-    node_h: int = 48,
-    h_gap: int = 24,
-    v_gap: int = 56
-) -> Tuple[float, float]:
-    """Calculate tidy non-overlapping (x, y) coordinates for all nodes."""
-    leaf_counter = [24.0]
-
-    def assign_coords(node: SearchTreeNode):
-        y = 30.0 + node.depth * (node_h + v_gap)
-        node.y = y
-        if not node.children:
-            node.x = leaf_counter[0]
-            leaf_counter[0] += node_w + h_gap
-        else:
-            for c in node.children:
-                assign_coords(c)
-            mid_x = (node.children[0].x + node.children[-1].x) / 2.0
-            if mid_x < leaf_counter[0] - (node_w + h_gap) * len(node.children) / 2.0:
-                mid_x = max(mid_x, leaf_counter[0])
-            node.x = mid_x
-
-    assign_coords(root)
-
-    max_x = root.x + node_w + 40
-    max_y = root.y + node_h + 40
-
-    def get_max_bounds(node: SearchTreeNode):
-        nonlocal max_x, max_y
-        max_x = max(max_x, node.x + node_w + 40)
-        max_y = max(max_y, node.y + node_h + 40)
-        for c in node.children:
-            get_max_bounds(c)
-
-    get_max_bounds(root)
-    return max_x, max_y
-
-
-# -----------------------------------------------------------------------------
-# MAIN INTERACTIVE GUI (LEFT: BOARD & CONTROLS, RIGHT: TREE & EXPLANATIONS)
-# -----------------------------------------------------------------------------
+# =============================================================================
+# 8. Interactive Tkinter Desktop Application
+# =============================================================================
 
 class EightPuzzleGUI:
     """
-    Two-column Interactive Classical AI Search Visualizer & Studio.
-    - Left Column: Interactive 8-Puzzle board, playback toolbar, scramble controls,
-      algorithm selection, solve/reset buttons, and empirical performance metrics.
-    - Right Column: Search Tree graph with mini 3x3 boards (Visual Tree Graph), Step-by-Step
-      approach guide, Solution Path timeline, Frontier exploration inspector,
-      and theoretical analysis.
+    Interactive 8-Puzzle Visualizer and Search Studio.
+    Left panel: Interactive puzzle board, algorithm selector, playback controls, metrics.
+    Right panel: Search tree visualizer, solution path steps, search process, algorithm theory.
     """
-    def __init__(self, root: tk.Tk):
+    def __init__(self, root):
         self.root = root
         self.root.title("8-Puzzle Search Studio & Tree Visualizer")
         self.root.geometry("1340x880")
         self.root.minsize(1200, 780)
 
-        # macOS Neutral Palette
-        self.C_SIDEBAR_BG = "#f8fafc"
-        self.C_CONTENT_BG = "#ffffff"
-        self.C_BORDER = "#d2d2d7"
-        self.C_DIVIDER = "#e5e5ea"
-        self.C_TEXT_MAIN = "#1d1d1f"
-        self.C_TEXT_MUTED = "#86868b"
-        self.C_ACCENT = "#007aff"
-        self.C_ACCENT_HOVER = "#0062cc"
+        # Color palette
+        self.BG_SIDEBAR = "#f8fafc"
+        self.BG_CONTENT = "#ffffff"
+        self.BORDER_COLOR = "#d2d2d7"
+        self.DIVIDER_COLOR = "#e5e5ea"
+        self.TEXT_MAIN = "#1d1d1f"
+        self.TEXT_MUTED = "#86868b"
+        self.COLOR_ACCENT = "#007aff"
 
-        # Board Palette
-        self.C_TILE_NORMAL = "#ffffff"
-        self.C_TILE_HOVER = "#f0f7ff"
-        self.C_TILE_BORDER = "#d1d5db"
-        self.C_TILE_SHADOW = "#e2e8f0"
-        self.C_SLOT_EMPTY = "#f1f5f9"
-
-        # Application State
+        # Application state
         self.current_state = GOAL_STATE
         self.initial_state = GOAL_STATE
-        self.solution_path: List[Tuple[int, ...]] = []
-        self.solution_actions: List[str] = []
+        self.solution_path = []
+        self.solution_actions = []
         self.step_index = 0
         self.is_animating = False
-        self.animation_id: Optional[str] = None
+        self.animation_id = None
         self.manual_moves = 0
-        self.hovered_pos: Optional[int] = None
-        self.selected_preset_key = "TC_00_SOLVED"
-        self.last_moved_tile: Optional[int] = None
+        self.hovered_pos = None
+        self.last_moved_tile = None
 
-        # Tree Visualizer State
+        # Tree settings
         self.tree_max_depth = 3
         self.tree_solution_only = False
-        self.selected_tree_node: Optional[SearchTreeNode] = None
-        self.search_tree_root: Optional[SearchTreeNode] = None
+        self.selected_tree_node = None
         self.active_tab_index = 0
-
-        # Last search result metadata
-        self.last_search_res: Optional[SearchResult] = None
+        self.last_search_res = None
 
         self.agent = EightPuzzleAgent(algorithm="A*", heuristic="manhattan")
 
-        self.root.configure(bg=self.C_SIDEBAR_BG)
-        self._setup_system_styles()
-        self._build_two_column_layout()
+        self.root.configure(bg=self.BG_SIDEBAR)
+        self._build_layout()
         self.render_board()
         self._update_tree_view()
 
-    def _setup_system_styles(self):
-        style = ttk.Style(self.root)
-        try:
-            style.theme_use("clam")
-        except Exception:
-            pass
+    def _build_layout(self):
+        """Construct the two-column interface."""
+        main_frame = tk.Frame(self.root, bg=self.BG_SIDEBAR)
+        main_frame.pack(fill=tk.BOTH, expand=True)
 
-        style.configure("TCombobox",
-            fieldbackground="#ffffff",
-            background="#ffffff",
-            foreground=self.C_TEXT_MAIN,
-            darkcolor=self.C_BORDER,
-            lightcolor=self.C_BORDER,
-            arrowcolor=self.C_ACCENT,
-            font=("Helvetica", 12),
-            padding=4
-        )
-        style.map("TCombobox",
-            fieldbackground=[("readonly", "#ffffff")],
-            selectbackground=[("readonly", "#ffffff")],
-            selectforeground=[("readonly", self.C_TEXT_MAIN)]
-        )
-
-        style.configure("Horizontal.TScale",
-            background=self.C_SIDEBAR_BG,
-            troughcolor="#e5e5ea",
-            sliderthickness=15
-        )
-
-    def _build_two_column_layout(self):
-        master = tk.Frame(self.root, bg=self.C_SIDEBAR_BG)
-        master.pack(fill=tk.BOTH, expand=True)
-
-        # =====================================================================
-        # 1. LEFT COLUMN: PUZZLE BOARD & CONTROLS (Width 470px)
-        # =====================================================================
-        left_pane = tk.Frame(master, bg=self.C_SIDEBAR_BG, width=470)
+        # ---------------- Left Panel: Board & Controls ----------------
+        left_pane = tk.Frame(main_frame, bg=self.BG_SIDEBAR, width=470)
         left_pane.pack(side=tk.LEFT, fill=tk.Y)
         left_pane.pack_propagate(False)
 
-        # Left Scrollable Canvas to guarantee zero UI clipping on any resolution
-        left_canvas = tk.Canvas(left_pane, bg=self.C_SIDEBAR_BG, highlightthickness=0)
+        # Scrollable container on the left
+        left_canvas = tk.Canvas(left_pane, bg=self.BG_SIDEBAR, highlightthickness=0)
         left_scrollbar = ttk.Scrollbar(left_pane, orient="vertical", command=left_canvas.yview)
-        left_content = tk.Frame(left_canvas, bg=self.C_SIDEBAR_BG, padx=16, pady=12)
+        left_content = tk.Frame(left_canvas, bg=self.BG_SIDEBAR, padx=16, pady=12)
 
         left_content.bind("<Configure>", lambda e: left_canvas.configure(scrollregion=left_canvas.bbox("all")))
-        left_canvas_window = left_canvas.create_window((0, 0), window=left_content, anchor="nw")
+        canvas_window = left_canvas.create_window((0, 0), window=left_content, anchor="nw")
         left_canvas.configure(yscrollcommand=left_scrollbar.set)
+        left_canvas.bind("<Configure>", lambda e: left_canvas.itemconfig(canvas_window, width=e.width))
 
-        def _on_left_configure(e):
-            left_canvas.itemconfig(left_canvas_window, width=e.width)
-
-        left_canvas.bind("<Configure>", _on_left_configure)
         left_canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         left_scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
 
-        # Header: App Title & Solvability Pill
-        top_header = tk.Frame(left_content, bg=self.C_SIDEBAR_BG)
-        top_header.pack(fill=tk.X, pady=(0, 10))
+        # Header title and solvability badge
+        header_row = tk.Frame(left_content, bg=self.BG_SIDEBAR)
+        header_row.pack(fill=tk.X, pady=(0, 10))
 
         tk.Label(
-            top_header, text="8-Puzzle Studio",
-            font=("Helvetica", 16, "bold"), fg=self.C_TEXT_MAIN, bg=self.C_SIDEBAR_BG
+            header_row, text="8-Puzzle Studio",
+            font=("Helvetica", 16, "bold"), fg=self.TEXT_MAIN, bg=self.BG_SIDEBAR
         ).pack(side=tk.LEFT)
 
         self.status_pill_var = tk.StringVar(value="Solvable (0 Inversions)")
         self.status_pill = tk.Label(
-            top_header, textvariable=self.status_pill_var,
+            header_row, textvariable=self.status_pill_var,
             font=("Helvetica", 11, "bold"), fg="#15803d", bg="#dcfce7",
             padx=10, pady=3, relief=tk.FLAT
         )
         self.status_pill.pack(side=tk.RIGHT)
 
-        # Presets & Generator Section
-        preset_box = tk.Frame(left_content, bg=self.C_SIDEBAR_BG, pady=2)
+        # Preset test cases dropdown
+        preset_box = tk.Frame(left_content, bg=self.BG_SIDEBAR)
         preset_box.pack(fill=tk.X, pady=(0, 6))
 
-        tk.Label(preset_box, text="Benchmark Preset:", font=("Helvetica", 11, "bold"), fg=self.C_TEXT_MUTED, bg=self.C_SIDEBAR_BG).pack(anchor=tk.W)
+        tk.Label(preset_box, text="Benchmark Preset:", font=("Helvetica", 11, "bold"), fg=self.TEXT_MUTED, bg=self.BG_SIDEBAR).pack(anchor=tk.W)
         self.preset_combo_var = tk.StringVar(value="TC_00_SOLVED")
         self.preset_combo = ttk.Combobox(
             preset_box, textvariable=self.preset_combo_var,
             values=list(PRESET_TEST_CASES.keys()), state="readonly", font=("Helvetica", 12)
         )
         self.preset_combo.pack(fill=tk.X, pady=(2, 6))
-        self.preset_combo.bind("<<ComboboxSelected>>", self._on_preset_dropdown_selected)
+        self.preset_combo.bind("<<ComboboxSelected>>", self._on_preset_selected)
 
-        # Scramble Steps Stepper Row
-        scramble_row = tk.Frame(left_content, bg=self.C_SIDEBAR_BG)
+        # Scramble controls
+        scramble_row = tk.Frame(left_content, bg=self.BG_SIDEBAR)
         scramble_row.pack(fill=tk.X, pady=(0, 8))
 
-        tk.Label(scramble_row, text="Scramble Steps:", font=("Helvetica", 12, "bold"), fg=self.C_TEXT_MAIN, bg=self.C_SIDEBAR_BG).pack(side=tk.LEFT, pady=2)
+        tk.Label(scramble_row, text="Scramble Steps:", font=("Helvetica", 12, "bold"), fg=self.TEXT_MAIN, bg=self.BG_SIDEBAR).pack(side=tk.LEFT)
         self.scramble_spin = tk.Spinbox(
             scramble_row, from_=1, to=100, width=5,
-            font=("Helvetica", 15, "bold"), bg="#ffffff", fg=self.C_TEXT_MAIN,
+            font=("Helvetica", 14, "bold"), bg="#ffffff", fg=self.TEXT_MAIN,
             bd=1, relief=tk.SOLID, justify=tk.CENTER
         )
         self.scramble_spin.delete(0, tk.END)
         self.scramble_spin.insert(0, "30")
         self.scramble_spin.pack(side=tk.RIGHT)
 
-        btn_scramble = self._create_mac_pill_button(
-            left_content, "Scramble Board", self.shuffle_puzzle, width=420, height=34
-        )
+        btn_scramble = self._create_pill_button(left_content, "Scramble Board", self.shuffle_puzzle, width=420, height=34)
         btn_scramble.pack(fill=tk.X, pady=(0, 10))
 
-        # Divider
-        tk.Frame(left_content, bg=self.C_DIVIDER, height=1).pack(fill=tk.X, pady=(0, 10))
+        # Divider line
+        tk.Frame(left_content, bg=self.DIVIDER_COLOR, height=1).pack(fill=tk.X, pady=(0, 10))
 
-        # 3x3 Puzzle Board Canvas
-        board_container = tk.Frame(left_content, bg=self.C_SIDEBAR_BG)
+        # 3x3 Puzzle Canvas
+        board_container = tk.Frame(left_content, bg=self.BG_SIDEBAR)
         board_container.pack(fill=tk.X)
 
-        self.board_canvas = tk.Canvas(
-            board_container, width=274, height=274, bg=self.C_SIDEBAR_BG, highlightthickness=0, cursor="arrow"
-        )
+        self.board_canvas = tk.Canvas(board_container, width=274, height=274, bg=self.BG_SIDEBAR, highlightthickness=0)
         self.board_canvas.pack(anchor=tk.CENTER)
         self.board_canvas.bind("<Button-1>", self._on_board_click)
         self.board_canvas.bind("<Motion>", self._on_board_motion)
         self.board_canvas.bind("<Leave>", self._on_board_leave)
 
-        # Step Progress Display
+        # Step count display
         self.step_display_var = tk.StringVar(value="Step 0 of 0 moves")
         tk.Label(
             left_content, textvariable=self.step_display_var,
-            font=("Helvetica", 15, "bold"), fg=self.C_ACCENT, bg=self.C_SIDEBAR_BG
+            font=("Helvetica", 15, "bold"), fg=self.COLOR_ACCENT, bg=self.BG_SIDEBAR
         ).pack(anchor=tk.CENTER, pady=(6, 1))
 
         self.action_display_var = tk.StringVar(value="Manual Moves: 0  -  Initial Configuration")
         tk.Label(
             left_content, textvariable=self.action_display_var,
-            font=("Helvetica", 11), fg=self.C_TEXT_MUTED, bg=self.C_SIDEBAR_BG
+            font=("Helvetica", 11), fg=self.TEXT_MUTED, bg=self.BG_SIDEBAR
         ).pack(anchor=tk.CENTER, pady=(0, 8))
 
-        # Playback Controls Capsule Row
-        nav_row = tk.Frame(left_content, bg=self.C_SIDEBAR_BG)
+        # Playback navigation buttons
+        nav_row = tk.Frame(left_content, bg=self.BG_SIDEBAR)
         nav_row.pack(anchor=tk.CENTER, pady=(0, 8))
 
-        self.btn_first = self._create_mac_pill_button(nav_row, "|<", self.step_first, width=40, height=34)
+        self.btn_first = self._create_pill_button(nav_row, "|<", self.step_first, width=40, height=34)
         self.btn_first.pack(side=tk.LEFT, padx=(0, 4))
 
-        self.btn_prev = self._create_mac_pill_button(nav_row, "< Prev", self.step_prev, width=74, height=34)
+        self.btn_prev = self._create_pill_button(nav_row, "< Prev", self.step_prev, width=74, height=34)
         self.btn_prev.pack(side=tk.LEFT, padx=(0, 4))
 
-        self.btn_play = self._create_mac_pill_button(nav_row, "Play", self.toggle_play, width=86, height=34, primary=True)
+        self.btn_play = self._create_pill_button(nav_row, "Play", self.toggle_play, width=86, height=34, primary=True)
         self.btn_play.pack(side=tk.LEFT, padx=(0, 4))
 
-        self.btn_next = self._create_mac_pill_button(nav_row, "Next >", self.step_next, width=74, height=34)
+        self.btn_next = self._create_pill_button(nav_row, "Next >", self.step_next, width=74, height=34)
         self.btn_next.pack(side=tk.LEFT, padx=(0, 4))
 
-        self.btn_last = self._create_mac_pill_button(nav_row, ">|", self.step_last, width=40, height=34)
+        self.btn_last = self._create_pill_button(nav_row, ">|", self.step_last, width=40, height=34)
         self.btn_last.pack(side=tk.LEFT)
 
-        # Speed Slider Row
-        speed_row = tk.Frame(left_content, bg=self.C_SIDEBAR_BG)
+        # Animation speed slider
+        speed_row = tk.Frame(left_content, bg=self.BG_SIDEBAR)
         speed_row.pack(anchor=tk.CENTER, pady=(0, 10))
 
-        tk.Label(speed_row, text="Speed:", font=("Helvetica", 11, "bold"), fg=self.C_TEXT_MAIN, bg=self.C_SIDEBAR_BG).pack(side=tk.LEFT, padx=(0, 6))
-        tk.Label(speed_row, text="Slow", font=("Helvetica", 10), fg=self.C_TEXT_MUTED, bg=self.C_SIDEBAR_BG).pack(side=tk.LEFT)
-        self.speed_slider = ttk.Scale(speed_row, from_=650, to=60, orient=tk.HORIZONTAL, style="Horizontal.TScale", length=130)
+        tk.Label(speed_row, text="Speed:", font=("Helvetica", 11, "bold"), fg=self.TEXT_MAIN, bg=self.BG_SIDEBAR).pack(side=tk.LEFT, padx=(0, 6))
+        tk.Label(speed_row, text="Slow", font=("Helvetica", 10), fg=self.TEXT_MUTED, bg=self.BG_SIDEBAR).pack(side=tk.LEFT)
+        self.speed_slider = ttk.Scale(speed_row, from_=650, to=60, orient=tk.HORIZONTAL, length=130)
         self.speed_slider.set(280)
         self.speed_slider.pack(side=tk.LEFT, padx=6)
-        tk.Label(speed_row, text="Fast", font=("Helvetica", 10), fg=self.C_TEXT_MUTED, bg=self.C_SIDEBAR_BG).pack(side=tk.LEFT)
+        tk.Label(speed_row, text="Fast", font=("Helvetica", 10), fg=self.TEXT_MUTED, bg=self.BG_SIDEBAR).pack(side=tk.LEFT)
 
-        # Divider
-        tk.Frame(left_content, bg=self.C_DIVIDER, height=1).pack(fill=tk.X, pady=(0, 8))
+        tk.Frame(left_content, bg=self.DIVIDER_COLOR, height=1).pack(fill=tk.X, pady=(0, 8))
 
-        # Search Algorithm & Heuristic Setup
-        ctrl_setup = tk.Frame(left_content, bg=self.C_SIDEBAR_BG)
+        # Algorithm and Heuristic dropdowns
+        ctrl_setup = tk.Frame(left_content, bg=self.BG_SIDEBAR)
         ctrl_setup.pack(fill=tk.X, pady=(0, 6))
 
-        tk.Label(ctrl_setup, text="Search Algorithm:", font=("Helvetica", 11, "bold"), fg=self.C_TEXT_MUTED, bg=self.C_SIDEBAR_BG).pack(anchor=tk.W)
+        tk.Label(ctrl_setup, text="Search Algorithm:", font=("Helvetica", 11, "bold"), fg=self.TEXT_MUTED, bg=self.BG_SIDEBAR).pack(anchor=tk.W)
         self.algo_var = tk.StringVar(value="A* Search (Optimal)")
         self.algo_combo = ttk.Combobox(
             ctrl_setup, textvariable=self.algo_var,
@@ -942,7 +861,7 @@ class EightPuzzleGUI:
         self.algo_combo.pack(fill=tk.X, pady=(2, 6))
         self.algo_combo.bind("<<ComboboxSelected>>", self._on_algo_changed)
 
-        tk.Label(ctrl_setup, text="Heuristic Function:", font=("Helvetica", 11, "bold"), fg=self.C_TEXT_MUTED, bg=self.C_SIDEBAR_BG).pack(anchor=tk.W)
+        tk.Label(ctrl_setup, text="Heuristic Function:", font=("Helvetica", 11, "bold"), fg=self.TEXT_MUTED, bg=self.BG_SIDEBAR).pack(anchor=tk.W)
         self.heur_var = tk.StringVar(value="Manhattan Distance (h2)")
         self.heur_combo = ttk.Combobox(
             ctrl_setup, textvariable=self.heur_var,
@@ -951,24 +870,20 @@ class EightPuzzleGUI:
         )
         self.heur_combo.pack(fill=tk.X, pady=(2, 8))
 
-        # Action Buttons Row: Solve & Reset
-        action_btn_row = tk.Frame(left_content, bg=self.C_SIDEBAR_BG)
-        action_btn_row.pack(fill=tk.X, pady=(0, 10))
+        # Solve and Reset action buttons
+        action_row = tk.Frame(left_content, bg=self.BG_SIDEBAR)
+        action_row.pack(fill=tk.X, pady=(0, 10))
 
-        self.btn_solve_main = self._create_mac_pill_button(
-            action_btn_row, "Solve Board", self.solve_puzzle, width=220, height=36, primary=True
-        )
+        self.btn_solve_main = self._create_pill_button(action_row, "Solve Board", self.solve_puzzle, width=220, height=36, primary=True)
         self.btn_solve_main.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 6))
 
-        self.btn_reset_main = self._create_mac_pill_button(
-            action_btn_row, "Reset", self.reset_to_goal, width=190, height=36
-        )
+        self.btn_reset_main = self._create_pill_button(action_row, "Reset", self.reset_to_goal, width=190, height=36)
         self.btn_reset_main.pack(side=tk.LEFT, fill=tk.X, expand=True)
 
-        # Performance Metrics Summary Card
+        # Performance metrics box
         metrics_card = tk.LabelFrame(
             left_content, text=" Search Performance Metrics ", font=("Helvetica", 11, "bold"),
-            bg="#ffffff", fg=self.C_TEXT_MAIN, bd=1, relief=tk.SOLID, padx=10, pady=6
+            bg="#ffffff", fg=self.TEXT_MAIN, bd=1, relief=tk.SOLID, padx=10, pady=6
         )
         metrics_card.pack(fill=tk.X, pady=(0, 10))
 
@@ -992,59 +907,67 @@ class EightPuzzleGUI:
         for label, var in metrics_items:
             row = tk.Frame(metrics_card, bg="#ffffff")
             row.pack(fill=tk.X, pady=2)
-            tk.Label(row, text=label, font=("Helvetica", 11), fg=self.C_TEXT_MUTED, bg="#ffffff").pack(side=tk.LEFT)
-            tk.Label(row, textvariable=var, font=("Helvetica", 11, "bold"), fg=self.C_TEXT_MAIN, bg="#ffffff").pack(side=tk.RIGHT)
+            tk.Label(row, text=label, font=("Helvetica", 11), fg=self.TEXT_MUTED, bg="#ffffff").pack(side=tk.LEFT)
+            tk.Label(row, textvariable=var, font=("Helvetica", 11, "bold"), fg=self.TEXT_MAIN, bg="#ffffff").pack(side=tk.RIGHT)
 
-        # Vertical Divider between Left and Right
-        tk.Frame(master, bg=self.C_BORDER, width=1).pack(side=tk.LEFT, fill=tk.Y)
+        # Divider between left and right columns
+        tk.Frame(main_frame, bg=self.BORDER_COLOR, width=1).pack(side=tk.LEFT, fill=tk.Y)
 
-        # =====================================================================
-        # 2. RIGHT COLUMN: TREE GRAPH, STEP APPROACH, PATH, SEARCH PROCESS
-        # =====================================================================
-        right_pane = tk.Frame(master, bg=self.C_CONTENT_BG)
+        # ---------------- Right Panel: Tabs ----------------
+        right_pane = tk.Frame(main_frame, bg=self.BG_CONTENT)
         right_pane.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
-        # Top Segmented Tab Navigation Bar (Height 50px)
-        tab_bar = tk.Frame(right_pane, bg=self.C_CONTENT_BG, height=50, padx=16)
+        tab_bar = tk.Frame(right_pane, bg=self.BG_CONTENT, height=50, padx=16)
         tab_bar.pack(fill=tk.X)
         tab_bar.pack_propagate(False)
 
-        self.tab_buttons: List[tk.Canvas] = []
-        tab_names = [
-            "Search Tree",
-            "Solution Path",
-            "Search Process",
-            "Algorithm Theory",
-        ]
+        self.tab_buttons = []
+        tab_names = ["Search Tree", "Solution Path", "Search Process", "Algorithm Theory"]
 
-        tabs_inner = tk.Frame(tab_bar, bg=self.C_CONTENT_BG)
+        tabs_inner = tk.Frame(tab_bar, bg=self.BG_CONTENT)
         tabs_inner.pack(side=tk.LEFT, pady=8)
 
         for i, name in enumerate(tab_names):
-            btn = self._create_mac_pill_button(
+            btn = self._create_pill_button(
                 tabs_inner, name, lambda idx=i: self._switch_tab(idx),
                 width=170, height=32, primary=(i == 0)
             )
             btn.pack(side=tk.LEFT, padx=(0, 6))
             self.tab_buttons.append(btn)
 
-        # Divider under tab bar
-        tk.Frame(right_pane, bg=self.C_DIVIDER, height=1).pack(fill=tk.X)
+        tk.Frame(right_pane, bg=self.DIVIDER_COLOR, height=1).pack(fill=tk.X)
 
-        # Tab Content Container
-        self.tab_container = tk.Frame(right_pane, bg=self.C_CONTENT_BG)
+        self.tab_container = tk.Frame(right_pane, bg=self.BG_CONTENT)
         self.tab_container.pack(fill=tk.BOTH, expand=True)
 
-        # ---------------- Tab 0: Tree Graph & Approach (Visual Tree Graph) ----------------
-        self.tab_tree_frame = tk.Frame(self.tab_container, bg=self.C_CONTENT_BG)
+        # Tab 0: Tree Graph
+        self.tab_tree_frame = tk.Frame(self.tab_container, bg=self.BG_CONTENT)
+        self._build_tree_tab_content()
 
-        # Step by step approach Card (Exact match to reference screenshot)
+        # Tab 1: Solution Path
+        self.tab_path_frame = tk.Frame(self.tab_container, bg=self.BG_CONTENT)
+        self._build_path_tab_content()
+
+        # Tab 2: Search Process
+        self.tab_process_frame = tk.Frame(self.tab_container, bg=self.BG_CONTENT, padx=20, pady=16)
+        self._build_process_tab_content()
+
+        # Tab 3: Algorithm Theory
+        self.tab_theory_frame = tk.Frame(self.tab_container, bg=self.BG_CONTENT, padx=20, pady=16)
+        self._build_theory_tab_content()
+
+        self._switch_tab(0)
+
+    # ---------------- Tab Builders ----------------
+
+    def _build_tree_tab_content(self):
+        """Construct the Search Tree view tab."""
         approach_card = tk.Frame(self.tab_tree_frame, bg="#f8fafc", padx=16, pady=10, bd=1, relief=tk.SOLID)
         approach_card.pack(fill=tk.X, padx=16, pady=(12, 8))
 
         tk.Label(
             approach_card, text="Step by step approach:",
-            font=("Helvetica", 14, "bold"), fg=self.C_TEXT_MAIN, bg="#f8fafc"
+            font=("Helvetica", 14, "bold"), fg=self.TEXT_MAIN, bg="#f8fafc"
         ).pack(anchor=tk.W, pady=(0, 4))
 
         self.approach_text_var = tk.StringVar(value=(
@@ -1058,11 +981,11 @@ class EightPuzzleGUI:
             font=("Helvetica", 11), fg="#334155", bg="#f8fafc", justify=tk.LEFT
         ).pack(anchor=tk.W)
 
-        # Tree Toolbar (Depth, View mode, Zoom, Legend)
-        tree_toolbar = tk.Frame(self.tab_tree_frame, bg=self.C_CONTENT_BG, padx=16)
+        # Tree toolbar
+        tree_toolbar = tk.Frame(self.tab_tree_frame, bg=self.BG_CONTENT, padx=16)
         tree_toolbar.pack(fill=tk.X, pady=(0, 6))
 
-        tk.Label(tree_toolbar, text="Tree Depth:", font=("Helvetica", 11, "bold"), fg=self.C_TEXT_MAIN, bg=self.C_CONTENT_BG).pack(side=tk.LEFT, padx=(0, 4))
+        tk.Label(tree_toolbar, text="Tree Depth:", font=("Helvetica", 11, "bold"), fg=self.TEXT_MAIN, bg=self.BG_CONTENT).pack(side=tk.LEFT, padx=(0, 4))
         self.tree_depth_spin = tk.Spinbox(
             tree_toolbar, from_=1, to=4, width=3,
             font=("Helvetica", 11, "bold"), justify=tk.CENTER, command=self._on_tree_depth_changed
@@ -1071,24 +994,23 @@ class EightPuzzleGUI:
         self.tree_depth_spin.insert(0, "3")
         self.tree_depth_spin.pack(side=tk.LEFT, padx=(0, 12))
 
-        self.btn_focus_all = self._create_mac_pill_button(tree_toolbar, "All Branches", self._toggle_tree_view_all, width=110, height=26, primary=True)
+        self.btn_focus_all = self._create_pill_button(tree_toolbar, "All Branches", self._toggle_tree_view_all, width=110, height=26, primary=True)
         self.btn_focus_all.pack(side=tk.LEFT, padx=(0, 4))
 
-        self.btn_focus_sol = self._create_mac_pill_button(tree_toolbar, "Solution Path Only", self._toggle_tree_view_sol, width=110, height=26)
+        self.btn_focus_sol = self._create_pill_button(tree_toolbar, "Solution Path Only", self._toggle_tree_view_sol, width=110, height=26)
         self.btn_focus_sol.pack(side=tk.LEFT, padx=(0, 16))
 
-        # Legend
-        legend_frame = tk.Frame(tree_toolbar, bg=self.C_CONTENT_BG)
+        legend_frame = tk.Frame(tree_toolbar, bg=self.BG_CONTENT)
         legend_frame.pack(side=tk.RIGHT)
-        tk.Label(legend_frame, text="Explored Node", font=("Helvetica", 10), fg="#15803d", bg=self.C_CONTENT_BG).pack(side=tk.LEFT, padx=4)
-        tk.Label(legend_frame, text="Solution Path", font=("Helvetica", 10, "bold"), fg="#b45309", bg=self.C_CONTENT_BG).pack(side=tk.LEFT, padx=4)
-        tk.Label(legend_frame, text="Selected Node", font=("Helvetica", 10, "bold"), fg="#0284c7", bg=self.C_CONTENT_BG).pack(side=tk.LEFT, padx=4)
+        tk.Label(legend_frame, text="Explored Node", font=("Helvetica", 10), fg="#15803d", bg=self.BG_CONTENT).pack(side=tk.LEFT, padx=4)
+        tk.Label(legend_frame, text="Solution Path", font=("Helvetica", 10, "bold"), fg="#b45309", bg=self.BG_CONTENT).pack(side=tk.LEFT, padx=4)
+        tk.Label(legend_frame, text="Selected Node", font=("Helvetica", 10, "bold"), fg="#0284c7", bg=self.BG_CONTENT).pack(side=tk.LEFT, padx=4)
 
-        # Tree Canvas with Scrollbars
-        tree_cv_box = tk.Frame(self.tab_tree_frame, bg=self.C_CONTENT_BG)
+        # Tree canvas
+        tree_cv_box = tk.Frame(self.tab_tree_frame, bg=self.BG_CONTENT)
         tree_cv_box.pack(fill=tk.BOTH, expand=True, padx=16, pady=(0, 6))
 
-        self.tree_canvas = tk.Canvas(tree_cv_box, bg="#fafafa", highlightthickness=1, highlightbackground=self.C_DIVIDER)
+        self.tree_canvas = tk.Canvas(tree_cv_box, bg="#fafafa", highlightthickness=1, highlightbackground=self.DIVIDER_COLOR)
         tree_sb_y = ttk.Scrollbar(tree_cv_box, orient="vertical", command=self.tree_canvas.yview)
         tree_sb_x = ttk.Scrollbar(tree_cv_box, orient="horizontal", command=self.tree_canvas.xview)
 
@@ -1097,53 +1019,38 @@ class EightPuzzleGUI:
         tree_sb_x.pack(side=tk.BOTTOM, fill=tk.X)
         self.tree_canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
-        # Tree Node Inspector Bar
         tree_info_bar = tk.Frame(self.tab_tree_frame, bg="#f1f5f9", padx=16, pady=6)
         tree_info_bar.pack(fill=tk.X)
         self.tree_node_info_var = tk.StringVar(value="Click any mini board in the tree to inspect state details and sync with left board.")
         tk.Label(
             tree_info_bar, textvariable=self.tree_node_info_var,
-            font=("Helvetica", 11), fg=self.C_TEXT_MAIN, bg="#f1f5f9"
+            font=("Helvetica", 11), fg=self.TEXT_MAIN, bg="#f1f5f9"
         ).pack(side=tk.LEFT)
 
-        # ---------------- Tab 1: Solution Path ----------------
-        self.tab_path_frame = tk.Frame(self.tab_container, bg=self.C_CONTENT_BG)
-        path_cv_box = tk.Frame(self.tab_path_frame, bg=self.C_CONTENT_BG)
-        path_cv_box.pack(fill=tk.BOTH, expand=True, padx=16, pady=12)
+    def _build_path_tab_content(self):
+        """Construct the Solution Path timeline tab."""
+        path_box = tk.Frame(self.tab_path_frame, bg=self.BG_CONTENT)
+        path_box.pack(fill=tk.BOTH, expand=True, padx=16, pady=12)
 
-        self.path_canvas = tk.Canvas(path_cv_box, bg=self.C_CONTENT_BG, highlightthickness=0)
-        path_sb = ttk.Scrollbar(path_cv_box, orient="vertical", command=self.path_canvas.yview)
-        self.path_scroll_content = tk.Frame(self.path_canvas, bg=self.C_CONTENT_BG)
+        self.path_canvas = tk.Canvas(path_box, bg=self.BG_CONTENT, highlightthickness=0)
+        path_sb = ttk.Scrollbar(path_box, orient="vertical", command=self.path_canvas.yview)
+        self.path_scroll_content = tk.Frame(self.path_canvas, bg=self.BG_CONTENT)
 
         self.path_scroll_content.bind("<Configure>", lambda e: self.path_canvas.configure(scrollregion=self.path_canvas.bbox("all")))
         self.path_window_id = self.path_canvas.create_window((0, 0), window=self.path_scroll_content, anchor="nw")
         self.path_canvas.configure(yscrollcommand=path_sb.set)
+        self.path_canvas.bind("<Configure>", lambda e: self.path_canvas.itemconfig(self.path_window_id, width=e.width))
 
-        def _on_path_cv_cfg(e):
-            self.path_canvas.itemconfig(self.path_window_id, width=e.width)
-
-        self.path_canvas.bind("<Configure>", _on_path_cv_cfg)
         self.path_canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         path_sb.pack(side=tk.RIGHT, fill=tk.Y)
 
-        # ---------------- Tab 2: Search Process & Frontier ----------------
-        self.tab_process_frame = tk.Frame(self.tab_container, bg=self.C_CONTENT_BG, padx=20, pady=16)
-        self._build_process_tab_content()
-
-        # ---------------- Tab 3: Algorithm Theory & Approach ----------------
-        self.tab_theory_frame = tk.Frame(self.tab_container, bg=self.C_CONTENT_BG, padx=20, pady=16)
-        self._build_theory_tab_content()
-
-        # Show initial tab (Tree Graph)
-        self._switch_tab(0)
-
     def _build_process_tab_content(self):
+        """Construct the Search Process & Frontier inspector tab."""
         proc = self.tab_process_frame
-        tk.Label(proc, text="Search Engine Exploration State", font=("Helvetica", 15, "bold"), fg=self.C_TEXT_MAIN, bg=self.C_CONTENT_BG).pack(anchor=tk.W, pady=(0, 6))
-        tk.Label(proc, text="Real-time inspection of the frontier queue, closed set expansions, and priority relaxation.", font=("Helvetica", 11), fg=self.C_TEXT_MUTED, bg=self.C_CONTENT_BG).pack(anchor=tk.W, pady=(0, 14))
+        tk.Label(proc, text="Search Engine Exploration State", font=("Helvetica", 15, "bold"), fg=self.TEXT_MAIN, bg=self.BG_CONTENT).pack(anchor=tk.W, pady=(0, 6))
+        tk.Label(proc, text="Real-time inspection of the frontier queue, closed set expansions, and priority relaxation.", font=("Helvetica", 11), fg=self.TEXT_MUTED, bg=self.BG_CONTENT).pack(anchor=tk.W, pady=(0, 14))
 
-        # Frontier Cards Box
-        cards_box = tk.Frame(proc, bg=self.C_CONTENT_BG)
+        cards_box = tk.Frame(proc, bg=self.BG_CONTENT)
         cards_box.pack(fill=tk.X, pady=(0, 16))
 
         self.proc_expanded_var = tk.StringVar(value="0")
@@ -1156,35 +1063,31 @@ class EightPuzzleGUI:
         self._create_stat_badge(cards_box, "Peak Frontier (RAM Queue)", self.proc_frontier_var, "#f59e0b")
         self._create_stat_badge(cards_box, "Effective Branching (Gen/Exp)", self.proc_branching_var, "#7c3aed")
 
-        # Frontier Queue Sample Table
-        tk.Label(proc, text="Frontier Queue Sample (Highest Priority Waiting States)", font=("Helvetica", 12, "bold"), fg=self.C_TEXT_MAIN, bg=self.C_CONTENT_BG).pack(anchor=tk.W, pady=(0, 6))
+        tk.Label(proc, text="Frontier Queue Sample (Highest Priority Waiting States)", font=("Helvetica", 12, "bold"), fg=self.TEXT_MAIN, bg=self.BG_CONTENT).pack(anchor=tk.W, pady=(0, 6))
 
         self.proc_table_frame = tk.Frame(proc, bg="#f8fafc", bd=1, relief=tk.SOLID)
         self.proc_table_frame.pack(fill=tk.BOTH, expand=True)
 
-    def _create_stat_badge(self, parent: tk.Widget, label: str, var: tk.StringVar, color: str):
+    def _create_stat_badge(self, parent, label, var, color):
         card = tk.Frame(parent, bg="#f8fafc", bd=1, relief=tk.SOLID, padx=12, pady=10)
         card.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=4)
-        tk.Label(card, text=label, font=("Helvetica", 10), fg=self.C_TEXT_MUTED, bg="#f8fafc").pack(anchor=tk.W)
+        tk.Label(card, text=label, font=("Helvetica", 10), fg=self.TEXT_MUTED, bg="#f8fafc").pack(anchor=tk.W)
         tk.Label(card, textvariable=var, font=("Helvetica", 16, "bold"), fg=color, bg="#f8fafc").pack(anchor=tk.W, pady=(2, 0))
 
     def _build_theory_tab_content(self):
+        """Construct the Algorithm Theory explanation tab."""
         th = self.tab_theory_frame
-        tk.Label(th, text="Classical AI Search Algorithms & Theoretical Foundations", font=("Helvetica", 16, "bold"), fg=self.C_TEXT_MAIN, bg=self.C_CONTENT_BG).pack(anchor=tk.W, pady=(0, 8))
+        tk.Label(th, text="Classical AI Search Algorithms & Theoretical Foundations", font=("Helvetica", 16, "bold"), fg=self.TEXT_MAIN, bg=self.BG_CONTENT).pack(anchor=tk.W, pady=(0, 8))
 
-        # Scrollable container for comprehensive theoretical guide
-        th_cv = tk.Canvas(th, bg=self.C_CONTENT_BG, highlightthickness=0)
+        th_cv = tk.Canvas(th, bg=self.BG_CONTENT, highlightthickness=0)
         th_sb = ttk.Scrollbar(th, orient="vertical", command=th_cv.yview)
-        th_content = tk.Frame(th_cv, bg=self.C_CONTENT_BG)
+        th_content = tk.Frame(th_cv, bg=self.BG_CONTENT)
 
         th_content.bind("<Configure>", lambda e: th_cv.configure(scrollregion=th_cv.bbox("all")))
         th_win = th_cv.create_window((0, 0), window=th_content, anchor="nw")
         th_cv.configure(yscrollcommand=th_sb.set)
+        th_cv.bind("<Configure>", lambda e: th_cv.itemconfig(th_win, width=e.width))
 
-        def _on_th_cv_cfg(e):
-            th_cv.itemconfig(th_win, width=e.width)
-
-        th_cv.bind("<Configure>", _on_th_cv_cfg)
         th_cv.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         th_sb.pack(side=tk.RIGHT, fill=tk.Y)
 
@@ -1216,14 +1119,13 @@ class EightPuzzleGUI:
         for title, body in sections:
             card = tk.Frame(th_content, bg="#f8fafc", bd=1, relief=tk.SOLID, padx=14, pady=10)
             card.pack(fill=tk.X, pady=(0, 10))
-            tk.Label(card, text=title, font=("Helvetica", 12, "bold"), fg=self.C_TEXT_MAIN, bg="#f8fafc").pack(anchor=tk.W, pady=(0, 4))
+            tk.Label(card, text=title, font=("Helvetica", 12, "bold"), fg=self.TEXT_MAIN, bg="#f8fafc").pack(anchor=tk.W, pady=(0, 4))
             tk.Label(card, text=body, font=("Helvetica", 11), fg="#334155", bg="#f8fafc", justify=tk.LEFT).pack(anchor=tk.W)
 
-    def _switch_tab(self, index: int):
+    def _switch_tab(self, index):
         self.active_tab_index = index
         for i, btn in enumerate(self.tab_buttons):
-            is_active = (i == index)
-            btn._set_primary(is_active)
+            btn._set_primary(i == index)
 
         for frame in (self.tab_tree_frame, self.tab_path_frame, self.tab_process_frame, self.tab_theory_frame):
             frame.pack_forget()
@@ -1240,235 +1142,32 @@ class EightPuzzleGUI:
         elif index == 3:
             self.tab_theory_frame.pack(fill=tk.BOTH, expand=True)
 
-    # ---------------- Tree View Rendering & Interaction ----------------
-    def _on_tree_depth_changed(self):
-        try:
-            d = int(self.tree_depth_spin.get())
-            self.tree_max_depth = max(1, min(4, d))
-        except ValueError:
-            self.tree_max_depth = 3
-        self._update_tree_view()
+    # ---------------- UI Button Component ----------------
 
-    def _toggle_tree_view_all(self):
-        self.tree_solution_only = False
-        self.btn_focus_all._set_primary(True)
-        self.btn_focus_sol._set_primary(False)
-        self._update_tree_view()
-
-    def _toggle_tree_view_sol(self):
-        self.tree_solution_only = True
-        self.btn_focus_all._set_primary(False)
-        self.btn_focus_sol._set_primary(True)
-        self._update_tree_view()
-
-    def _update_tree_view(self):
-        self.tree_canvas.delete("all")
-        heur_fn = manhattan_distance
-        if "Misplaced" in self.heur_var.get():
-            heur_fn = misplaced_tiles
-        elif "Linear" in self.heur_var.get():
-            heur_fn = linear_conflict
-
-        # Build search tree structure
-        root = build_search_tree(
-            self.initial_state,
-            max_depth=self.tree_max_depth,
-            heuristic_fn=heur_fn,
-            solution_path=self.solution_path,
-            only_solution_branch=self.tree_solution_only
-        )
-        self.search_tree_root = root
-
-        # Layout tree coordinates
-        w, h = layout_tree(root, node_w=48, node_h=48, h_gap=20, v_gap=52)
-        self.tree_canvas.configure(scrollregion=(0, 0, max(800, w + 60), max(500, h + 80)))
-
-        # 1. First pass: Draw connecting branches
-        def draw_edges(node: SearchTreeNode):
-            for child in node.children:
-                is_sol_edge = (node.is_solution and child.is_solution)
-                line_color = "#f59e0b" if is_sol_edge else "#94a3b8"
-                line_width = 2.4 if is_sol_edge else 1.2
-
-                self.tree_canvas.create_line(
-                    node.x + 24, node.y + 48,
-                    child.x + 24, child.y,
-                    fill=line_color, width=line_width
-                )
-                # Small action label on branch
-                mx = (node.x + 24 + child.x + 24) / 2
-                my = (node.y + 48 + child.y) / 2
-                self.tree_canvas.create_rectangle(mx - 11, my - 6, mx + 11, my + 6, fill="#ffffff", outline="#cbd5e1", width=0.8)
-                self.tree_canvas.create_text(mx, my, text=(child.action[:2] if child.action else ""), fill="#475569", font=("Helvetica", 7, "bold"))
-                draw_edges(child)
-
-        draw_edges(root)
-
-        # 2. Second pass: Draw mini 3x3 boards (Visual Tree Graph)
-        def draw_nodes(node: SearchTreeNode):
-            is_selected = (self.selected_tree_node is not None and node.state == self.selected_tree_node.state)
-            # Halo border around mini board
-            if is_selected:
-                draw_rounded_rect(self.tree_canvas, node.x - 3, node.y - 3, node.x + 51, node.y + 51, radius=4, fill="", outline="#007aff", width=2.5)
-            elif node.is_solution:
-                draw_rounded_rect(self.tree_canvas, node.x - 2, node.y - 2, node.x + 50, node.y + 50, radius=4, fill="", outline="#f59e0b", width=2.4)
-            else:
-                draw_rounded_rect(self.tree_canvas, node.x - 1, node.y - 1, node.x + 49, node.y + 49, radius=4, fill="", outline="#64748b", width=1.0)
-
-            # Draw 3x3 green tiles with white numbers (Exact match to reference image)
-            for i, val in enumerate(node.state):
-                r, c = divmod(i, 3)
-                cx1 = node.x + c * 16
-                cy1 = node.y + r * 16
-                cx2 = cx1 + 16
-                cy2 = cy1 + 16
-
-                if val != 0:
-                    fill_col = "#16a34a"  # Green matching image
-                    self.tree_canvas.create_rectangle(cx1, cy1, cx2, cy2, fill=fill_col, outline="#14532d", width=0.8)
-                    self.tree_canvas.create_text((cx1 + cx2) / 2, (cy1 + cy2) / 2, text=str(val), fill="#ffffff", font=("Helvetica", 8, "bold"))
-                else:
-                    self.tree_canvas.create_rectangle(cx1, cy1, cx2, cy2, fill="#0f5132", outline="#14532d", width=0.8)
-
-            # Cost label underneath mini board
-            cost_str = f"f={node.f} (g={node.g},h={node.h})"
-            self.tree_canvas.create_text(node.x + 24, node.y + 58, text=cost_str, fill="#475569", font=("Helvetica", 7))
-
-            # Clickable invisible rectangle covering the node
-            tag = f"node_{id(node)}"
-            click_rect = self.tree_canvas.create_rectangle(node.x - 2, node.y - 2, node.x + 50, node.y + 50, fill="", outline="", tags=tag)
-            self.tree_canvas.tag_bind(tag, "<Button-1>", lambda e, n=node: self._on_tree_node_clicked(n))
-
-            for child in node.children:
-                draw_nodes(child)
-
-        draw_nodes(root)
-
-    def _on_tree_node_clicked(self, node: SearchTreeNode):
-        self.selected_tree_node = node
-        self.current_state = node.state
-        self.render_board()
-        self._update_tree_view()
-        sol_tag = " [Solution Path]" if node.is_solution else ""
-        act_tag = f"via move {node.action}" if node.action else "Root State"
-        self.tree_node_info_var.set(
-            f"Inspecting Node: Depth g={node.g} | Heuristic h={node.h} | Priority f={node.f} | {act_tag}{sol_tag}"
-        )
-
-    # ---------------- Solution Path View ----------------
-    def _update_path_view(self):
-        for w in self.path_scroll_content.winfo_children():
-            w.destroy()
-
-        if not self.solution_path:
-            tk.Label(
-                self.path_scroll_content,
-                text="No solution path computed yet.\nClick 'Solve Board' on the left to compute and visualize the full path.",
-                font=("Helvetica", 13), fg=self.C_TEXT_MUTED, bg=self.C_CONTENT_BG, pady=40
-            ).pack(anchor=tk.CENTER)
-            return
-
-        total_steps = len(self.solution_path) - 1
-        header = tk.Frame(self.path_scroll_content, bg=self.C_CONTENT_BG)
-        header.pack(fill=tk.X, pady=(0, 10))
-        tk.Label(header, text=f"Solution Trajectory ({total_steps} Moves to Goal)", font=("Helvetica", 14, "bold"), fg=self.C_TEXT_MAIN, bg=self.C_CONTENT_BG).pack(side=tk.LEFT)
-
-        for i, state in enumerate(self.solution_path):
-            is_active = (i == self.step_index)
-            card = tk.Frame(
-                self.path_scroll_content,
-                bg="#f0f7ff" if is_active else "#f8fafc",
-                bd=1, relief=tk.SOLID, padx=12, pady=8
-            )
-            card.pack(fill=tk.X, pady=3)
-
-            # Step badge
-            badge_text = f"Step {i}" if i > 0 else "Start"
-            badge_bg = self.C_ACCENT if is_active else "#e2e8f0"
-            badge_fg = "#ffffff" if is_active else self.C_TEXT_MAIN
-            tk.Label(card, text=badge_text, font=("Helvetica", 11, "bold"), fg=badge_fg, bg=badge_bg, padx=8, pady=2).pack(side=tk.LEFT, padx=(0, 12))
-
-            # Action description
-            act = self.solution_actions[i - 1] if i > 0 else "Initial Configuration"
-            desc_text = f"Move: {act} (Accumulated Cost g = {i})"
-            tk.Label(card, text=desc_text, font=("Helvetica", 12, "bold" if is_active else "normal"), fg=self.C_TEXT_MAIN, bg=card["bg"]).pack(side=tk.LEFT)
-
-            # Jump button
-            btn_jump = self._create_mac_pill_button(
-                card, "Jump Here" if not is_active else "Current",
-                lambda idx=i: self._jump_to_step(idx),
-                width=80, height=26, primary=is_active
-            )
-            btn_jump.pack(side=tk.RIGHT)
-
-            # Mini 3x3 canvas thumbnail
-            mini_cv = tk.Canvas(card, width=36, height=36, bg=card["bg"], highlightthickness=0)
-            mini_cv.pack(side=tk.RIGHT, padx=12)
-            for s_idx, val in enumerate(state):
-                r, c = divmod(s_idx, 3)
-                cx1 = c * 12
-                cy1 = r * 12
-                fill = "#16a34a" if val != 0 else "#0f5132"
-                mini_cv.create_rectangle(cx1, cy1, cx1 + 12, cy1 + 12, fill=fill, outline="#14532d", width=0.5)
-                if val != 0:
-                    mini_cv.create_text(cx1 + 6, cy1 + 6, text=str(val), fill="#ffffff", font=("Helvetica", 6, "bold"))
-
-    def _jump_to_step(self, idx: int):
-        self.stop_animation()
-        self.step_index = idx
-        self.current_state = self.solution_path[idx]
-        self.last_moved_tile = None
-        self.render_board()
-        self._update_path_view()
-
-    # ---------------- Search Process View ----------------
-    def _update_process_view(self):
-        for w in self.proc_table_frame.winfo_children():
-            w.destroy()
-
-        if not self.last_search_res:
-            tk.Label(self.proc_table_frame, text="No search execution recorded yet. Click 'Solve Board' to record frontier metrics.", font=("Helvetica", 11), fg=self.C_TEXT_MUTED, bg="#f8fafc", pady=20).pack()
-            return
-
-        res = self.last_search_res
-        self.proc_expanded_var.set(f"{res.expanded_nodes:,}")
-        self.proc_generated_var.set(f"{res.generated_nodes:,}")
-        self.proc_frontier_var.set(f"{res.peak_frontier:,}")
-        b_eff = (res.generated_nodes / max(1, res.expanded_nodes))
-        self.proc_branching_var.set(f"{b_eff:.2f}")
-
-        # Table header
-        hdr = tk.Frame(self.proc_table_frame, bg="#e2e8f0")
-        hdr.pack(fill=tk.X)
-        for col_name, w in [("Rank", 6), ("Priority f(n)", 12), ("Cost g(n)", 10), ("Heuristic h(n)", 14), ("State Tuple", 28)]:
-            tk.Label(hdr, text=col_name, font=("Helvetica", 10, "bold"), fg=self.C_TEXT_MAIN, bg="#e2e8f0", width=w).pack(side=tk.LEFT, padx=2, pady=4)
-
-        # Show sample waiting states in frontier if available
-        sample_states = [self.initial_state] + (self.solution_path[:6] if self.solution_path else [])
-        for rank, st in enumerate(sample_states[:8], 1):
-            row = tk.Frame(self.proc_table_frame, bg="#ffffff" if rank % 2 == 0 else "#f8fafc")
-            row.pack(fill=tk.X)
-            h = manhattan_distance(st)
-            g = rank - 1
-            f = g + h
-            tk.Label(row, text=f"#{rank}", font=("Helvetica", 10), width=6, bg=row["bg"]).pack(side=tk.LEFT, padx=2, pady=3)
-            tk.Label(row, text=str(f), font=("Helvetica", 10, "bold"), fg=self.C_ACCENT, width=12, bg=row["bg"]).pack(side=tk.LEFT, padx=2)
-            tk.Label(row, text=str(g), font=("Helvetica", 10), width=10, bg=row["bg"]).pack(side=tk.LEFT, padx=2)
-            tk.Label(row, text=str(h), font=("Helvetica", 10), width=14, bg=row["bg"]).pack(side=tk.LEFT, padx=2)
-            tk.Label(row, text=str(st), font=("Helvetica", 9), width=28, bg=row["bg"]).pack(side=tk.LEFT, padx=2)
-
-    # ---------------- Pill Button Component Helper ----------------
-    def _create_mac_pill_button(self, parent: tk.Widget, text: str, command: Callable, width: int = 80, height: int = 34, primary: bool = False) -> tk.Canvas:
+    def _create_pill_button(self, parent, text, command, width=80, height=34, primary=False):
+        """Create a clean rounded-look button on a Canvas."""
         btn_cv = tk.Canvas(parent, width=width, height=height, bg=parent["bg"], highlightthickness=0, cursor="hand2")
-        bg_col = self.C_ACCENT if primary else "#ffffff"
-        fg_col = "#ffffff" if primary else self.C_TEXT_MAIN
+        bg_col = self.COLOR_ACCENT if primary else "#ffffff"
+        fg_col = "#ffffff" if primary else self.TEXT_MAIN
         border_col = "" if primary else "#d2d2d7"
 
-        rect_id = draw_rounded_rect(btn_cv, 1, 1, width - 1, height - 1, radius=7, fill=bg_col, outline=border_col, width=1.0)
+        # Rounded rectangle outline using simple polygon
+        radius = 7
+        pts = [
+            1 + radius, 1,
+            width - 1 - radius, 1,
+            width - 1, 1 + radius,
+            width - 1, height - 1 - radius,
+            width - 1 - radius, height - 1,
+            1 + radius, height - 1,
+            1, height - 1 - radius,
+            1, 1 + radius
+        ]
+        rect_id = btn_cv.create_polygon(pts, smooth=True, fill=bg_col, outline=border_col, width=1.0)
         text_id = btn_cv.create_text(width // 2, height // 2, text=text, fill=fg_col, font=("Helvetica", 11, "bold"))
 
         def on_enter(e):
-            hover_bg = self.C_ACCENT_HOVER if primary else "#f2f2f7"
+            hover_bg = "#0062cc" if primary else "#f2f2f7"
             btn_cv.itemconfig(rect_id, fill=hover_bg)
 
         def on_leave(e):
@@ -1482,11 +1181,11 @@ class EightPuzzleGUI:
         btn_cv.bind("<Button-1>", on_click)
         btn_cv._set_text = lambda t: btn_cv.itemconfig(text_id, text=t)
 
-        def _set_primary(is_p: bool):
+        def _set_primary(is_p):
             nonlocal primary, bg_col, fg_col, border_col
             primary = is_p
-            bg_col = self.C_ACCENT if is_p else "#ffffff"
-            fg_col = "#ffffff" if is_p else self.C_TEXT_MAIN
+            bg_col = self.COLOR_ACCENT if is_p else "#ffffff"
+            fg_col = "#ffffff" if is_p else self.TEXT_MAIN
             border_col = "" if is_p else "#d2d2d7"
             btn_cv.itemconfig(rect_id, fill=bg_col, outline=border_col)
             btn_cv.itemconfig(text_id, fill=fg_col)
@@ -1495,7 +1194,9 @@ class EightPuzzleGUI:
         return btn_cv
 
     # ---------------- 3x3 Puzzle Board Rendering ----------------
+
     def render_board(self):
+        """Draw the 3x3 tiles on the board canvas."""
         self.board_canvas.delete("all")
         pad = 8
         tile_w = 78
@@ -1503,36 +1204,36 @@ class EightPuzzleGUI:
         gap = 8
 
         zero_idx = self.current_state.index(0)
-        zr, zc = divmod(zero_idx, 3)
+        zr = zero_idx // 3
+        zc = zero_idx % 3
 
-        for i, val in enumerate(self.current_state):
-            r, c = divmod(i, 3)
+        for i in range(9):
+            val = self.current_state[i]
+            r = i // 3
+            c = i % 3
             x1 = pad + c * (tile_w + gap)
             y1 = pad + r * (tile_h + gap)
             x2 = x1 + tile_w
             y2 = y1 + tile_h
 
             is_movable = (abs(zr - r) + abs(zc - c) == 1)
-            is_goal = (val != 0 and divmod(i, 3) == GOAL_POSITIONS[val])
+            is_goal = (val != 0 and (r, c) == GOAL_POSITIONS[val])
             is_last_moved = (val != 0 and val == self.last_moved_tile)
 
             if val == 0:
-                draw_rounded_rect(self.board_canvas, x1, y1, x2, y2, radius=10, fill=self.C_SLOT_EMPTY, outline="#cbd5e1", width=1.5)
+                # Blank space slot
+                self.board_canvas.create_rectangle(x1, y1, x2, y2, fill="#f1f5f9", outline="#cbd5e1", width=1.5)
                 self.board_canvas.create_text((x1 + x2) / 2, (y1 + y2) / 2, text=".", fill="#94a3b8", font=("Helvetica", 24, "bold"))
             else:
-                # Drop shadow
-                draw_rounded_rect(self.board_canvas, x1 + 1, y1 + 2, x2 + 1, y2 + 2, radius=10, fill=self.C_TILE_SHADOW, outline="")
-
-                fill_color = self.C_TILE_NORMAL
-                border_color = self.C_TILE_BORDER
+                # Numbered tile
+                fill_color = "#ffffff"
+                border_color = "#d1d5db"
                 border_width = 1.0
 
                 if is_movable and i == self.hovered_pos:
-                    fill_color = self.C_TILE_HOVER
-                    border_color = self.C_ACCENT
+                    fill_color = "#f0f7ff"
+                    border_color = self.COLOR_ACCENT
                     border_width = 2.0
-                    y1 -= 1
-                    y2 -= 1
                 elif is_last_moved:
                     fill_color = "#f4f8ff"
                     border_color = "#3b82f6"
@@ -1541,11 +1242,13 @@ class EightPuzzleGUI:
                     border_color = "#16a34a"
                     border_width = 1.5
 
-                draw_rounded_rect(self.board_canvas, x1, y1, x2, y2, radius=10, fill=fill_color, outline=border_color, width=border_width)
+                # Draw drop shadow then tile
+                self.board_canvas.create_rectangle(x1 + 1, y1 + 2, x2 + 1, y2 + 2, fill="#e2e8f0", outline="")
+                self.board_canvas.create_rectangle(x1, y1, x2, y2, fill=fill_color, outline=border_color, width=border_width)
 
                 self.board_canvas.create_text(
                     (x1 + x2) / 2, (y1 + y2) / 2,
-                    text=str(val), fill=self.C_TEXT_MAIN, font=("Helvetica", 26, "bold")
+                    text=str(val), fill=self.TEXT_MAIN, font=("Helvetica", 26, "bold")
                 )
 
                 if is_goal:
@@ -1553,7 +1256,7 @@ class EightPuzzleGUI:
 
         total_steps = max(0, len(self.solution_path) - 1)
         self.step_display_var.set(f"Step {self.step_index} of {total_steps} moves")
-        curr_act = self.solution_actions[self.step_index - 1] if (self.step_index > 0 and self.step_index <= len(self.solution_actions)) else "Initial Configuration"
+        curr_act = self.solution_actions[self.step_index - 1] if (0 < self.step_index <= len(self.solution_actions)) else "Initial Configuration"
         self.action_display_var.set(f"Manual Moves: {self.manual_moves}  -  Move: {curr_act}")
 
         solv = is_solvable(self.current_state)
@@ -1570,7 +1273,8 @@ class EightPuzzleGUI:
                 self.status_pill.configure(fg="#15803d", bg="#dcfce7")
 
     # ---------------- Board Mouse Interactions ----------------
-    def _get_tile_pos(self, x: float, y: float) -> Optional[int]:
+
+    def _get_tile_pos(self, x, y):
         pad = 8
         tile_w = 78
         tile_h = 78
@@ -1587,10 +1291,12 @@ class EightPuzzleGUI:
     def _on_board_motion(self, event):
         pos = self._get_tile_pos(event.x, event.y)
         zero_idx = self.current_state.index(0)
-        zr, zc = divmod(zero_idx, 3)
+        zr = zero_idx // 3
+        zc = zero_idx % 3
 
         if pos is not None:
-            pr, pc = divmod(pos, 3)
+            pr = pos // 3
+            pc = pos % 3
             is_movable = (abs(zr - pr) + abs(zc - pc) == 1)
             self.board_canvas.configure(cursor="hand2" if is_movable else "arrow")
         else:
@@ -1613,11 +1319,15 @@ class EightPuzzleGUI:
         if pos is not None:
             self.move_tile_at(pos)
 
-    def move_tile_at(self, pos: int):
+    def move_tile_at(self, pos):
+        """Handle manual sliding of a tile when clicked."""
         zero_idx = self.current_state.index(0)
-        zr, zc = divmod(zero_idx, 3)
-        pr, pc = divmod(pos, 3)
+        zr = zero_idx // 3
+        zc = zero_idx % 3
+        pr = pos // 3
+        pc = pos % 3
 
+        # Only allow move if adjacent to blank space
         if abs(zr - pr) + abs(zc - pc) == 1:
             st = list(self.current_state)
             moved_val = st[pos]
@@ -1633,8 +1343,9 @@ class EightPuzzleGUI:
             self.render_board()
             self._update_tree_view()
 
-    # ---------------- Search Controller & Presets ----------------
-    def _on_preset_dropdown_selected(self, event=None):
+    # ---------------- Presets & Algorithms ----------------
+
+    def _on_preset_selected(self, event=None):
         key = self.preset_combo_var.get()
         self.stop_animation()
         self.current_state = PRESET_TEST_CASES[key]
@@ -1691,6 +1402,7 @@ class EightPuzzleGUI:
         self.val_memory.set("-")
 
     def shuffle_puzzle(self):
+        """Scramble the board using random legal moves to ensure solvability."""
         self.stop_animation()
         try:
             steps = int(self.scramble_spin.get())
@@ -1700,11 +1412,11 @@ class EightPuzzleGUI:
         state = GOAL_STATE
         prev_state = None
         for _ in range(steps):
-            succs = [s for _, s, _ in get_successors(state) if s != prev_state]
-            if not succs:
-                succs = [s for _, s, _ in get_successors(state)]
-            nxt = random.choice(succs)
-            prev_state, state = state, nxt
+            successors = [s for _, s, _ in get_successors(state) if s != prev_state]
+            if not successors:
+                successors = [s for _, s, _ in get_successors(state)]
+            next_s = random.choice(successors)
+            prev_state, state = state, next_s
 
         self.current_state = state
         self.initial_state = state
@@ -1719,6 +1431,7 @@ class EightPuzzleGUI:
         self._update_tree_view()
 
     def reset_to_goal(self):
+        """Reset board to solved goal state."""
         self.stop_animation()
         self.current_state = GOAL_STATE
         self.initial_state = GOAL_STATE
@@ -1733,6 +1446,7 @@ class EightPuzzleGUI:
         self._update_tree_view()
 
     def solve_puzzle(self):
+        """Execute selected algorithm on current state."""
         self.stop_animation()
         if not is_solvable(self.current_state):
             messagebox.showerror(
@@ -1786,7 +1500,219 @@ class EightPuzzleGUI:
         elif self.active_tab_index == 2:
             self._update_process_view()
 
-    # ---------------- Playback Engine ----------------
+    # ---------------- Search Tree View Rendering ----------------
+
+    def _on_tree_depth_changed(self):
+        try:
+            d = int(self.tree_depth_spin.get())
+            self.tree_max_depth = max(1, min(4, d))
+        except ValueError:
+            self.tree_max_depth = 3
+        self._update_tree_view()
+
+    def _toggle_tree_view_all(self):
+        self.tree_solution_only = False
+        self.btn_focus_all._set_primary(True)
+        self.btn_focus_sol._set_primary(False)
+        self._update_tree_view()
+
+    def _toggle_tree_view_sol(self):
+        self.tree_solution_only = True
+        self.btn_focus_all._set_primary(False)
+        self.btn_focus_sol._set_primary(True)
+        self._update_tree_view()
+
+    def _update_tree_view(self):
+        self.tree_canvas.delete("all")
+        heur_fn = manhattan_distance
+        if "Misplaced" in self.heur_var.get():
+            heur_fn = misplaced_tiles
+        elif "Linear" in self.heur_var.get():
+            heur_fn = linear_conflict
+
+        root = build_search_tree(
+            self.initial_state,
+            max_depth=self.tree_max_depth,
+            heuristic_fn=heur_fn,
+            solution_path=self.solution_path,
+            only_solution_branch=self.tree_solution_only
+        )
+
+        w, h = layout_tree(root, node_w=48, node_h=48, h_gap=20, v_gap=52)
+        self.tree_canvas.configure(scrollregion=(0, 0, max(800, w + 60), max(500, h + 80)))
+
+        # Draw branch edges
+        def draw_edges(node):
+            for child in node.children:
+                is_sol_edge = (node.is_solution and child.is_solution)
+                line_color = "#f59e0b" if is_sol_edge else "#94a3b8"
+                line_width = 2.4 if is_sol_edge else 1.2
+
+                self.tree_canvas.create_line(
+                    node.x + 24, node.y + 48,
+                    child.x + 24, child.y,
+                    fill=line_color, width=line_width
+                )
+                mx = (node.x + 24 + child.x + 24) / 2
+                my = (node.y + 48 + child.y) / 2
+                self.tree_canvas.create_rectangle(mx - 11, my - 6, mx + 11, my + 6, fill="#ffffff", outline="#cbd5e1", width=0.8)
+                self.tree_canvas.create_text(mx, my, text=(child.action[:2] if child.action else ""), fill="#475569", font=("Helvetica", 7, "bold"))
+                draw_edges(child)
+
+        draw_edges(root)
+
+        # Draw mini 3x3 board nodes
+        def draw_nodes(node):
+            is_selected = (self.selected_tree_node is not None and node.state == self.selected_tree_node.state)
+            if is_selected:
+                self.tree_canvas.create_rectangle(node.x - 3, node.y - 3, node.x + 51, node.y + 51, fill="", outline="#007aff", width=2.5)
+            elif node.is_solution:
+                self.tree_canvas.create_rectangle(node.x - 2, node.y - 2, node.x + 50, node.y + 50, fill="", outline="#f59e0b", width=2.4)
+            else:
+                self.tree_canvas.create_rectangle(node.x - 1, node.y - 1, node.x + 49, node.y + 49, fill="", outline="#64748b", width=1.0)
+
+            for i in range(9):
+                val = node.state[i]
+                r = i // 3
+                c = i % 3
+                cx1 = node.x + c * 16
+                cy1 = node.y + r * 16
+                cx2 = cx1 + 16
+                cy2 = cy1 + 16
+
+                if val != 0:
+                    self.tree_canvas.create_rectangle(cx1, cy1, cx2, cy2, fill="#16a34a", outline="#14532d", width=0.8)
+                    self.tree_canvas.create_text((cx1 + cx2) / 2, (cy1 + cy2) / 2, text=str(val), fill="#ffffff", font=("Helvetica", 8, "bold"))
+                else:
+                    self.tree_canvas.create_rectangle(cx1, cy1, cx2, cy2, fill="#0f5132", outline="#14532d", width=0.8)
+
+            cost_str = f"f={node.f} (g={node.g},h={node.h})"
+            self.tree_canvas.create_text(node.x + 24, node.y + 58, text=cost_str, fill="#475569", font=("Helvetica", 7))
+
+            tag = f"node_{id(node)}"
+            self.tree_canvas.create_rectangle(node.x - 2, node.y - 2, node.x + 50, node.y + 50, fill="", outline="", tags=tag)
+            self.tree_canvas.tag_bind(tag, "<Button-1>", lambda e, n=node: self._on_tree_node_clicked(n))
+
+            for child in node.children:
+                draw_nodes(child)
+
+        draw_nodes(root)
+
+    def _on_tree_node_clicked(self, node):
+        self.selected_tree_node = node
+        self.current_state = node.state
+        self.render_board()
+        self._update_tree_view()
+        sol_tag = " [Solution Path]" if node.is_solution else ""
+        act_tag = f"via move {node.action}" if node.action else "Root State"
+        self.tree_node_info_var.set(
+            f"Inspecting Node: Depth g={node.g} | Heuristic h={node.h} | Priority f={node.f} | {act_tag}{sol_tag}"
+        )
+
+    # ---------------- Solution Path View ----------------
+
+    def _update_path_view(self):
+        for w in self.path_scroll_content.winfo_children():
+            w.destroy()
+
+        if not self.solution_path:
+            tk.Label(
+                self.path_scroll_content,
+                text="No solution path computed yet.\nClick 'Solve Board' on the left to compute and visualize the full path.",
+                font=("Helvetica", 13), fg=self.TEXT_MUTED, bg=self.BG_CONTENT, pady=40
+            ).pack(anchor=tk.CENTER)
+            return
+
+        total_steps = len(self.solution_path) - 1
+        header = tk.Frame(self.path_scroll_content, bg=self.BG_CONTENT)
+        header.pack(fill=tk.X, pady=(0, 10))
+        tk.Label(header, text=f"Solution Trajectory ({total_steps} Moves to Goal)", font=("Helvetica", 14, "bold"), fg=self.TEXT_MAIN, bg=self.BG_CONTENT).pack(side=tk.LEFT)
+
+        for i, state in enumerate(self.solution_path):
+            is_active = (i == self.step_index)
+            card = tk.Frame(
+                self.path_scroll_content,
+                bg="#f0f7ff" if is_active else "#f8fafc",
+                bd=1, relief=tk.SOLID, padx=12, pady=8
+            )
+            card.pack(fill=tk.X, pady=3)
+
+            badge_text = f"Step {i}" if i > 0 else "Start"
+            badge_bg = self.COLOR_ACCENT if is_active else "#e2e8f0"
+            badge_fg = "#ffffff" if is_active else self.TEXT_MAIN
+            tk.Label(card, text=badge_text, font=("Helvetica", 11, "bold"), fg=badge_fg, bg=badge_bg, padx=8, pady=2).pack(side=tk.LEFT, padx=(0, 12))
+
+            act = self.solution_actions[i - 1] if i > 0 else "Initial Configuration"
+            desc_text = f"Move: {act} (Accumulated Cost g = {i})"
+            tk.Label(card, text=desc_text, font=("Helvetica", 12, "bold" if is_active else "normal"), fg=self.TEXT_MAIN, bg=card["bg"]).pack(side=tk.LEFT)
+
+            btn_jump = self._create_pill_button(
+                card, "Jump Here" if not is_active else "Current",
+                lambda idx=i: self._jump_to_step(idx),
+                width=80, height=26, primary=is_active
+            )
+            btn_jump.pack(side=tk.RIGHT)
+
+            # Mini 3x3 thumbnail
+            mini_cv = tk.Canvas(card, width=36, height=36, bg=card["bg"], highlightthickness=0)
+            mini_cv.pack(side=tk.RIGHT, padx=12)
+            for s_idx in range(9):
+                val = state[s_idx]
+                r = s_idx // 3
+                c = s_idx % 3
+                cx1 = c * 12
+                cy1 = r * 12
+                fill = "#16a34a" if val != 0 else "#0f5132"
+                mini_cv.create_rectangle(cx1, cy1, cx1 + 12, cy1 + 12, fill=fill, outline="#14532d", width=0.5)
+                if val != 0:
+                    mini_cv.create_text(cx1 + 6, cy1 + 6, text=str(val), fill="#ffffff", font=("Helvetica", 6, "bold"))
+
+    def _jump_to_step(self, idx):
+        self.stop_animation()
+        self.step_index = idx
+        self.current_state = self.solution_path[idx]
+        self.last_moved_tile = None
+        self.render_board()
+        self._update_path_view()
+
+    # ---------------- Search Process View ----------------
+
+    def _update_process_view(self):
+        for w in self.proc_table_frame.winfo_children():
+            w.destroy()
+
+        if not self.last_search_res:
+            tk.Label(self.proc_table_frame, text="No search execution recorded yet. Click 'Solve Board' to record frontier metrics.", font=("Helvetica", 11), fg=self.TEXT_MUTED, bg="#f8fafc", pady=20).pack()
+            return
+
+        res = self.last_search_res
+        self.proc_expanded_var.set(f"{res.expanded_nodes:,}")
+        self.proc_generated_var.set(f"{res.generated_nodes:,}")
+        self.proc_frontier_var.set(f"{res.peak_frontier:,}")
+        b_eff = (res.generated_nodes / max(1, res.expanded_nodes))
+        self.proc_branching_var.set(f"{b_eff:.2f}")
+
+        # Table header
+        hdr = tk.Frame(self.proc_table_frame, bg="#e2e8f0")
+        hdr.pack(fill=tk.X)
+        for col_name, w in [("Rank", 6), ("Priority f(n)", 12), ("Cost g(n)", 10), ("Heuristic h(n)", 14), ("State Tuple", 28)]:
+            tk.Label(hdr, text=col_name, font=("Helvetica", 10, "bold"), fg=self.TEXT_MAIN, bg="#e2e8f0", width=w).pack(side=tk.LEFT, padx=2, pady=4)
+
+        sample_states = [self.initial_state] + (self.solution_path[:6] if self.solution_path else [])
+        for rank, st in enumerate(sample_states[:8], 1):
+            row = tk.Frame(self.proc_table_frame, bg="#ffffff" if rank % 2 == 0 else "#f8fafc")
+            row.pack(fill=tk.X)
+            h = manhattan_distance(st)
+            g = rank - 1
+            f = g + h
+            tk.Label(row, text=f"#{rank}", font=("Helvetica", 10), width=6, bg=row["bg"]).pack(side=tk.LEFT, padx=2, pady=3)
+            tk.Label(row, text=str(f), font=("Helvetica", 10, "bold"), fg=self.COLOR_ACCENT, width=12, bg=row["bg"]).pack(side=tk.LEFT, padx=2)
+            tk.Label(row, text=str(g), font=("Helvetica", 10), width=10, bg=row["bg"]).pack(side=tk.LEFT, padx=2)
+            tk.Label(row, text=str(h), font=("Helvetica", 10), width=14, bg=row["bg"]).pack(side=tk.LEFT, padx=2)
+            tk.Label(row, text=str(st), font=("Helvetica", 9), width=28, bg=row["bg"]).pack(side=tk.LEFT, padx=2)
+
+    # ---------------- Playback Controls ----------------
+
     def toggle_play(self):
         if self.is_animating:
             self.stop_animation()
@@ -1886,7 +1812,7 @@ class EightPuzzleGUI:
 
 
 # =============================================================================
-# 7. BENCHMARK DEMONSTRATION SUITE
+# 9. Benchmark Demonstration Suite
 # =============================================================================
 
 BENCHMARK_TEST_CASES = [
@@ -1902,7 +1828,7 @@ BENCHMARK_TEST_CASES = [
 
 
 def run_demonstration():
-    """Run an empirical evaluation across all algorithms and print results."""
+    """Run empirical benchmark across all algorithms and print table."""
     print("=" * 88)
     print(" COMP2321 AI Coursework: 8-Puzzle Agent Empirical Benchmark Demonstration")
     print("=" * 88)
@@ -1928,7 +1854,7 @@ def run_demonstration():
 
 
 def launch_gui():
-    """Launch the native desktop Tkinter application."""
+    """Launch the Tkinter desktop GUI."""
     root = tk.Tk()
     app = EightPuzzleGUI(root)
     root.mainloop()
