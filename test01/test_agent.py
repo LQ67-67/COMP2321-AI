@@ -112,6 +112,25 @@ class TestEightPuzzleAgent(unittest.TestCase):
         self.assertTrue(res.success)
         self.assertEqual(res.cost, 1)
 
+    def test_gui_speed_controls(self):
+        try:
+            import tkinter as tk
+            from agent import EightPuzzleGUI
+            root = tk.Tk()
+        except Exception:
+            return  # Skip if display is unavailable
+        try:
+            gui = EightPuzzleGUI(root)
+            gui._set_speed_preset(140)
+            self.assertIn("2.0x", gui.speed_display_var.get())
+            self.assertEqual(int(float(gui.speed_slider.get())), 140)
+
+            gui._set_speed_preset(560)
+            self.assertIn("0.5x", gui.speed_display_var.get())
+            self.assertEqual(int(float(gui.speed_slider.get())), 560)
+        finally:
+            root.destroy()
+
 
 if __name__ == "__main__":
     unittest.main()

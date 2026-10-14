@@ -672,6 +672,72 @@ PRESET_TEST_CASES = {
 # 8. Interactive Tkinter Desktop Application
 # =============================================================================
 
+class ModernCanvasSlider(tk.Canvas):
+    """
+    Smooth, custom-drawn slider widget providing pixel-perfect mouse tracking,
+    linear speed progression, and clean Apple-style aesthetic.
+    """
+    def __init__(self, parent, height=28, min_speed=0.4, max_speed=4.0, default_delay=280, command=None, bg=None):
+        super().__init__(parent, height=height, bg=bg or parent["bg"], highlightthickness=0, cursor="hand2")
+        self.x_min = 10
+        self.x_max = 160
+        self.track_len = max(10, self.x_max - self.x_min)
+        self.y_mid = height // 2
+        self.min_speed = min_speed
+        self.max_speed = max_speed
+        self.command = command
+        self.current_delay = default_delay
+
+        # Trough & Thumb elements
+        self.bg_track = self.create_line(self.x_min, self.y_mid, self.x_max, self.y_mid, fill="#e2e8f0", width=6, capstyle=tk.ROUND)
+        self.active_track = self.create_line(self.x_min, self.y_mid, self.x_min, self.y_mid, fill="#007aff", width=6, capstyle=tk.ROUND)
+        self.thumb = self.create_oval(0, 0, 0, 0, fill="#ffffff", outline="#007aff", width=2.5)
+
+        self.bind("<Configure>", self._on_configure)
+        self.bind("<Button-1>", self._on_mouse)
+        self.bind("<B1-Motion>", self._on_mouse)
+
+    def _on_configure(self, event):
+        if event.width > 24:
+            self.x_max = event.width - 10
+            self.track_len = max(10, self.x_max - self.x_min)
+            self.coords(self.bg_track, self.x_min, self.y_mid, self.x_max, self.y_mid)
+            self.set(self.current_delay)
+
+    def _delay_to_x(self, delay):
+        speed = 280.0 / max(30.0, float(delay))
+        t = (speed - self.min_speed) / (self.max_speed - self.min_speed)
+        t = max(0.0, min(1.0, t))
+        return self.x_min + t * self.track_len
+
+    def _x_to_delay(self, x):
+        t = (x - self.x_min) / float(self.track_len)
+        t = max(0.0, min(1.0, t))
+        speed = self.min_speed + t * (self.max_speed - self.min_speed)
+        return max(40, min(1200, int(280.0 / speed)))
+
+    def _redraw(self, x):
+        r = 8
+        self.coords(self.active_track, self.x_min, self.y_mid, x, self.y_mid)
+        self.coords(self.thumb, x - r, self.y_mid - r, x + r, self.y_mid + r)
+
+    def _on_mouse(self, event):
+        clamped_x = max(self.x_min, min(self.x_max, event.x))
+        self.current_delay = self._x_to_delay(clamped_x)
+        self._redraw(clamped_x)
+        if self.command:
+            self.command(self.current_delay)
+        return "break"
+
+    def set(self, delay):
+        self.current_delay = int(float(delay))
+        x = self._delay_to_x(self.current_delay)
+        self._redraw(x)
+
+    def get(self):
+        return self.current_delay
+
+
 class EightPuzzleGUI:
     """
     Interactive 8-Puzzle Visualizer and Search Studio.
@@ -701,6 +767,7 @@ class EightPuzzleGUI:
         self.step_index = 0
         self.is_animating = False
         self.animation_id = None
+        self.animation_step_time = None
         self.manual_moves = 0
         self.hovered_pos = None
         self.last_moved_tile = None
@@ -834,16 +901,58 @@ class EightPuzzleGUI:
         self.btn_last = self._create_pill_button(nav_row, ">|", self.step_last, width=40, height=34)
         self.btn_last.pack(side=tk.LEFT)
 
-        # Animation speed slider
-        speed_row = tk.Frame(left_content, bg=self.BG_SIDEBAR)
-        speed_row.pack(anchor=tk.CENTER, pady=(0, 10))
+        # Animation speed control container
+        speed_box = tk.Frame(left_content, bg=self.BG_SIDEBAR)
+        speed_box.pack(fill=tk.X, pady=(0, 10))
 
-        tk.Label(speed_row, text="Speed:", font=("Helvetica", 11, "bold"), fg=self.TEXT_MAIN, bg=self.BG_SIDEBAR).pack(side=tk.LEFT, padx=(0, 6))
-        tk.Label(speed_row, text="Slow", font=("Helvetica", 10), fg=self.TEXT_MUTED, bg=self.BG_SIDEBAR).pack(side=tk.LEFT)
-        self.speed_slider = ttk.Scale(speed_row, from_=650, to=60, orient=tk.HORIZONTAL, length=130)
-        self.speed_slider.set(280)
-        self.speed_slider.pack(side=tk.LEFT, padx=6)
-        tk.Label(speed_row, text="Fast", font=("Helvetica", 10), fg=self.TEXT_MUTED, bg=self.BG_SIDEBAR).pack(side=tk.LEFT)
+        # Speed title & real-time badge
+        speed_header = tk.Frame(speed_box, bg=self.BG_SIDEBAR)
+        speed_header.pack(fill=tk.X, pady=(0, 4))
+
+        tk.Label(
+            speed_header, text="Playback Speed:", font=("Helvetica", 11, "bold"),
+            fg=self.TEXT_MAIN, bg=self.BG_SIDEBAR
+        ).pack(side=tk.LEFT)
+
+        self.speed_display_var = tk.StringVar(value="1.0x (280ms)")
+        tk.Label(
+            speed_header, textvariable=self.speed_display_var,
+            font=("Helvetica", 11, "bold"), fg=self.COLOR_ACCENT, bg=self.BG_SIDEBAR
+        ).pack(side=tk.RIGHT)
+
+        # Continuous speed slider with Slow and Fast markers
+        slider_row = tk.Frame(speed_box, bg=self.BG_SIDEBAR)
+        slider_row.pack(fill=tk.X, pady=(0, 6))
+
+        tk.Label(slider_row, text="Slow", font=("Helvetica", 10), fg=self.TEXT_MUTED, bg=self.BG_SIDEBAR).pack(side=tk.LEFT)
+
+        self.speed_slider = ModernCanvasSlider(
+            slider_row, height=28, min_speed=0.4, max_speed=4.0, default_delay=280,
+            command=self._on_speed_slider_moved, bg=self.BG_SIDEBAR
+        )
+        self.speed_slider.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=8)
+
+        tk.Label(slider_row, text="Fast", font=("Helvetica", 10), fg=self.TEXT_MUTED, bg=self.BG_SIDEBAR).pack(side=tk.RIGHT)
+
+        # Quick preset buttons (0.5x, 1.0x, 2.0x, 4.0x)
+        presets_row = tk.Frame(speed_box, bg=self.BG_SIDEBAR)
+        presets_row.pack(anchor=tk.CENTER)
+
+        self.speed_presets = [
+            ("0.5x", 560),
+            ("1.0x", 280),
+            ("2.0x", 140),
+            ("4.0x", 70),
+        ]
+        self.speed_preset_buttons = []
+        for p_label, p_delay in self.speed_presets:
+            btn = self._create_pill_button(
+                presets_row, p_label,
+                lambda d=p_delay: self._set_speed_preset(d),
+                width=58, height=26, primary=(p_delay == 280)
+            )
+            btn.pack(side=tk.LEFT, padx=3)
+            self.speed_preset_buttons.append((btn, p_delay))
 
         tk.Frame(left_content, bg=self.DIVIDER_COLOR, height=1).pack(fill=tk.X, pady=(0, 8))
 
@@ -1713,6 +1822,42 @@ class EightPuzzleGUI:
 
     # ---------------- Playback Controls ----------------
 
+    def _on_speed_slider_event(self, event):
+        """Allow clicking and dragging anywhere on the slider bar to smoothly jump and set speed."""
+        return self.speed_slider._on_mouse(event)
+
+    def _set_speed_preset(self, delay_ms):
+        """Set a preset speed value directly."""
+        self.speed_slider.set(delay_ms)
+        self._on_speed_slider_moved(delay_ms)
+
+    def _on_speed_slider_moved(self, val):
+        """Update live speed readout, preset highlights, and ongoing animation delay."""
+        delay = max(40, min(1200, int(float(val))))
+        mult = 280.0 / delay
+        if hasattr(self, "speed_display_var"):
+            self.speed_display_var.set(f"{mult:.1f}x ({delay}ms)")
+
+        # Update preset button highlight states only when changed
+        if hasattr(self, "speed_preset_buttons"):
+            for btn, p_delay in self.speed_preset_buttons:
+                is_close = abs(delay - p_delay) < 25
+                if getattr(btn, "_active_preset_state", None) != is_close:
+                    btn._active_preset_state = is_close
+                    btn._set_primary(is_close)
+
+        # If currently animating, dynamically update pending timer
+        if self.is_animating and self.animation_id is not None:
+            if hasattr(self, "animation_step_time") and self.animation_step_time:
+                elapsed = (time.perf_counter() - self.animation_step_time) * 1000.0
+                if delay <= elapsed:
+                    self.root.after_cancel(self.animation_id)
+                    self.animation_id = self.root.after(10, self._animate_step)
+                else:
+                    remaining = max(10, int(delay - elapsed))
+                    self.root.after_cancel(self.animation_id)
+                    self.animation_id = self.root.after(remaining, self._animate_step)
+
     def toggle_play(self):
         if self.is_animating:
             self.stop_animation()
@@ -1726,8 +1871,17 @@ class EightPuzzleGUI:
     def start_animation(self):
         if not self.solution_path:
             return
+        if self.step_index >= len(self.solution_path) - 1:
+            self.step_index = 0
+            self.current_state = self.solution_path[0]
+            self.last_moved_tile = None
+            self.render_board()
+            if self.active_tab_index == 1:
+                self._update_path_view()
+
         self.is_animating = True
         self.btn_play._set_text("Pause")
+        self.animation_step_time = time.perf_counter()
         self._animate_step()
 
     def _animate_step(self):
@@ -1747,7 +1901,8 @@ class EightPuzzleGUI:
             if self.active_tab_index == 1:
                 self._update_path_view()
 
-            delay = int(self.speed_slider.get())
+            self.animation_step_time = time.perf_counter()
+            delay = int(float(self.speed_slider.get()))
             self.animation_id = self.root.after(delay, self._animate_step)
         else:
             self.stop_animation()
