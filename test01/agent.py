@@ -688,7 +688,7 @@ class EightPuzzleGUI:
         self.BORDER_COLOR = "#d2d2d7"
         self.DIVIDER_COLOR = "#e5e5ea"
         self.TEXT_MAIN = "#1d1d1f"
-        self.TEXT_MUTED = "#86868b"
+        self.TEXT_MUTED = "#475569"
         self.COLOR_ACCENT = "#007aff"
 
         self.current_state = GOAL_STATE
@@ -713,40 +713,72 @@ class EightPuzzleGUI:
 
         self.agent = EightPuzzleAgent(algorithm="A*", heuristic="manhattan")
 
+        # Configure ttk style so Comboboxes and Spinboxes always use dark readable text
+        style = ttk.Style()
+        try:
+            style.theme_use("clam")
+        except tk.TclError:
+            pass
+        style.configure("TCombobox", foreground=self.TEXT_MAIN, fieldbackground="#ffffff", background="#ffffff")
+        self.root.option_add("*TCombobox*Listbox.background", "#ffffff")
+        self.root.option_add("*TCombobox*Listbox.foreground", self.TEXT_MAIN)
+
         self.root.configure(bg=self.BG_SIDEBAR)
         self._build_layout()
         self.render_board()
         self._update_tree_view()
 
     def _create_button(self, parent, text, command, width=10, primary=False):
-        """Create a standard beginner-friendly Tkinter Button."""
-        bg_col = self.COLOR_ACCENT if primary else "#ffffff"
+        """
+        Create a clickable button using tk.Label.
+        Unlike tk.Button on macOS, tk.Label always honors both bg and fg colors
+        across Windows, macOS, and Linux, preventing white-on-white text issues.
+        """
+        bg_col = self.COLOR_ACCENT if primary else "#e2e8f0"
         fg_col = "#ffffff" if primary else self.TEXT_MAIN
-        active_bg = "#0062cc" if primary else "#e2e8f0"
 
-        btn = tk.Button(
+        btn = tk.Label(
             parent,
             text=text,
-            command=command,
             width=width,
             font=("Helvetica", 10, "bold"),
             bg=bg_col,
             fg=fg_col,
-            activebackground=active_bg,
-            activeforeground=fg_col,
-            relief=tk.SOLID,
+            relief=tk.RAISED,
             bd=1,
             cursor="hand2",
-            pady=4,
+            padx=6,
+            pady=5,
         )
+        btn._is_primary = primary
+
+        def on_enter(event):
+            if btn._is_primary:
+                btn.configure(bg="#0062cc", fg="#ffffff")
+            else:
+                btn.configure(bg="#cbd5e1", fg=self.TEXT_MAIN)
+
+        def on_leave(event):
+            if btn._is_primary:
+                btn.configure(bg=self.COLOR_ACCENT, fg="#ffffff")
+            else:
+                btn.configure(bg="#e2e8f0", fg=self.TEXT_MAIN)
+
+        def on_click(event):
+            command()
+
+        btn.bind("<Enter>", on_enter)
+        btn.bind("<Leave>", on_leave)
+        btn.bind("<Button-1>", on_click)
         return btn
 
     def _set_button_primary(self, btn, is_primary):
         """Update button colors to show active/inactive state."""
+        btn._is_primary = is_primary
         if is_primary:
-            btn.configure(bg=self.COLOR_ACCENT, fg="#ffffff", activebackground="#0062cc", activeforeground="#ffffff")
+            btn.configure(bg=self.COLOR_ACCENT, fg="#ffffff")
         else:
-            btn.configure(bg="#ffffff", fg=self.TEXT_MAIN, activebackground="#e2e8f0", activeforeground=self.TEXT_MAIN)
+            btn.configure(bg="#e2e8f0", fg=self.TEXT_MAIN)
 
     def _bind_mousewheel(self, widget, target_canvas):
         """Enable mousewheel vertical scrolling when hovering over a widget or canvas."""
@@ -846,7 +878,11 @@ class EightPuzzleGUI:
         custom_row = tk.Frame(custom_box, bg=self.BG_SIDEBAR)
         custom_row.pack(fill=tk.X, pady=(2, 0))
 
-        self.custom_entry = tk.Entry(custom_row, font=("Helvetica", 12), bg="#ffffff", fg=self.TEXT_MAIN, relief=tk.SOLID, bd=1)
+        self.custom_entry = tk.Entry(
+            custom_row, font=("Helvetica", 12),
+            bg="#ffffff", fg=self.TEXT_MAIN, insertbackground=self.TEXT_MAIN,
+            relief=tk.SOLID, bd=1
+        )
         self.custom_entry.insert(0, "1, 2, 3, 4, 5, 6, 7, 8, 0")
         self.custom_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 6), ipady=3)
         self.custom_entry.bind("<Return>", lambda event: self.apply_custom_state())
@@ -862,7 +898,7 @@ class EightPuzzleGUI:
         self.scramble_spin = tk.Spinbox(
             scramble_row, from_=1, to=100, width=5,
             font=("Helvetica", 12, "bold"), bg="#ffffff", fg=self.TEXT_MAIN,
-            bd=1, relief=tk.SOLID, justify=tk.CENTER
+            buttonbackground="#e2e8f0", bd=1, relief=tk.SOLID, justify=tk.CENTER
         )
         self.scramble_spin.delete(0, tk.END)
         self.scramble_spin.insert(0, "30")
@@ -941,6 +977,7 @@ class EightPuzzleGUI:
             orient=tk.HORIZONTAL,
             bg=self.BG_SIDEBAR,
             fg=self.TEXT_MAIN,
+            troughcolor="#cbd5e1",
             highlightthickness=0,
             command=self._on_speed_scale_changed,
         )
@@ -1109,7 +1146,8 @@ class EightPuzzleGUI:
         tk.Label(tree_toolbar, text="Tree Depth:", font=("Helvetica", 11, "bold"), fg=self.TEXT_MAIN, bg=self.BG_CONTENT).pack(side=tk.LEFT, padx=(0, 4))
         self.tree_depth_spin = tk.Spinbox(
             tree_toolbar, from_=1, to=4, width=3,
-            font=("Helvetica", 11, "bold"), justify=tk.CENTER, command=self._on_tree_depth_changed
+            font=("Helvetica", 11, "bold"), bg="#ffffff", fg=self.TEXT_MAIN,
+            buttonbackground="#e2e8f0", justify=tk.CENTER, command=self._on_tree_depth_changed
         )
         self.tree_depth_spin.delete(0, tk.END)
         self.tree_depth_spin.insert(0, "3")
@@ -1451,11 +1489,9 @@ class EightPuzzleGUI:
         self.stop_animation()
         raw_text = self.custom_entry.get().strip()
 
-        # Replace commas or semicolons with spaces
         cleaned = raw_text.replace(",", " ").replace(";", " ")
         parts = cleaned.split()
 
-        # Also allow a continuous 9-digit string like "123456780"
         if len(parts) == 1 and len(parts[0]) == 9 and parts[0].isdigit():
             parts = list(parts[0])
 
@@ -1991,12 +2027,12 @@ class EightPuzzleGUI:
                 f_val = h_val if is_greedy else (g_val + h_val)
                 f_str = str(f_val)
 
-            tk.Label(row, text=f"#{step_idx}", font=("Helvetica", 10), width=6, bg=row_bg).pack(side=tk.LEFT, padx=2, pady=3)
-            tk.Label(row, text=act_str, font=("Helvetica", 10), width=24, bg=row_bg).pack(side=tk.LEFT, padx=2)
-            tk.Label(row, text=str(g_val), font=("Helvetica", 10), width=10, bg=row_bg).pack(side=tk.LEFT, padx=2)
-            tk.Label(row, text=h_str, font=("Helvetica", 10), width=12, bg=row_bg).pack(side=tk.LEFT, padx=2)
+            tk.Label(row, text=f"#{step_idx}", font=("Helvetica", 10), fg=self.TEXT_MAIN, width=6, bg=row_bg).pack(side=tk.LEFT, padx=2, pady=3)
+            tk.Label(row, text=act_str, font=("Helvetica", 10), fg=self.TEXT_MAIN, width=24, bg=row_bg).pack(side=tk.LEFT, padx=2)
+            tk.Label(row, text=str(g_val), font=("Helvetica", 10), fg=self.TEXT_MAIN, width=10, bg=row_bg).pack(side=tk.LEFT, padx=2)
+            tk.Label(row, text=h_str, font=("Helvetica", 10), fg=self.TEXT_MAIN, width=12, bg=row_bg).pack(side=tk.LEFT, padx=2)
             tk.Label(row, text=f_str, font=("Helvetica", 10, "bold"), fg=self.COLOR_ACCENT, width=10, bg=row_bg).pack(side=tk.LEFT, padx=2)
-            tk.Label(row, text=str(st), font=("Helvetica", 9), width=26, bg=row_bg).pack(side=tk.LEFT, padx=2)
+            tk.Label(row, text=str(st), font=("Helvetica", 9), fg=self.TEXT_MAIN, width=26, bg=row_bg).pack(side=tk.LEFT, padx=2)
 
     def _get_current_delay_ms(self):
         mult = float(self.speed_scale.get())
