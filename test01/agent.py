@@ -710,6 +710,7 @@ class EightPuzzleGUI:
         self.selected_tree_node = None
         self.active_tab_index = 0
         self.last_search_res = None
+        self.comparison_results = []
 
         self.agent = EightPuzzleAgent(algorithm="A*", heuristic="manhattan")
 
@@ -1028,18 +1029,28 @@ class EightPuzzleGUI:
         )
         self.heur_combo.pack(fill=tk.X, pady=(2, 8))
 
-        # Solve, Hint, and Reset buttons
+        # Solve, Hint, and Reset to Goal buttons
         action_row = tk.Frame(left_content, bg=self.BG_SIDEBAR)
-        action_row.pack(fill=tk.X, pady=(0, 10))
+        action_row.pack(fill=tk.X, pady=(0, 6))
 
         self.btn_solve_main = self._create_button(action_row, "Solve Board", self.solve_puzzle, width=12, primary=True)
         self.btn_solve_main.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 4))
 
-        self.btn_hint_main = self._create_button(action_row, "Hint", self.show_hint, width=8)
+        self.btn_hint_main = self._create_button(action_row, "Hint", self.show_hint, width=7)
         self.btn_hint_main.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 4))
 
-        self.btn_reset_main = self._create_button(action_row, "Reset", self.reset_to_goal, width=8)
+        self.btn_reset_main = self._create_button(action_row, "Reset Goal", self.reset_to_goal, width=10)
         self.btn_reset_main.pack(side=tk.LEFT, fill=tk.X, expand=True)
+
+        # Restart Current Puzzle & Compare All Algorithms buttons
+        extra_action_row = tk.Frame(left_content, bg=self.BG_SIDEBAR)
+        extra_action_row.pack(fill=tk.X, pady=(0, 10))
+
+        self.btn_restart_puzzle = self._create_button(extra_action_row, "Restart Puzzle (|<)", self.restart_current_puzzle, width=16)
+        self.btn_restart_puzzle.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 4))
+
+        self.btn_compare_all = self._create_button(extra_action_row, "Compare All Algos", self.compare_all_algorithms, width=16)
+        self.btn_compare_all.pack(side=tk.LEFT, fill=tk.X, expand=True)
 
         # Performance metrics box
         metrics_card = tk.LabelFrame(
@@ -1112,7 +1123,7 @@ class EightPuzzleGUI:
         self.tab_path_frame = tk.Frame(self.tab_container, bg=self.BG_CONTENT)
         self._build_path_tab_content()
 
-        self.tab_process_frame = tk.Frame(self.tab_container, bg=self.BG_CONTENT, padx=20, pady=16)
+        self.tab_process_frame = tk.Frame(self.tab_container, bg=self.BG_CONTENT, padx=20, pady=12)
         self._build_process_tab_content()
 
         self.tab_theory_frame = tk.Frame(self.tab_container, bg=self.BG_CONTENT, padx=20, pady=16)
@@ -1145,13 +1156,15 @@ class EightPuzzleGUI:
 
         tk.Label(tree_toolbar, text="Tree Depth:", font=("Helvetica", 11, "bold"), fg=self.TEXT_MAIN, bg=self.BG_CONTENT).pack(side=tk.LEFT, padx=(0, 4))
         self.tree_depth_spin = tk.Spinbox(
-            tree_toolbar, from_=1, to=4, width=3,
+            tree_toolbar, from_=1, to=25, width=4,
             font=("Helvetica", 11, "bold"), bg="#ffffff", fg=self.TEXT_MAIN,
             buttonbackground="#e2e8f0", justify=tk.CENTER, command=self._on_tree_depth_changed
         )
         self.tree_depth_spin.delete(0, tk.END)
         self.tree_depth_spin.insert(0, "3")
         self.tree_depth_spin.pack(side=tk.LEFT, padx=(0, 12))
+        self.tree_depth_spin.bind("<Return>", lambda event: self._on_tree_depth_changed())
+        self.tree_depth_spin.bind("<FocusOut>", lambda event: self._on_tree_depth_changed())
 
         self.btn_focus_all = self._create_button(tree_toolbar, "All Branches", self._toggle_tree_view_all, width=14, primary=True)
         self.btn_focus_all.pack(side=tk.LEFT, padx=(0, 4))
@@ -1163,7 +1176,7 @@ class EightPuzzleGUI:
         legend_frame.pack(side=tk.RIGHT)
         tk.Label(legend_frame, text="Explored Node", font=("Helvetica", 10), fg="#15803d", bg=self.BG_CONTENT).pack(side=tk.LEFT, padx=4)
         tk.Label(legend_frame, text="Solution Path", font=("Helvetica", 10, "bold"), fg="#b45309", bg=self.BG_CONTENT).pack(side=tk.LEFT, padx=4)
-        tk.Label(legend_frame, text="Selected Node", font=("Helvetica", 10, "bold"), fg="#0284c7", bg=self.BG_CONTENT).pack(side=tk.LEFT, padx=4)
+        tk.Label(legend_frame, text="Current / Selected", font=("Helvetica", 10, "bold"), fg="#0284c7", bg=self.BG_CONTENT).pack(side=tk.LEFT, padx=4)
 
         tree_cv_box = tk.Frame(self.tab_tree_frame, bg=self.BG_CONTENT)
         tree_cv_box.pack(fill=tk.BOTH, expand=True, padx=16, pady=(0, 6))
@@ -1212,11 +1225,23 @@ class EightPuzzleGUI:
 
     def _build_process_tab_content(self):
         proc = self.tab_process_frame
-        tk.Label(proc, text="Search Engine Exploration & Solution Cost Breakdown", font=("Helvetica", 15, "bold"), fg=self.TEXT_MAIN, bg=self.BG_CONTENT).pack(anchor=tk.W, pady=(0, 6))
-        tk.Label(proc, text="Inspection of search expansion metrics and step-by-step g(n), h(n), and f(n) costs along the solution path.", font=("Helvetica", 11), fg=self.TEXT_MUTED, bg=self.BG_CONTENT).pack(anchor=tk.W, pady=(0, 14))
+
+        top_bar = tk.Frame(proc, bg=self.BG_CONTENT)
+        top_bar.pack(fill=tk.X, pady=(0, 6))
+
+        tk.Label(
+            top_bar, text="Search Engine Exploration & Algorithm Comparison",
+            font=("Helvetica", 15, "bold"), fg=self.TEXT_MAIN, bg=self.BG_CONTENT
+        ).pack(side=tk.LEFT)
+
+        btn_cmp = self._create_button(
+            top_bar, "Compare All Algorithms on Current Board",
+            self.compare_all_algorithms, width=32, primary=True
+        )
+        btn_cmp.pack(side=tk.RIGHT)
 
         cards_box = tk.Frame(proc, bg=self.BG_CONTENT)
-        cards_box.pack(fill=tk.X, pady=(0, 16))
+        cards_box.pack(fill=tk.X, pady=(0, 10))
 
         self.proc_expanded_var = tk.StringVar(value="0")
         self.proc_generated_var = tk.StringVar(value="0")
@@ -1228,16 +1253,29 @@ class EightPuzzleGUI:
         self._create_stat_badge(cards_box, "Peak Frontier (RAM Queue)", self.proc_frontier_var, "#f59e0b")
         self._create_stat_badge(cards_box, "Effective Branching (Gen/Exp)", self.proc_branching_var, "#7c3aed")
 
-        tk.Label(proc, text="Solution Path Cost Breakdown (Step-by-Step g, h, f)", font=("Helvetica", 12, "bold"), fg=self.TEXT_MAIN, bg=self.BG_CONTENT).pack(anchor=tk.W, pady=(0, 6))
+        # Algorithm comparison table container
+        tk.Label(
+            proc, text="Algorithm & Heuristic Dominance Comparison (Current Initial Board)",
+            font=("Helvetica", 12, "bold"), fg=self.TEXT_MAIN, bg=self.BG_CONTENT
+        ).pack(anchor=tk.W, pady=(2, 4))
+
+        self.compare_table_frame = tk.Frame(proc, bg="#f8fafc", bd=1, relief=tk.SOLID)
+        self.compare_table_frame.pack(fill=tk.X, pady=(0, 10))
+
+        # Step-by-step cost table container
+        tk.Label(
+            proc, text="Solution Path Cost Breakdown (Step-by-Step g, h, f)",
+            font=("Helvetica", 12, "bold"), fg=self.TEXT_MAIN, bg=self.BG_CONTENT
+        ).pack(anchor=tk.W, pady=(2, 4))
 
         self.proc_table_frame = tk.Frame(proc, bg="#f8fafc", bd=1, relief=tk.SOLID)
         self.proc_table_frame.pack(fill=tk.BOTH, expand=True)
 
     def _create_stat_badge(self, parent, label, var, color):
-        card = tk.Frame(parent, bg="#f8fafc", bd=1, relief=tk.SOLID, padx=12, pady=10)
+        card = tk.Frame(parent, bg="#f8fafc", bd=1, relief=tk.SOLID, padx=12, pady=8)
         card.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=4)
         tk.Label(card, text=label, font=("Helvetica", 10), fg=self.TEXT_MUTED, bg="#f8fafc").pack(anchor=tk.W)
-        tk.Label(card, textvariable=var, font=("Helvetica", 16, "bold"), fg=color, bg="#f8fafc").pack(anchor=tk.W, pady=(2, 0))
+        tk.Label(card, textvariable=var, font=("Helvetica", 15, "bold"), fg=color, bg="#f8fafc").pack(anchor=tk.W, pady=(2, 0))
 
     def _build_theory_tab_content(self):
         th = self.tab_theory_frame
@@ -1479,10 +1517,21 @@ class EightPuzzleGUI:
             self.solution_path = []
             self.solution_actions = []
             self.step_index = 0
+            self.selected_tree_node = None
             self._reset_metrics_display()
-            self.val_status.set("Manual Move Recorded")
-            self.render_board()
-            self._update_tree_view()
+
+            # Check if the player manually solved the puzzle
+            if self.current_state == GOAL_STATE:
+                congrats_msg = f"Congratulations! Solved in {self.manual_moves} manual moves!"
+                self.val_status.set(congrats_msg)
+                self.last_action_desc = congrats_msg
+                self.render_board()
+                self._update_tree_view()
+                messagebox.showinfo("Puzzle Solved!", congrats_msg)
+            else:
+                self.val_status.set("Manual Move Recorded")
+                self.render_board()
+                self._update_tree_view()
 
     def apply_custom_state(self):
         """Parse and validate the user's custom 9-number board input."""
@@ -1518,10 +1567,12 @@ class EightPuzzleGUI:
         self.initial_state = state_tuple
         self.solution_path = []
         self.solution_actions = []
+        self.comparison_results = []
         self.step_index = 0
         self.manual_moves = 0
         self.last_moved_tile = None
         self.hint_tile = None
+        self.selected_tree_node = None
         self.last_action_desc = "Custom Configuration Loaded"
         self._reset_metrics_display()
 
@@ -1567,6 +1618,53 @@ class EightPuzzleGUI:
         self.val_status.set(f"Hint: Slide Tile {tile_to_move} {tile_dir}")
         self.render_board()
 
+    def compare_all_algorithms(self):
+        """Run BFS, Greedy, and A* (h1, h2, h3) on the current board and display a comparison table."""
+        self.stop_animation()
+        target_state = self.initial_state if self.solution_path else self.current_state
+
+        if not is_solvable(target_state):
+            messagebox.showerror(
+                "Unsolvable Configuration",
+                "Cannot compare algorithms because the current board is unsolvable (odd inversion parity)."
+            )
+            return
+
+        configs = [
+            ("A* Search", "Linear Conflict (h3)", astar_search, linear_conflict),
+            ("A* Search", "Manhattan Dist (h2)", astar_search, manhattan_distance),
+            ("A* Search", "Misplaced Tiles (h1)", astar_search, misplaced_tiles),
+            ("Greedy Best-First", "Manhattan Dist (h2)", greedy_best_first_search, manhattan_distance),
+            ("Breadth-First (BFS)", "Uninformed (None)", breadth_first_search, None),
+        ]
+
+        results = []
+        for algo_label, heur_label, fn, heur in configs:
+            if heur is not None:
+                res = fn(target_state, heur)
+            else:
+                res = fn(target_state)
+            results.append((algo_label, heur_label, res))
+
+        self.comparison_results = results
+        self.val_status.set("Algorithm Comparison Complete")
+
+        # Switch to Search Process tab so the user immediately sees the comparison table
+        self._switch_tab(2)
+
+    def restart_current_puzzle(self):
+        """Restore the board to initial_state (the start of the current puzzle) without resetting to GOAL_STATE."""
+        self.stop_animation()
+        self.current_state = self.initial_state
+        self.step_index = 0
+        self.manual_moves = 0
+        self.last_moved_tile = None
+        self.hint_tile = None
+        self.selected_tree_node = None
+        self.last_action_desc = "Restarted Current Puzzle"
+        self.val_status.set("Restarted to Initial State")
+        self._sync_active_views()
+
     def _on_preset_selected(self, event=None):
         key = self.preset_combo_var.get()
         self.stop_animation()
@@ -1576,10 +1674,12 @@ class EightPuzzleGUI:
         self.custom_entry.insert(0, ", ".join(str(x) for x in self.current_state))
         self.solution_path = []
         self.solution_actions = []
+        self.comparison_results = []
         self.step_index = 0
         self.manual_moves = 0
         self.last_moved_tile = None
         self.hint_tile = None
+        self.selected_tree_node = None
         self.last_action_desc = "Initial Configuration"
         self._reset_metrics_display()
         self.val_status.set(f"Loaded {key}")
@@ -1656,10 +1756,12 @@ class EightPuzzleGUI:
         self.custom_entry.insert(0, ", ".join(str(x) for x in self.current_state))
         self.solution_path = []
         self.solution_actions = []
+        self.comparison_results = []
         self.step_index = 0
         self.manual_moves = 0
         self.last_moved_tile = None
         self.hint_tile = None
+        self.selected_tree_node = None
         self.last_action_desc = "Scrambled Configuration"
         self._reset_metrics_display()
         self.val_status.set(f"Scrambled via {steps} Random Moves")
@@ -1674,10 +1776,12 @@ class EightPuzzleGUI:
         self.custom_entry.insert(0, "1, 2, 3, 4, 5, 6, 7, 8, 0")
         self.solution_path = []
         self.solution_actions = []
+        self.comparison_results = []
         self.step_index = 0
         self.manual_moves = 0
         self.last_moved_tile = None
         self.hint_tile = None
+        self.selected_tree_node = None
         self.last_action_desc = "Initial Configuration"
         self._reset_metrics_display()
         self.val_status.set("Reset to Canonical Goal State")
@@ -1727,7 +1831,15 @@ class EightPuzzleGUI:
         self.step_index = 0
         self.last_moved_tile = None
         self.hint_tile = None
+        self.selected_tree_node = None
         self.last_action_desc = "Initial Configuration"
+
+        # If currently viewing "Solution Path Only" in the tree, auto-adjust depth so the full path is visible
+        if self.tree_solution_only and len(self.solution_actions) > self.tree_max_depth:
+            new_depth = min(25, max(3, len(self.solution_actions)))
+            self.tree_max_depth = new_depth
+            self.tree_depth_spin.delete(0, tk.END)
+            self.tree_depth_spin.insert(0, str(new_depth))
 
         if algo in ("A*", "BFS"):
             is_opt = "Optimal Path"
@@ -1742,35 +1854,45 @@ class EightPuzzleGUI:
         self.val_runtime.set(f"{res.runtime_seconds * 1000:.2f} ms")
         self.val_memory.set(f"{res.peak_memory_kb:.2f} KB")
 
-        self.render_board()
-        self._update_tree_view()
-        if self.active_tab_index == 1:
-            self._update_path_view()
-        elif self.active_tab_index == 2:
-            self._update_process_view()
+        self._sync_active_views()
 
     def _on_tree_depth_changed(self):
         try:
             d = int(self.tree_depth_spin.get())
-            if d < 1:
-                d = 1
-            elif d > 4:
-                d = 4
-            self.tree_max_depth = d
         except ValueError:
-            self.tree_max_depth = 3
+            d = 3
+
+        # Allow deeper trees when only drawing the single solution branch
+        max_limit = 25 if self.tree_solution_only else 5
+        if d < 1:
+            d = 1
+        elif d > max_limit:
+            d = max_limit
+
+        self.tree_max_depth = d
+        self.tree_depth_spin.delete(0, tk.END)
+        self.tree_depth_spin.insert(0, str(d))
         self._update_tree_view()
 
     def _toggle_tree_view_all(self):
         self.tree_solution_only = False
         self._set_button_primary(self.btn_focus_all, True)
         self._set_button_primary(self.btn_focus_sol, False)
+        if self.tree_max_depth > 4:
+            self.tree_max_depth = 3
+            self.tree_depth_spin.delete(0, tk.END)
+            self.tree_depth_spin.insert(0, "3")
         self._update_tree_view()
 
     def _toggle_tree_view_sol(self):
         self.tree_solution_only = True
         self._set_button_primary(self.btn_focus_all, False)
         self._set_button_primary(self.btn_focus_sol, True)
+        if self.solution_path:
+            needed_depth = min(25, max(3, len(self.solution_path) - 1))
+            self.tree_max_depth = needed_depth
+            self.tree_depth_spin.delete(0, tk.END)
+            self.tree_depth_spin.insert(0, str(needed_depth))
         self._update_tree_view()
 
     def _get_selected_heuristic_fn(self):
@@ -1794,7 +1916,9 @@ class EightPuzzleGUI:
         )
 
         w, h = layout_tree(root, node_w=48, node_h=48, h_gap=20, v_gap=52)
-        self.tree_canvas.configure(scrollregion=(0, 0, max(800, w + 60), max(500, h + 80)))
+        total_w = max(800, w + 60)
+        total_h = max(500, h + 80)
+        self.tree_canvas.configure(scrollregion=(0, 0, total_w, total_h))
 
         def draw_edges(node):
             for child in node.children:
@@ -1816,10 +1940,17 @@ class EightPuzzleGUI:
 
         draw_edges(root)
 
+        active_tree_node = [None]
+
         def draw_nodes(node):
-            is_selected = (self.selected_tree_node is not None and node.state == self.selected_tree_node.state)
-            if is_selected:
-                self.tree_canvas.create_rectangle(node.x - 3, node.y - 3, node.x + 51, node.y + 51, fill="", outline="#007aff", width=2.5)
+            # Highlight node if it matches current_state (during playback/stepping) or selected_tree_node
+            is_current_board = (node.state == self.current_state)
+            is_clicked_node = (self.selected_tree_node is not None and node.state == self.selected_tree_node.state)
+            is_highlighted = is_current_board or is_clicked_node
+
+            if is_highlighted:
+                active_tree_node[0] = node
+                self.tree_canvas.create_rectangle(node.x - 4, node.y - 4, node.x + 52, node.y + 52, fill="#e0f2fe", outline="#007aff", width=3.0)
             elif node.is_solution:
                 self.tree_canvas.create_rectangle(node.x - 2, node.y - 2, node.x + 50, node.y + 50, fill="", outline="#f59e0b", width=2.4)
             else:
@@ -1835,13 +1966,16 @@ class EightPuzzleGUI:
                 cy2 = cy1 + 16
 
                 if val != 0:
-                    self.tree_canvas.create_rectangle(cx1, cy1, cx2, cy2, fill="#16a34a", outline="#14532d", width=0.8)
+                    tile_bg = "#0284c7" if is_highlighted else "#16a34a"
+                    self.tree_canvas.create_rectangle(cx1, cy1, cx2, cy2, fill=tile_bg, outline="#14532d", width=0.8)
                     self.tree_canvas.create_text((cx1 + cx2) / 2, (cy1 + cy2) / 2, text=str(val), fill="#ffffff", font=("Helvetica", 8, "bold"))
                 else:
                     self.tree_canvas.create_rectangle(cx1, cy1, cx2, cy2, fill="#0f5132", outline="#14532d", width=0.8)
 
             cost_str = f"f={node.f} (g={node.g},h={node.h})"
-            self.tree_canvas.create_text(node.x + 24, node.y + 58, text=cost_str, fill="#475569", font=("Helvetica", 7))
+            cost_fg = "#007aff" if is_highlighted else "#475569"
+            cost_font = ("Helvetica", 7, "bold") if is_highlighted else ("Helvetica", 7)
+            self.tree_canvas.create_text(node.x + 24, node.y + 58, text=cost_str, fill=cost_fg, font=cost_font)
 
             tag = f"node_{id(node)}"
             self.tree_canvas.create_rectangle(node.x - 2, node.y - 2, node.x + 50, node.y + 50, fill="", outline="", tags=tag)
@@ -1858,20 +1992,35 @@ class EightPuzzleGUI:
 
         draw_nodes(root)
 
+        # Update bottom info bar and auto-scroll to keep the active node visible during playback
+        if active_tree_node[0] is not None:
+            n = active_tree_node[0]
+            sol_tag = " [Solution Path]" if n.is_solution else ""
+            if n.action and n.parent_state:
+                act_tag = f"via {describe_move(n.parent_state, n.state, n.action)}"
+            else:
+                act_tag = "Root State"
+            self.tree_node_info_var.set(
+                f"Active Tree Node: Depth g={n.g} | Heuristic h={n.h} | Priority f={n.f} | {act_tag}{sol_tag}"
+            )
+            if total_h > 0:
+                target_y = max(0.0, min(1.0, (n.y - 120.0) / float(total_h)))
+                self.tree_canvas.yview_moveto(target_y)
+        elif self.solution_path and self.step_index > self.tree_max_depth:
+            self.tree_node_info_var.set(
+                f"Current step ({self.step_index}) is deeper than Tree Depth ({self.tree_max_depth}). "
+                f"Increase Tree Depth or click 'Solution Path Only' to see deeper nodes."
+            )
+
     def _on_tree_node_clicked(self, node):
+        self.stop_animation()
         self.selected_tree_node = node
         self.current_state = node.state
         self.hint_tile = None
+        if self.solution_path and node.state in self.solution_path:
+            self.step_index = self.solution_path.index(node.state)
         self.render_board()
         self._update_tree_view()
-        sol_tag = " [Solution Path]" if node.is_solution else ""
-        if node.action and node.parent_state:
-            act_tag = f"via {describe_move(node.parent_state, node.state, node.action)}"
-        else:
-            act_tag = "Root State"
-        self.tree_node_info_var.set(
-            f"Inspecting Node: Depth g={node.g} | Heuristic h={node.h} | Priority f={node.f} | {act_tag}{sol_tag}"
-        )
 
     def _update_path_view(self):
         for w in self.path_scroll_content.winfo_children():
@@ -1945,19 +2094,65 @@ class EightPuzzleGUI:
         self.stop_animation()
         self.step_index = idx
         self.current_state = self.solution_path[idx]
+        self.selected_tree_node = None
         self.last_moved_tile = None
         self.hint_tile = None
-        self.render_board()
-        self._update_path_view()
+        self._sync_active_views()
 
     def _update_process_view(self):
+        # 1. Populate Comparison Table
+        for w in self.compare_table_frame.winfo_children():
+            w.destroy()
+
+        if not self.comparison_results:
+            tk.Label(
+                self.compare_table_frame,
+                text="Click 'Compare All Algos' (left panel or top right) to benchmark BFS, Greedy, and A* (h1, h2, h3) side-by-side.",
+                font=("Helvetica", 10), fg=self.TEXT_MUTED, bg="#f8fafc", pady=10
+            ).pack()
+        else:
+            cmp_hdr = tk.Frame(self.compare_table_frame, bg="#e2e8f0")
+            cmp_hdr.pack(fill=tk.X)
+            cmp_cols = [
+                ("Algorithm", 18),
+                ("Heuristic", 20),
+                ("Optimal?", 10),
+                ("Moves", 8),
+                ("Expanded", 12),
+                ("Generated", 12),
+                ("Time (ms)", 12),
+            ]
+            for c_name, w in cmp_cols:
+                tk.Label(cmp_hdr, text=c_name, font=("Helvetica", 10, "bold"), fg=self.TEXT_MAIN, bg="#e2e8f0", width=w).pack(side=tk.LEFT, padx=2, pady=3)
+
+            for r_idx in range(len(self.comparison_results)):
+                algo_label, heur_label, r_obj = self.comparison_results[r_idx]
+                row_bg = "#ffffff" if r_idx % 2 == 0 else "#f8fafc"
+                row = tk.Frame(self.compare_table_frame, bg=row_bg)
+                row.pack(fill=tk.X)
+
+                opt_str = "Yes" if "A*" in algo_label or "BFS" in algo_label else "No"
+                moves_s = str(len(r_obj.actions)) if r_obj.success else "-"
+                exp_s = f"{r_obj.expanded_nodes:,}"
+                gen_s = f"{r_obj.generated_nodes:,}"
+                time_s = f"{r_obj.runtime_seconds * 1000:.2f}"
+
+                tk.Label(row, text=algo_label, font=("Helvetica", 10, "bold"), fg=self.TEXT_MAIN, width=18, bg=row_bg).pack(side=tk.LEFT, padx=2, pady=2)
+                tk.Label(row, text=heur_label, font=("Helvetica", 10), fg=self.TEXT_MAIN, width=20, bg=row_bg).pack(side=tk.LEFT, padx=2)
+                tk.Label(row, text=opt_str, font=("Helvetica", 10), fg="#15803d" if opt_str == "Yes" else "#b45309", width=10, bg=row_bg).pack(side=tk.LEFT, padx=2)
+                tk.Label(row, text=moves_s, font=("Helvetica", 10, "bold"), fg=self.COLOR_ACCENT, width=8, bg=row_bg).pack(side=tk.LEFT, padx=2)
+                tk.Label(row, text=exp_s, font=("Helvetica", 10), fg=self.TEXT_MAIN, width=12, bg=row_bg).pack(side=tk.LEFT, padx=2)
+                tk.Label(row, text=gen_s, font=("Helvetica", 10), fg=self.TEXT_MAIN, width=12, bg=row_bg).pack(side=tk.LEFT, padx=2)
+                tk.Label(row, text=time_s, font=("Helvetica", 10), fg=self.TEXT_MAIN, width=12, bg=row_bg).pack(side=tk.LEFT, padx=2)
+
+        # 2. Populate Step-by-Step Solution Cost Breakdown Table
         for w in self.proc_table_frame.winfo_children():
             w.destroy()
 
         if not self.last_search_res or not self.solution_path:
             tk.Label(
                 self.proc_table_frame,
-                text="No search execution recorded yet. Click 'Solve Board' to inspect the solution path cost breakdown.",
+                text="No single search execution recorded yet. Click 'Solve Board' to inspect the step-by-step cost breakdown.",
                 font=("Helvetica", 11), fg=self.TEXT_MUTED, bg="#f8fafc", pady=20
             ).pack()
             return
@@ -2034,6 +2229,16 @@ class EightPuzzleGUI:
             tk.Label(row, text=f_str, font=("Helvetica", 10, "bold"), fg=self.COLOR_ACCENT, width=10, bg=row_bg).pack(side=tk.LEFT, padx=2)
             tk.Label(row, text=str(st), font=("Helvetica", 9), fg=self.TEXT_MAIN, width=26, bg=row_bg).pack(side=tk.LEFT, padx=2)
 
+    def _sync_active_views(self):
+        """Render the board and keep whichever right-hand tab is open in sync."""
+        self.render_board()
+        if self.active_tab_index == 0:
+            self._update_tree_view()
+        elif self.active_tab_index == 1:
+            self._update_path_view()
+        elif self.active_tab_index == 2:
+            self._update_process_view()
+
     def _get_current_delay_ms(self):
         mult = float(self.speed_scale.get())
         if mult <= 0:
@@ -2081,9 +2286,8 @@ class EightPuzzleGUI:
             self.current_state = self.solution_path[0]
             self.last_moved_tile = None
             self.hint_tile = None
-            self.render_board()
-            if self.active_tab_index == 1:
-                self._update_path_view()
+            self.selected_tree_node = None
+            self._sync_active_views()
 
         self.is_animating = True
         self.btn_play.configure(text="Pause")
@@ -2102,11 +2306,10 @@ class EightPuzzleGUI:
             z_old = prev_s.index(0)
             self.last_moved_tile = curr_s[z_old]
             self.hint_tile = None
+            self.selected_tree_node = None
 
             self.current_state = curr_s
-            self.render_board()
-            if self.active_tab_index == 1:
-                self._update_path_view()
+            self._sync_active_views()
 
             self.animation_step_time = time.perf_counter()
             delay = self._get_current_delay_ms()
@@ -2135,10 +2338,9 @@ class EightPuzzleGUI:
             z_old = prev_s.index(0)
             self.last_moved_tile = curr_s[z_old]
             self.hint_tile = None
+            self.selected_tree_node = None
             self.current_state = curr_s
-            self.render_board()
-            if self.active_tab_index == 1:
-                self._update_path_view()
+            self._sync_active_views()
 
     def step_prev(self):
         self.stop_animation()
@@ -2149,21 +2351,21 @@ class EightPuzzleGUI:
         self.current_state = self.solution_path[self.step_index]
         self.last_moved_tile = None
         self.hint_tile = None
-        self.render_board()
-        if self.active_tab_index == 1:
-            self._update_path_view()
+        self.selected_tree_node = None
+        self._sync_active_views()
 
     def step_first(self):
+        """Jump to step 0 if a solution path exists, or restart the current puzzle if playing manually."""
         self.stop_animation()
-        if not self.solution_path:
-            return
-        self.step_index = 0
-        self.current_state = self.solution_path[0]
-        self.last_moved_tile = None
-        self.hint_tile = None
-        self.render_board()
-        if self.active_tab_index == 1:
-            self._update_path_view()
+        if self.solution_path:
+            self.step_index = 0
+            self.current_state = self.solution_path[0]
+            self.last_moved_tile = None
+            self.hint_tile = None
+            self.selected_tree_node = None
+            self._sync_active_views()
+        else:
+            self.restart_current_puzzle()
 
     def step_last(self):
         self.stop_animation()
@@ -2173,9 +2375,8 @@ class EightPuzzleGUI:
         self.current_state = self.solution_path[-1]
         self.last_moved_tile = None
         self.hint_tile = None
-        self.render_board()
-        if self.active_tab_index == 1:
-            self._update_path_view()
+        self.selected_tree_node = None
+        self._sync_active_views()
 
 
 # =============================================================================
