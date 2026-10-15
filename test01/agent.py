@@ -676,6 +676,18 @@ PRESET_TEST_CASES = {
 # 8. Interactive Tkinter Desktop Application
 # =============================================================================
 
+class _SpeedSliderProxy:
+    """Compatibility proxy for legacy test and code accessing gui.speed_slider."""
+    def __init__(self, gui):
+        self._gui = gui
+
+    def get(self):
+        return self._gui._get_current_delay_ms()
+
+    def set(self, val):
+        self._gui._set_speed_preset(val)
+
+
 class EightPuzzleGUI:
     def __init__(self, root):
         self.root = root
@@ -725,6 +737,8 @@ class EightPuzzleGUI:
         self.root.option_add("*TCombobox*Listbox.foreground", self.TEXT_MAIN)
 
         self.root.configure(bg=self.BG_SIDEBAR)
+        self.speed_slider = _SpeedSliderProxy(self)
+        self._init_smooth_scrolling()
         self._build_layout()
         self.render_board()
         self._update_tree_view()
@@ -781,61 +795,162 @@ class EightPuzzleGUI:
         else:
             btn.configure(bg="#e2e8f0", fg=self.TEXT_MAIN)
 
-    def _bind_mousewheel(self, widget, target_canvas):
-        """Enable mousewheel vertical scrolling when hovering over a widget or canvas."""
-        def on_wheel(event):
-            if event.num == 4:
-                target_canvas.yview_scroll(-1, "units")
-            elif event.num == 5:
-                target_canvas.yview_scroll(1, "units")
-            elif event.delta:
-                if abs(event.delta) >= 120:
-                    steps = int(-1 * (event.delta / 120))
+    def _init_smooth_scrolling(self):
+        """
+        Setup high-performance, non-blocking scroll and trackpad handling.
+        Eliminates lag, dropped frames, and stuttering when scrolling a full screen
+        on macOS trackpads, Windows mousewheels, and Linux.
+        """
+        self._pending_scroll = {}  # {canvas: [dy, dx]}
+        self._scroll_after_id = None
+
+        # Bind to root window globally so scrolling works anywhere over the application,
+        # whether hovering over buttons, labels, entries, or board tiles.
+        self.root.bind_all("<MouseWheel>", self._on_global_mousewheel, add="+")
+        self.root.bind_all("<Shift-MouseWheel>", self._on_global_shift_mousewheel, add="+")
+        self.root.bind_all("<Button-4>", self._on_global_mousewheel, add="+")
+        self.root.bind_all("<Button-5>", self._on_global_mousewheel, add="+")
+
+        # Full-page scrolling (PageUp, PageDown)
+        self.root.bind_all("<Prior>", lambda e: self._scroll_active_page(-1), add="+")
+        self.root.bind_all("<Next>", lambda e: self._scroll_active_page(1), add="+")
+
+    def _get_target_canvas_under_mouse(self, event=None):
+        """Locate the scrollable canvas beneath the mouse pointer or return active canvas."""
+        try:
+            x = self.root.winfo_pointerx()
+            y = self.root.winfo_pointery()
+            widget = self.root.winfo_containing(x, y)
+        except Exception:
+            widget = None
+
+        curr = widget
+        while curr is not None:
+            if curr in (getattr(self, "left_pane", None), getattr(self, "left_canvas", None), getattr(self, "left_content", None)):
+                return getattr(self, "left_canvas", None)
+            if curr in (getattr(self, "tree_canvas", None), getattr(self, "tab_tree_frame", None)):
+                return getattr(self, "tree_canvas", None)
+            if curr in (getattr(self, "path_canvas", None), getattr(self, "path_scroll_content", None), getattr(self, "tab_path_frame", None)):
+                return getattr(self, "path_canvas", None)
+            if curr in (getattr(self, "proc_table_canvas", None), getattr(self, "tab_process_frame", None), getattr(self, "proc_table_frame", None)):
+                return getattr(self, "proc_table_canvas", None)
+            if curr in (getattr(self, "theory_canvas", None), getattr(self, "tab_theory_frame", None)):
+                return getattr(self, "theory_canvas", None)
+            curr = getattr(curr, "master", None)
+
+        if self.active_tab_index == 0 and hasattr(self, "tree_canvas"):
+            return self.tree_canvas
+        elif self.active_tab_index == 1 and hasattr(self, "path_canvas"):
+            return self.path_canvas
+        elif self.active_tab_index == 2 and hasattr(self, "proc_table_canvas"):
+            return self.proc_table_canvas
+        elif self.active_tab_index == 3 and hasattr(self, "theory_canvas"):
+            return self.theory_canvas
+        return getattr(self, "left_canvas", None)
+
+    def _on_global_mousewheel(self, event):
+        target = self._get_target_canvas_under_mouse(event)
+        if not target:
+            return
+
+        dy = 0
+        if getattr(event, "num", None) == 4:
+            dy = -3
+        elif getattr(event, "num", None) == 5:
+            dy = 3
+        elif hasattr(event, "delta") and event.delta:
+            if sys.platform == "darwin":
+                raw = event.delta
+                if abs(raw) < 1.0:
+                    dy = -1 if raw > 0 else 1
                 else:
-                    steps = -1 if event.delta > 0 else 1
-                target_canvas.yview_scroll(steps, "units")
+                    dy = int(max(-30, min(30, -1.0 * raw)))
+            elif sys.platform.startswith("win"):
+                dy = -int(event.delta / 120.0 * 3)
+            else:
+                dy = -1 if event.delta > 0 else 1
 
-        def on_enter(event):
-            widget.bind_all("<MouseWheel>", on_wheel)
-            widget.bind_all("<Button-4>", on_wheel)
-            widget.bind_all("<Button-5>", on_wheel)
+        if dy != 0:
+            self._queue_smooth_scroll(target, dy, 0)
 
-        def on_leave(event):
-            widget.unbind_all("<MouseWheel>")
-            widget.unbind_all("<Button-4>")
-            widget.unbind_all("<Button-5>")
+    def _on_global_shift_mousewheel(self, event):
+        target = self._get_target_canvas_under_mouse(event)
+        if not target or not hasattr(target, "xview_scroll"):
+            return
 
-        widget.bind("<Enter>", on_enter)
-        widget.bind("<Leave>", on_leave)
+        dx = 0
+        if hasattr(event, "delta") and event.delta:
+            if sys.platform == "darwin":
+                dx = int(max(-30, min(30, -1.0 * event.delta)))
+            elif sys.platform.startswith("win"):
+                dx = -int(event.delta / 120.0 * 3)
+            else:
+                dx = -1 if event.delta > 0 else 1
+
+        if dx != 0:
+            self._queue_smooth_scroll(target, 0, dx)
+
+    def _queue_smooth_scroll(self, target_canvas, dy, dx=0):
+        if target_canvas not in self._pending_scroll:
+            self._pending_scroll[target_canvas] = [0, 0]
+        self._pending_scroll[target_canvas][0] += dy
+        self._pending_scroll[target_canvas][1] += dx
+
+        if self._scroll_after_id is None:
+            self._scroll_after_id = self.root.after_idle(self._flush_smooth_scroll)
+
+    def _flush_smooth_scroll(self):
+        self._scroll_after_id = None
+        for target, (dy, dx) in list(self._pending_scroll.items()):
+            try:
+                if dy != 0:
+                    target.yview_scroll(dy, "units")
+                if dx != 0 and hasattr(target, "xview_scroll"):
+                    target.xview_scroll(dx, "units")
+            except tk.TclError:
+                pass
+        self._pending_scroll.clear()
+
+    def _scroll_active_page(self, direction):
+        target = self._get_target_canvas_under_mouse()
+        if target:
+            try:
+                target.yview_scroll(direction, "pages")
+            except tk.TclError:
+                pass
+
+    def _bind_mousewheel(self, widget, target_canvas):
+        """Compatibility hook; global dispatcher handles all scrollable surfaces."""
+        pass
 
     def _build_layout(self):
         main_frame = tk.Frame(self.root, bg=self.BG_SIDEBAR)
         main_frame.pack(fill=tk.BOTH, expand=True)
 
         # Left Panel: Board & Controls
-        left_pane = tk.Frame(main_frame, bg=self.BG_SIDEBAR, width=470)
-        left_pane.pack(side=tk.LEFT, fill=tk.Y)
-        left_pane.pack_propagate(False)
+        self.left_pane = tk.Frame(main_frame, bg=self.BG_SIDEBAR, width=470)
+        self.left_pane.pack(side=tk.LEFT, fill=tk.Y)
+        self.left_pane.pack_propagate(False)
 
-        left_canvas = tk.Canvas(left_pane, bg=self.BG_SIDEBAR, highlightthickness=0)
-        left_scrollbar = ttk.Scrollbar(left_pane, orient="vertical", command=left_canvas.yview)
-        left_content = tk.Frame(left_canvas, bg=self.BG_SIDEBAR, padx=16, pady=12)
+        self.left_canvas = tk.Canvas(self.left_pane, bg=self.BG_SIDEBAR, highlightthickness=0)
+        left_scrollbar = ttk.Scrollbar(self.left_pane, orient="vertical", command=self.left_canvas.yview)
+        self.left_content = tk.Frame(self.left_canvas, bg=self.BG_SIDEBAR, padx=16, pady=12)
+        left_content = self.left_content
 
         def update_left_scroll(event):
-            left_canvas.configure(scrollregion=left_canvas.bbox("all"))
+            self.left_canvas.configure(scrollregion=self.left_canvas.bbox("all"))
 
-        left_content.bind("<Configure>", update_left_scroll)
-        canvas_window = left_canvas.create_window((0, 0), window=left_content, anchor="nw")
-        left_canvas.configure(yscrollcommand=left_scrollbar.set)
+        self.left_content.bind("<Configure>", update_left_scroll)
+        canvas_window = self.left_canvas.create_window((0, 0), window=self.left_content, anchor="nw")
+        self.left_canvas.configure(yscrollcommand=left_scrollbar.set)
 
         def resize_left_window(event):
-            left_canvas.itemconfig(canvas_window, width=event.width)
+            self.left_canvas.itemconfig(canvas_window, width=event.width)
 
-        left_canvas.bind("<Configure>", resize_left_window)
+        self.left_canvas.bind("<Configure>", resize_left_window)
 
-        left_canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        self.left_canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         left_scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
-        self._bind_mousewheel(left_pane, left_canvas)
 
         # Header
         header_row = tk.Frame(left_content, bg=self.BG_SIDEBAR)
@@ -1282,6 +1397,7 @@ class EightPuzzleGUI:
         tk.Label(th, text="Classical AI Search Algorithms & Theoretical Foundations", font=("Helvetica", 16, "bold"), fg=self.TEXT_MAIN, bg=self.BG_CONTENT).pack(anchor=tk.W, pady=(0, 8))
 
         th_cv = tk.Canvas(th, bg=self.BG_CONTENT, highlightthickness=0)
+        self.theory_canvas = th_cv
         th_sb = ttk.Scrollbar(th, orient="vertical", command=th_cv.yview)
         th_content = tk.Frame(th_cv, bg=self.BG_CONTENT)
 
@@ -2183,6 +2299,7 @@ class EightPuzzleGUI:
 
         # Scrollable list for all steps in the solution path
         table_cv = tk.Canvas(self.proc_table_frame, bg="#f8fafc", highlightthickness=0)
+        self.proc_table_canvas = table_cv
         table_sb = ttk.Scrollbar(self.proc_table_frame, orient="vertical", command=table_cv.yview)
         rows_container = tk.Frame(table_cv, bg="#f8fafc")
 
@@ -2245,7 +2362,13 @@ class EightPuzzleGUI:
             mult = 1.0
         return max(40, int(280.0 / mult))
 
-    def _set_speed_preset(self, mult):
+    def _set_speed_preset(self, val):
+        val = float(val)
+        if val > 10.0:  # Provided in ms delay, e.g. 140, 280, 560
+            delay = int(val)
+            mult = max(0.2, min(8.0, round(280.0 / delay, 1)))
+        else:  # Provided as multiplier, e.g. 0.5, 1.0, 2.0, 4.0
+            mult = val
         self.speed_scale.set(mult)
         self._on_speed_scale_changed(mult)
 
