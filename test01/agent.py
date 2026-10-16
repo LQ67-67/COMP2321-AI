@@ -13,6 +13,7 @@ from tkinter import ttk, messagebox
 
 try:
     import tracemalloc
+    tracemalloc.start()
     HAS_TRACEMALLOC = True
 except ImportError:
     HAS_TRACEMALLOC = False
