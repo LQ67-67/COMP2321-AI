@@ -7,7 +7,7 @@ Interactive 8-Puzzle solver and search visualizer for COMP2321 coursework.
 Use Python 3.13 or later with Tkinter available:
 
 ```bash
-python visualizer.py
+python main.py
 ```
 
 The solver can also run from the command line:
