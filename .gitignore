@@ -9,4 +9,5 @@ __pycache__/visualizer.cpython-312.pyc
 COMP2321_-_Coursework_1_Updated.pdf
 .idea/misc.xml
 .idea/test03.iml
-.idea/test03.iml
+latex/task2/page_*.png
+latex/task2/test_tikz*

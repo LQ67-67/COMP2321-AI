@@ -121,7 +121,11 @@ Underfull \hbox (badness 10000) in paragraph at lines 130--131
 Underfull \hbox (badness 1237) in paragraph at lines 205--206
 \OT1/ptm/m/n/12 (+20) Because the heuris-tic $\OML/ztmcm/m/it/12 h[]$ \OT1/ptm/
 m/n/12 (+20) is con-sis-tent, the se-
-[3] (./task2_algorithm_design.aux) )
+[3] (./task2_algorithm_design.aux)
+
+LaTeX Warning: Label(s) may have changed. Rerun to get cross-references right.
+
+ )
 (see the transcript file for additional information){/usr/share/texlive/texmf-d
 ist/fonts/enc/dvips/base/8r.enc}</usr/share/texlive/texmf-dist/fonts/type1/publ
 ic/amsfonts/cm/cmex10.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/ams
@@ -135,7 +139,7 @@ are/texlive/texmf-dist/fonts/type1/public/rsfs/rsfs10.pfb></usr/share/texlive/t
 exmf-dist/fonts/type1/urw/symbol/usyr.pfb></usr/share/texlive/texmf-dist/fonts/
 type1/urw/times/utmb8a.pfb></usr/share/texlive/texmf-dist/fonts/type1/urw/times
 /utmr8a.pfb></usr/share/texlive/texmf-dist/fonts/type1/urw/times/utmri8a.pfb>
-Output written on task2_algorithm_design.pdf (3 pages, 734642 bytes).
+Output written on task2_algorithm_design.pdf (3 pages, 500056 bytes).
 Transcript written on task2_algorithm_design.log.
 This is pdfTeX, Version 3.141592653-2.6-1.40.22 (TeX Live 2022/dev/Debian) (preloaded format=pdflatex)
  restricted \write18 enabled.
@@ -274,5 +278,5 @@ are/texlive/texmf-dist/fonts/type1/public/rsfs/rsfs10.pfb></usr/share/texlive/t
 exmf-dist/fonts/type1/urw/symbol/usyr.pfb></usr/share/texlive/texmf-dist/fonts/
 type1/urw/times/utmb8a.pfb></usr/share/texlive/texmf-dist/fonts/type1/urw/times
 /utmr8a.pfb></usr/share/texlive/texmf-dist/fonts/type1/urw/times/utmri8a.pfb>
-Output written on task2_algorithm_design.pdf (3 pages, 734642 bytes).
+Output written on task2_algorithm_design.pdf (3 pages, 500056 bytes).
 Transcript written on task2_algorithm_design.log.

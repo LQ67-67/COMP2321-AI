@@ -19,8 +19,8 @@
 %% ── Spacing and Formatting ───────────────────────────────────────────────────
 \titleformat{\section}{\normalfont\normalsize\bfseries}{\thesection}{0.6em}{}
 \titleformat{\subsection}{\normalfont\normalsize\itshape}{\thesubsection}{0.5em}{}
-\titlespacing*{\section}{0pt}{0.5ex plus .1ex minus .1ex}{0.15ex plus .1ex}
-\titlespacing*{\subsection}{0pt}{0.4ex plus .1ex minus .1ex}{0.1ex plus .1ex}
+\titlespacing*{\section}{0pt}{0.6ex plus .1ex minus .1ex}{0.2ex plus .1ex}
+\titlespacing*{\subsection}{0pt}{0.5ex plus .1ex minus .1ex}{0.15ex plus .1ex}
 
 \setlist{nosep,leftmargin=1.4em,topsep=2pt,partopsep=0pt}
 \setlength{\parindent}{1em}
@@ -41,15 +41,16 @@
 
 %% ── Listings Configuration for Algorithmic Pseudocode ────────────────────────
 \lstset{
-  basicstyle=\fontsize{6.2pt}{7.2pt}\ttfamily,
+  basicstyle=\fontsize{5.9pt}{6.9pt}\ttfamily,
+  columns=flexible,
   numbers=left,
   numberstyle=\tiny\color{darkgray},
   stepnumber=1,
-  numbersep=4pt,
+  numbersep=3pt,
   frame=tb,
-  framerule=0.5pt,
-  xleftmargin=1.2em,
-  breaklines=true,
+  framerule=0.4pt,
+  xleftmargin=0.8em,
+  breaklines=false,
   keywordstyle=\bfseries\color{blue!70!black},
   commentstyle=\itshape\color{gray},
   stringstyle=\color{teal},
@@ -59,7 +60,7 @@
   morekeywords={function,if,then,else,while,for,each,in,return,and,or,not,continue}
 }
 
-\title{\vspace{-1.8cm}\Large\textbf{Task 2: Algorithm Selection and Design}\\[3pt]\large\textbf{Heuristic Search Architecture and Formal Design for the 8-Puzzle}}
+\title{\vspace{-1.8cm}\Large\textbf{Task 2: Algorithm Selection and Design}\\[3pt]\large\textbf{Comparative Search Architectures and Formal Design for the 8-Puzzle}}
 \author{\normalsize Qi Liu \quad|\quad COMP2321: Artificial Intelligence\\[1pt]
 \small University of Southampton}
 \date{}
@@ -68,81 +69,141 @@
 \maketitle
 
 \begin{abstract}
-\noindent This report presents the architectural selection, theoretical formulation, and algorithmic design of the Artificial Intelligence search agent for the 8-Puzzle problem. We justify the selection of the $A^*$ graph search algorithm over competing paradigms (uninformed search, greedy best-first search, and constraint satisfaction) by linking its properties directly to the deterministic, fully observable, and discrete nature of the state space. We specify the complete mathematical evaluation function $f(n) = g(n) + h(n)$ under both the Misplaced Tiles ($h_1$) and Manhattan Distance ($h_2$) heuristics, formally proving their admissibility, consistency, and dominance relations. The complete control flow is presented through both a high-level flowchart diagram and structured algorithmic pseudocode. Furthermore, we establish the theoretical guarantees for completeness and optimality, define an unambiguous multi-tier tie-breaking protocol, detail robust input sanitization, and formulate principled resource guard thresholds for empirical deployment.
+\noindent This report presents the architectural selection, mathematical formulation, and formal algorithm design of the Artificial Intelligence search agent for the 8-Puzzle problem. We comparatively evaluate three primary search strategies implemented within our solver framework: Breadth-First Search (BFS), Greedy Best-First Search (GBFS), and Informed Heuristic $A^*$ Graph Search. We articulate the theoretical foundations, operational mechanics, and complete structured pseudocode for each algorithm. We specify the evaluation functions under both Misplaced Tiles ($h_1$) and Manhattan Distance ($h_2$) heuristics, proving their admissibility, consistency, and strict dominance relations. In addition, we present the end-to-end control flow diagram for $A^*$, establish theoretical completeness and optimality guarantees, define an unambiguous multi-tier tie-breaking protocol, and formulate defensive execution bounds for empirical deployment.
 \end{abstract}
 
-\section{Algorithm Selection and Justification}
+\section{Algorithm Selection and Comparative Analysis}
 \label{sec:selection}
 
-\subsection{Candidate Algorithmic Paradigms}
-Selecting an appropriate AI algorithm requires aligning the search strategy with the environmental characteristics established in Task~1: a deterministic, fully observable, discrete, static, and single-agent domain with unit step costs ($c=1$) and a reachable state space of $|S| = 181{,}440$ states. We evaluate four candidate paradigms:
+\subsection{Problem Context and Search Complexity}
+The 8-Puzzle environment established in Task~1 is deterministic, fully observable, discrete, static, and single-agent with uniform unit transition costs ($c(s, a, s') = 1$). The state space comprises $9! = 362{,}880$ permutations partitioned into two equal, mutually disjoint equivalence classes of size $|S| = 181{,}440$ based on inversion parity. The maximum optimal solution depth is $d^* = 31$, with an effective branching factor $b \in [2, 4]$ (average $b \approx 2.67$).
 
-To establish the optimal search strategy, we evaluate four primary candidate paradigms against the problem characteristics established in Task~1 (summarized in Table~\ref{tab:paradigms}):
+\subsection{Evaluation of Candidate Paradigms}
+Selecting an appropriate AI algorithm requires balancing completeness, solution optimality, time complexity, and memory bounds. We evaluate candidate search paradigms (summarized in Table~\ref{tab:paradigms}):
+
 \begin{itemize}
-  \item \textbf{Uninformed Search (BFS/DFS/IDS):} BFS is complete and optimal under unit step costs, but its $\mathcal{O}(b^d)$ space complexity renders deep instances ($d^*=31$) computationally prohibitive. DFS lacks completeness in cyclic graphs, while IDS incurs redundant state re-expansions.
-  \item \textbf{Greedy Best-First Search (GBFS):} Guiding solely by $f(n)=h(n)$, GBFS is susceptible to heuristic local minima and sacrifices optimality.
-  \item \textbf{Constraint Satisfaction (CSP):} Effective for static assignments, CSP is ill-suited for dynamic sequential path planning.
-  \item \textbf{Informed Heuristic Search ($A^*$):} Combines actual cost $g(n)$ with heuristic guidance $h(n)$ via $f(n) = g(n) + h(n)$~\cite{hart1968}.
+  \item \textbf{Breadth-First Search (BFS):} Explores states in strict FIFO level order. Under unit step costs, BFS is complete and optimal. However, its space complexity scales as $\mathcal{O}(b^d)$. For deep configurations ($d^*=31$), storing the frontier requires generating tens of thousands of board configurations, causing memory exhaustion.
+  \item \textbf{Greedy Best-First Search (GBFS):} Evaluates nodes solely by forward heuristic cost $f(n) = h(n)$. While this provides rapid descent toward the goal along heuristic gradients, GBFS is vulnerable to local minima, plateaus, and cyclic detours, sacrificing solution optimality.
+  \item \textbf{Informed Search ($A^*$):} Combines exact backward path cost $g(n)$ with an admissible forward estimate $h(n)$ via $f(n) = g(n) + h(n)$~\cite{hart1968}. $A^*$ guarantees optimality while achieving maximal pruning efficiency among all equally informed algorithms~\cite{dechter1985}.
+  \item \textbf{Constraint Satisfaction (CSP):} Effective for static constraint propagation, but ill-suited for shortest-path graph exploration.
 \end{itemize}
 
 \begin{table}[htbp]
 \centering
-\caption{Comparison of Candidate Search Paradigms.}
+\caption{Comparative Properties of Search Paradigms.}
 \label{tab:paradigms}
 \scriptsize
-\begin{tabular}{@{}lcccc@{}}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lcccp{2.8cm}@{}}
 \toprule
-\textbf{Algorithm} & \textbf{Complete?} & \textbf{Optimal?} & \textbf{Space} & \textbf{Suitability for 8-Puzzle} \\
+\textbf{Paradigm} & \textbf{Compl.} & \textbf{Optim.} & \textbf{Space} & \textbf{Role in 8-Puzzle Domain} \\
 \midrule
-BFS         & Yes & Yes & $\mathcal{O}(b^d)$ & Memory exhaustion at $d=31$ \\
-DFS         & No  & No  & $\mathcal{O}(bm)$  & Incomplete in cyclic graphs \\
-GBFS        & No  & No  & $\mathcal{O}(b^m)$ & Rapid, but suboptimal \\
-$\mathbf{A^*}$ & \textbf{Yes} & \textbf{Yes} & $\mathcal{O}(b^{d^*})$ & \textbf{Optimal \& maximally pruned} \\
+BFS         & Yes & Yes ($c=1$) & $\mathcal{O}(b^d)$ & Optimal baseline; memory limits \\
+DFS         & No  & No          & $\mathcal{O}(bm)$  & Incomplete in cyclic graphs \\
+GBFS        & Yes & No          & $\mathcal{O}(b^m)$ & Rapid greedy probe; suboptimal \\
+$\mathbf{A^*}$ & \textbf{Yes} & \textbf{Yes} & $\mathcal{O}(b^{d^*})$ & \textbf{Primary solver; optimal \& pruned} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Justification of \texorpdfstring{$A^*$}{A*} Graph Search}
-$A^*$ graph search with consistent heuristics is definitively chosen as the primary solver for the following reasons:
-\begin{itemize}
-  \item \textbf{Guaranteed Optimality:} Under an admissible and consistent heuristic, $A^*$ is mathematically guaranteed to return a solution with the minimal number of tile displacements ($C^* = d^*$).
-  \item \textbf{Optimal Efficiency (Pruning Power):} Dechter and Pearl~\cite{dechter1985} proved that $A^*$ is \emph{optimally efficient}: no other complete algorithm guided by the same heuristic can expand fewer nodes without sacrificing optimality. Heuristic guidance focuses exploration along the most promising direction, pruning vast subtrees that BFS must explore.
-  \item \textbf{Graph-Search Cycle Elimination:} By maintaining a closed set (visited hash table) alongside the priority frontier, $A^*$ prevents infinite loops arising from reversible actions ($\textsc{Up} \leftrightarrow \textsc{Down}$, $\textsc{Left} \leftrightarrow \textsc{Right}$) and multiple paths to identical configurations.
-\end{itemize}
+\subsection{Justification of the Primary Solver}
+While all three algorithms (BFS, GBFS, $A^*$) are implemented to establish empirical baselines in Task~3, $A^*$ is designated as the primary solver. By integrating consistent heuristics, $A^*$ eliminates cyclic node re-expansions, guarantees minimal tile movements ($C^* = d^*$), and focuses exploration along the minimal-$f$ contour, avoiding the combinatorial explosion of uninformed search.
 
-\section{Algorithmic Logic and Control Flow}
-\label{sec:flow}
+\section{Algorithmic Architectures and Formal Pseudocode}
+\label{sec:algorithms}
 
-\subsection{System Architecture and Decision Flow}
-Figure~\ref{fig:flowchart} outlines the operational control flow of the developed $A^*$ agent. The agent architecture integrates input sanitization, an $\mathcal{O}(1)$ inversion-parity solvability pre-check, defensive execution bounds, and optimal path extraction.
+To support comprehensive comparative evaluation, our system architecture implements three complete search algorithms sharing unified defensive validation, state encoding, and successor generation routines.
+
+\subsection{Breadth-First Search (BFS)}
+\textbf{Operational Logic:} BFS systematically traverses the search graph layer by layer using a FIFO queue frontier ($\mathcal{Q}$). To prevent infinite loops caused by reversible sliding moves ($\textsc{Up} \leftrightarrow \textsc{Down}$, $\textsc{Left} \leftrightarrow \textsc{Right}$), a visited set ($\text{Discovered}$) tracks observed configurations.
+
+\textbf{Early Goal Testing:} Because all action costs are uniform ($c=1$), BFS applies the goal test immediately upon generating a successor state $v$, rather than deferring the check until node extraction. This optimization avoids enqueueing and expanding the entire breadth of the goal depth $d^*$. Listing~\ref{alg:bfs} provides the formal structured pseudocode.
+
+\begin{lstlisting}[caption={Breadth-First Search (BFS) Solver},label={alg:bfs}]
+function BFS_Solve(s0, s_star, E_max, T_max):
+    if not Validate(s0): return ("error", [], "Invalid format")
+    if inv(s0)%2 != inv(s_star)%2: return ("unsolvable", [], "Parity")
+    if s0 == s_star: return ("success", [s0], "Solved")
+
+    Frontier = Queue([s0]) // FIFO queue
+    Discovered = {s0}; Parent = {s0: None}
+    expanded = 0; t0 = Current_Time()
+
+    while not Frontier.empty():
+        if Current_Time() - t0 >= T_max: return ("timeout", [], "Time limit")
+        if expanded >= E_max: return ("limit", [], "Expansion limit")
+        u = Frontier.popleft(); expanded += 1
+
+        for (action, v) in Get_Successors(u):
+            if v not in Discovered:
+                Discovered.add(v)
+                Parent[v] = (u, action)
+                if v == s_star: // early goal test
+                    return ("success", Reconstruct(v, Parent), expanded)
+                Frontier.append(v)
+    return ("failure", [], "Frontier exhausted")
+\end{lstlisting}
+
+\subsection{Greedy Best-First Search (GBFS)}
+\textbf{Operational Logic:} GBFS guides exploration strictly using the forward heuristic estimate, prioritizing frontier nodes that appear closest to the goal: $f(n) = h(n)$. The frontier is structured as a min-priority heap keyed by the tuple $\big(h(n), \text{seq}(n)\big)$.
+
+\textbf{Reopening and Path Updating:} Because GBFS ignores backward cost $g(n)$, an initially explored trajectory may encounter an alternative path with a lower cost. To prevent cycling while preserving path quality, our implementation tracks `BestCost` and `ClosedCost` dictionaries. If an unclosed state $v$ is reached with lower path cost, its parent backpointer and best-cost records are relaxed. However, because $g(n)$ is excluded from node prioritization, GBFS frequently commits to locally attractive branches, producing solutions far exceeding $d^*$. Listing~\ref{alg:greedy} provides the structured pseudocode.
+
+\begin{lstlisting}[caption={Greedy Best-First Search Solver},label={alg:greedy}]
+function Greedy_Solve(s0, s_star, h, E_max, T_max):
+    if not Validate(s0): return ("error", [], "Invalid format")
+    if inv(s0)%2 != inv(s_star)%2: return ("unsolvable", [], "Parity")
+    if s0 == s_star: return ("success", [s0], "Solved")
+
+    Frontier = MinPriorityQueue() // tuple: (h(s), seq, s)
+    BestCost = {s0: 0}; ClosedCost = {}; Parent = {s0: None}
+    seq = 0; expanded = 0; t0 = Current_Time()
+    Frontier.push((h(s0), seq, s0))
+
+    while not Frontier.empty():
+        if Current_Time() - t0 >= T_max: return ("timeout", [], "Time limit")
+        if expanded >= E_max: return ("limit", [], "Expansion limit")
+        (h_val, order, u) = Frontier.pop()
+        g_u = BestCost[u]
+        if ClosedCost.get(u, inf) <= g_u: continue
+        if u == s_star:
+            return ("success", Reconstruct(u, Parent), expanded)
+        ClosedCost[u] = g_u; expanded += 1
+
+        for (action, v) in Get_Successors(u):
+            tentative_g = g_u + 1
+            if tentative_g < BestCost.get(v, inf):
+                BestCost[v] = tentative_g
+                Parent[v] = (u, action)
+                seq += 1
+                Frontier.push((h(v), seq, v))
+    return ("failure", [], "Frontier exhausted")
+\end{lstlisting}
+
+\subsection{\texorpdfstring{$A^*$}{A*} Graph Search}
+\textbf{System Architecture and Control Flow:} Figure~\ref{fig:flowchart} outlines the operational control flow of the primary $A^*$ search solver. The design decouples the lifecycle into two robust phases:
+\begin{enumerate}[label=(\roman*)]
+  \item \textbf{Phase I (Validation \& Initialization):} Structural verification checks that the input is a valid 9-element permutation. An $\mathcal{O}(1)$ inversion-parity pre-check verifies solvability against the goal parity. Valid instances initialize the min-heap $\mathcal{Q}$ with root node $(h(s_0), h(s_0), 0, s_0)$.
+  \item \textbf{Phase II (Priority Search Loop):} The node $u$ with minimal $f(u)$ is popped. If $u$ exists in the closed table with an equal or lower cost ($\text{Closed}[u] \le g(u)$), it is discarded. Goal extraction is executed upon node pop, guaranteeing optimal path reconstruction. Otherwise, successors are generated, relaxed ($g(u) + 1 < \text{BestCost}[v]$), and pushed into $\mathcal{Q}$.
+\end{enumerate}
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[height=3.9cm,keepaspectratio]{astar_flowchart.png}
-  \caption{Control flow diagram of the $A^*$ graph search algorithm for the 8-Puzzle, highlighting validation, solvability filtering, frontier priority queue management, and goal extraction.}
+  \includegraphics[width=\columnwidth,keepaspectratio]{astar_flowchart.png}
+  \caption{Control flow diagram of the $A^*$ graph search solver for the 8-Puzzle, highlighting validation, solvability filtering, priority queue management, and goal extraction.}
   \label{fig:flowchart}
 \end{figure}
 
-The search lifecycle operates in six distinct phases:
-\begin{enumerate}
-  \item \textbf{Input Validation:} Ensures the input configuration is an iterable of exactly nine integers containing each element from $\{0, \ldots, 8\}$ exactly once.
-  \item \textbf{Solvability Verification:} Computes the inversion count $\mathrm{inv}(s_0)$. If $\mathrm{inv}(s_0) \not\equiv \mathrm{inv}(s^*) \pmod 2$, search terminates immediately with status \texttt{unsolvable}, sparing wasted expansions.
-  \item \textbf{Frontier Initialization:} Enqueues root state $s_0$ into a min-priority heap keyed by $(f(s_0), h(s_0), \text{seq}, s_0)$, with $g(s_0)=0$ and $f(s_0)=h(s_0)$.
-  \item \textbf{Node Selection and Pruning:} Dequeues node $u$ with minimum $f(u)$. If $u$ exists in the closed set with an equal or lower cost ($\text{Closed}[u] \le g(u)$), it is discarded.
-  \item \textbf{Goal Verification:} If $u = s^*$, search succeeds; the optimal path is recovered via parent backpointers.
-  \item \textbf{Successor Expansion:} For each legal orthogonal displacement $v \in \mathrm{Succ}(u)$, tentative cost $g(v) = g(u) + 1$ is evaluated. If $g(v) < \mathrm{BestCost}[v]$, records are updated and $v$ is inserted into the frontier.
-\end{enumerate}
+\newpage
+\textbf{Formal Pseudocode:} Listing~\ref{alg:astar} details the formal $A^*$ graph search solver. Unlike BFS, goal testing is strictly deferred until node selection from the heap, ensuring that no non-optimal goal path is prematurely accepted.
 
-\subsection{Formal Algorithm Pseudocode}
-Listing~\ref{alg:astar} presents the structured pseudocode for the complete $A^*$ graph search solver.
-
-\begin{lstlisting}[caption={$A^*$ Graph Search Algorithm for the 8-Puzzle},label={alg:astar}]
+\begin{lstlisting}[caption={$A^*$ Graph Search Solver for the 8-Puzzle},label={alg:astar}]
 function A_Star_Solve(s0, s_star, h, E_max, T_max):
     if not Validate(s0): return ("error", [], "Invalid format")
     if inv(s0)%2 != inv(s_star)%2: return ("unsolvable", [], "Parity")
     if s0 == s_star: return ("success", [s0], "Solved")
 
-    Frontier = MinPriorityQueue() // tuple: (f, h, seq, state)
+    Frontier = MinPriorityQueue() // tuple: (f, h, seq, s)
     BestCost = {s0: 0}; ClosedCost = {}; Parent = {s0: None}
     seq = 0; expanded = 0; t0 = Current_Time()
     Frontier.push((h(s0), h(s0), seq, s0))
@@ -152,13 +213,13 @@ function A_Star_Solve(s0, s_star, h, E_max, T_max):
         if expanded >= E_max: return ("limit", [], "Expansion limit")
         (f, h_val, order, u) = Frontier.pop()
         g_u = BestCost[u]
-        if ClosedCost.get(u, inf) <= g_u: continue // prune suboptimal
+        if ClosedCost.get(u, inf) <= g_u: continue // prune cycle
         if u == s_star:
             return ("success", Reconstruct(u, Parent), expanded)
         ClosedCost[u] = g_u; expanded += 1
 
         for (action, v) in Get_Successors(u):
-            tentative_g = g_u + 1 // uniform step cost c=1
+            tentative_g = g_u + 1
             if tentative_g < BestCost.get(v, inf):
                 BestCost[v] = tentative_g
                 Parent[v] = (u, action)
@@ -170,67 +231,103 @@ function A_Star_Solve(s0, s_star, h, E_max, T_max):
 \section{Heuristic Formulation and Analysis}
 \label{sec:heuristics}
 
-The evaluation function is defined as $f(n) = g(n) + h(n)$. The backward path cost $g(n)$ corresponds exactly to depth $d(n)$ since all action costs are $c(s, a, s') = 1$. The forward heuristic $h(n)$ estimates cost from $n$ to $s^*$. We analyze two primary heuristics:
+The evaluation function for $A^*$ is formulated as $f(n) = g(n) + h(n)$, where path cost $g(n)$ equals search depth $d(n)$ under unit step costs ($c=1$). We analyze two heuristic functions:
 
 \subsection{Misplaced Tiles Heuristic \texorpdfstring{($h_1$)}{(h1)}}
-The Misplaced Tiles heuristic counts non-blank tiles not in their goal position:
+The Misplaced Tiles heuristic counts non-blank tiles not residing in their goal coordinates:
 \begin{equation}
   h_1(s) = \sum_{i=1}^8 \mathbb{I}(s_i \neq s^*_i), \quad s_i \neq 0.
 \end{equation}
-\textbf{Admissibility:} Each misplaced tile must be moved at least once to reach its destination. Because a single action can reposition at most one tile into its correct location, $h_1(n) \le h^*(n)$ for all $n$, where $h^*(n)$ is the true optimal cost.
+\textbf{Admissibility Proof:} Every misplaced tile requires at least one legal displacement to reach its destination. Because sliding a tile changes the position of at most one tile at a time, no single action can reduce the number of misplaced tiles by more than 1. Consequently, $h_1(n) \le h^*(n)$ for all states $n$, where $h^*(n)$ is the true minimal cost to the goal.
 
 \subsection{Manhattan Distance Heuristic \texorpdfstring{($h_2$)}{(h2)}}
-The Manhattan Distance heuristic sums horizontal and vertical grid displacements of each non-blank tile from its target coordinates:
+The Manhattan Distance heuristic aggregates horizontal and vertical grid displacements of each non-blank tile from its target position:
 \begin{equation}
   h_2(s) = \sum_{i=1}^8 \left( |r(s, i) - r^*(i)| + |c(s, i) - c^*(i)| \right),
 \end{equation}
-where $(r(s, i), c(s, i))$ and $(r^*(i), c^*(i))$ denote current and target coordinates of tile $i \in \{1,\ldots,8\}$.
+where $(r(s, i), c(s, i))$ and $(r^*(i), c^*(i))$ denote the current and target row and column coordinates of tile $i \in \{1,\ldots,8\}$.
 
-\textbf{Admissibility:} In a relaxed version of the puzzle where tiles slide freely into occupied cells without collision, each tile reaches its goal in exactly its Manhattan distance. Adding collision constraints cannot decrease required moves. Thus, $h_2(n) \le h^*(n)$ everywhere.
+\textbf{Admissibility Proof:} Consider a relaxed formulation of the 8-puzzle where tiles can move into adjacent cells even if occupied, sliding over or through other tiles. In this relaxed graph, each tile moves along the shortest grid path to its destination in exactly its Manhattan distance, completely independent of other tiles. Re-introducing the non-overlap constraint cannot decrease the required move count. Hence, $h_2(n) \le h^*(n)$ globally.
 
-\textbf{Consistency (Monotonicity):} A heuristic is consistent if for every node $n$ and successor $n'$ via action $a$, the triangle inequality holds: $h(n) \le c(n, a, n') + h(n')$. Because sliding a tile into the blank changes that tile's coordinate by exactly one grid unit while leaving all other seven tiles stationary, the Manhattan distance changes by at most $\pm 1$: $|h_2(n) - h_2(n')| \le 1$. Since step cost $c(n, a, n') = 1$, the triangle inequality $h_2(n) \le 1 + h_2(n')$ holds strictly, proving consistency.
+\textbf{Consistency (Monotonicity) Proof:} A heuristic is consistent if for every state $n$ and successor $n'$ generated via action $a$, the triangle inequality holds: $h(n) \le c(n, a, n') + h(n')$. In the 8-puzzle, a single legal action slides exactly one tile $i$ by one grid unit ($c(n, a, n') = 1$), leaving all other seven tiles stationary. The coordinate displacement of tile $i$ changes by at most $\pm 1$:
+\begin{equation}
+  |h_2(n) - h_2(n')| \le 1.
+\end{equation}
+Rearranging yields $h_2(n) - h_2(n') \le 1 = c(n, a, n')$, which satisfies the triangle inequality $h_2(n) \le c(n, a, n') + h_2(n')$, proving consistency.
 
-\subsection{Heuristic Dominance Relation}
-\textbf{Theorem 1 (Dominance):} \emph{For all states $s \in S$, $h_2(s) \ge h_1(s)$.} \emph{Proof.} For any tile $i \in \{1, \ldots, 8\}$, if correctly placed, its cost is $0$ in both functions. If misplaced, it contributes $1$ to $h_1(s)$, while its coordinate displacement $|r_i - r^*_i| + |c_i - c^*_i| \ge 1$. Summing over all tiles yields $h_2(s) \ge h_1(s)$. $\blacksquare$
+\subsection{Heuristic Dominance and Pruning Efficacy}
+\textbf{Theorem 1 (Dominance):} \emph{For all reachable configurations $s \in S$, $h_2(s) \ge h_1(s)$.}
 
-\textbf{Pruning Implication:} By the dominance theorem of Pearl~\cite{pearl1984}, every node expanded by $A^*$ using $h_2$ must also be expanded by $A^*$ using $h_1$ (except possibly on the boundary contour $f(n) = C^*$). Thus, $h_2$ is strictly superior in pruning efficacy.
+\emph{Proof.} For any numbered tile $i \in \{1, \ldots, 8\}$:
+\begin{enumerate}[label=(\roman*)]
+  \item If tile $i$ is in its correct goal position, its contribution to both $h_1(s)$ and $h_2(s)$ is zero.
+  \item If tile $i$ is misplaced, it contributes exactly $1$ to $h_1(s)$. In the Manhattan distance formulation, because tile $i$ is not at $(r^*(i), c^*(i))$, its coordinate distance satisfies $|r(s, i) - r^*(i)| + |c(s, i) - c^*(i)| \ge 1$.
+\end{enumerate}
+Summing across all eight tiles establishes $\sum_{i=1}^8 (|r_i - r^*_i| + |c_i - c^*_i|) \ge \sum_{i=1}^8 \mathbb{I}(s_i \neq s^*_i)$, confirming $h_2(s) \ge h_1(s)$. $\blacksquare$
+
+\textbf{Pruning Implication:} By the dominance theorem of Pearl~\cite{pearl1984}, for any two consistent heuristics where $h_2(n) \ge h_1(n)$ everywhere, the set of nodes expanded by $A^*$ using $h_2$ is a subset of the nodes expanded using $h_1$ (except possibly on the boundary contour $f(n) = C^*$):
+\begin{equation}
+  S_{\text{exp}}(A^*, h_2) \subseteq S_{\text{exp}}(A^*, h_1) \subset S_{\text{exp}}(\text{BFS}).
+\end{equation}
+Therefore, $h_2$ provides strictly superior search efficiency and pruning power.
 
 \section{Theoretical Guarantees}
 \label{sec:guarantees}
 
 \subsection{Completeness}
-$A^*$ graph search is guaranteed to find a solution if one exists, established by three properties: (i) the reachable state space is finite ($|S| = 181{,}440$); (ii) all step costs are strictly positive ($c \ge 1 > 0$), preventing infinite path expansions under finite $f$-cost; and (iii) the closed set eliminates cyclic loops.
+All three algorithms guarantee completeness on the 8-puzzle:
+\begin{enumerate}[label=(\roman*)]
+  \item \textbf{Finite Reachable Graph:} The reachable state space is bounded ($|S| = 181{,}440$).
+  \item \textbf{Positive Step Costs:} Action costs are strictly positive ($c=1 > 0$), ensuring path costs grow monotonically with depth.
+  \item \textbf{Cycle Prevention:} BFS uses an explicit `Discovered` set, while GBFS and $A^*$ maintain `ClosedCost` tables, preventing infinite loops in cyclic subgraphs.
+\end{enumerate}
 
 \subsection{Optimality}
-Because the heuristic $h_2$ is consistent, the sequence of $f$-values along any path is non-decreasing ($f(n') = g(n') + h(n') = g(n) + c(n,a,n') + h(n') \ge g(n) + h(n) = f(n)$). Consequently, whenever $A^*$ selects a node $n$ for expansion from the priority queue, the optimal path to $n$ has already been discovered ($g(n) = g^*(n)$)~\cite{russell2021}. Hence, the first goal state popped from the frontier is guaranteed to be optimal.
+Because heuristic $h_2$ is consistent, the sequence of $f$-values along any path explored by $A^*$ is monotonically non-decreasing:
+\begin{equation}
+\begin{aligned}
+  f(n') &= g(n') + h(n') = g(n) + c(n, a, n') + h(n') \\
+        &\ge g(n) + h(n) = f(n).
+\end{aligned}
+\end{equation}
+Consequently, whenever $A^*$ selects a node $u$ for expansion from the priority queue, the optimal path to $u$ has already been established ($g(u) = g^*(u)$)~\cite{russell2021}. Hence, the first goal node popped from the frontier is guaranteed to possess the optimal path cost $C^* = d^*$. BFS similarly guarantees optimality under unit step costs. Conversely, GBFS provides no optimality guarantee.
 
-\section{Defensive Design and Parameters}
+\section{Defensive Design and Operational Limits}
 \label{sec:defensive}
 
-\subsection{Input Sanitization and Error Handling}
-The solver enforces two sequential defensive tiers: (i)~\emph{Structural Validation}, rejecting malformed sequences, lengths $\neq 9$, non-integers, duplicates, or values $\notin \{0, \ldots, 8\}$; and (ii)~\emph{Inversion Parity Pre-check}, evaluating $\mathrm{inv}(s_0) \pmod 2$ in $\mathcal{O}(1)$ to abort immediately upon parity mismatch, avoiding traversal of unreachable graph components.
+\subsection{Input Sanitization and Parity Verification}
+The solver implements defensive multi-tier input sanitization:
+\begin{itemize}
+  \item \textbf{Structural Validation:} Rejects invalid formats, sequences with length $\neq 9$, duplicate tiles, or integers $\notin \{0, \ldots, 8\}$.
+  \item \textbf{Inversion Parity Pre-check:} Calculates the inversion count $\mathrm{inv}(s) = \sum_{i < j} \mathbb{I}(s_i > s_j)$ for all non-blank tiles in $\mathcal{O}(1)$ time. Solvability requires $\mathrm{inv}(s_0) \equiv \mathrm{inv}(s^*) \pmod 2$. If parities mismatch, the solver terminates immediately with status `unsolvable`, avoiding futile graph expansions.
+\end{itemize}
 
 \subsection{Multi-Tier Tie-Breaking Protocol}
-In priority queues, multiple frontier nodes frequently possess identical $f$-scores. We enforce an unambiguous three-tier lexicographical priority tuple, $\text{Priority}(n) = \big( f(n), \; h(n), \; \text{seq}(n) \big)$:
+To ensure deterministic execution when frontier nodes share identical $f$-values, we enforce a three-tier lexicographical priority tuple:
+\begin{equation}
+  \text{Priority}(n) = \big( f(n), \; h(n), \; \text{seq}(n) \big).
+\end{equation}
 \begin{itemize}
-  \item \textbf{Tier 1 ($f(n)$):} Selects nodes minimizing total estimated cost.
-  \item \textbf{Tier 2 ($h(n)$):} Breaks $f$-ties by favoring smaller $h(n)$ (larger $g(n)$), driving search deeper toward the goal.
-  \item \textbf{Tier 3 ($\text{seq}(n)$):} Monotonic sequence counter enforces deterministic FIFO ordering, eliminating comparison collisions.
+  \item \textbf{Tier 1 ($f(n)$):} Prioritizes states with minimum total estimated cost.
+  \item \textbf{Tier 2 ($h(n)$):} Breaks $f$-ties by favoring smaller heuristic estimates $h(n)$ (corresponding to larger $g(n)$), biasing exploration deeper toward the goal.
+  \item \textbf{Tier 3 ($\text{seq}(n)$):} A monotonic integer sequence counter breaks remaining ties in strict FIFO order, ensuring deterministic behavior without state object comparisons.
 \end{itemize}
 
 \subsection{Resource Execution Bounds}
-To prevent resource exhaustion during benchmark evaluations, two operational thresholds are enforced: (i) an \emph{Expansion Limit} ($E_{\max} = 50{,}000$ expansions), which caps state generation and bounds memory to $< 25\,\text{MB}$, far exceeding the $< 2{,}000$ expansions required by $A^*$ on worst-case instances ($d^*=31$); and (ii) a \emph{Time Threshold} ($T_{\max} = 10.0\,\text{s}$), which ensures execution termination and guarantees interactive UI responsiveness.
+To prevent resource exhaustion during benchmarking on extreme test cases, two execution guards are enforced:
+\begin{itemize}
+  \item \textbf{Expansion Limit ($E_{\max} = 50{,}000$):} Bounds heap allocation to $< 25\,\text{MB}$, far exceeding the $< 2{,}000$ expansions required by $A^*(h_2)$ on worst-case depth $d^*=31$ instances while protecting against memory exhaustion in BFS.
+  \item \textbf{Time Threshold ($T_{\max} = 10.0\,\text{s}$):} Aborts protracted searches to maintain UI responsiveness in the interactive visualizer.
+\end{itemize}
 
 \section{Conclusion}
-The proposed $A^*$ search architecture combines provable optimality with maximal pruning efficiency. Supported by the dominant, consistent Manhattan Distance heuristic and defensive validation, the design satisfies all performance and reliability criteria, establishing a rigorous foundation for empirical evaluation in subsequent tasks.
+This report presented the formal architecture, algorithmic mechanics, and mathematical properties of Breadth-First Search, Greedy Best-First Search, and $A^*$ Graph Search for the 8-puzzle problem. Theoretical analyses demonstrate that $A^*$ guided by the dominant, consistent Manhattan distance heuristic achieves provable optimality with maximal pruning efficiency. The unified implementation and defensive execution bounds provide a solid foundation for the empirical benchmarking and comparative evaluations conducted in Task~3.
 
 \bibliographystyle{plain}
 \begin{thebibliography}{9}
 \setlength{\itemsep}{0pt}
 \setlength{\parskip}{0pt}
 \footnotesize
-\setlength{\itemsep}{0pt}
-\setlength{\parskip}{0pt}
 \bibitem{russell2021}
 S.~Russell and P.~Norvig, \textit{Artificial Intelligence: A Modern Approach}, 4th ed., Pearson, 2021.
 
