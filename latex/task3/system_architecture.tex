@@ -1,0 +1,282 @@
+\documentclass[tikz,border=12pt]{standalone}
+\usepackage{tikz}
+\usepackage{amsmath,amssymb}
+\usepackage{sansmath}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc, fit, backgrounds}
+
+\begin{document}
+\sansmath
+\begin{tikzpicture}[
+    >=Stealth,
+    font=\small\sffamily,
+    % ── NODE STYLES (Low-Saturation Academic Palette) ──
+    terminal/.style={
+        rectangle, rounded corners=6pt, line width=1.1pt,
+        align=center, inner sep=4.5pt, font=\small\bfseries\sffamily
+    },
+    startterm/.style={
+        terminal, draw=blue!75!black, fill=blue!10!white,
+        minimum height=0.72cm, minimum width=3.2cm
+    },
+    successterm/.style={
+        terminal, draw=green!65!black, fill=green!12!white,
+        minimum height=0.75cm, minimum width=3.3cm
+    },
+    errorterm/.style={
+        terminal, draw=red!75!black, fill=red!7!white,
+        font=\footnotesize\bfseries\sffamily,
+        minimum height=0.68cm, minimum width=2.6cm
+    },
+    process/.style={
+        rectangle, rounded corners=4pt,
+        draw=blue!75!black, line width=0.9pt,
+        fill=blue!4!white,
+        inner sep=4.5pt, minimum height=0.76cm, minimum width=4.0cm,
+        align=center
+    },
+    feature/.style={
+        rectangle, rounded corners=4pt,
+        draw=violet!75!black, line width=0.9pt,
+        fill=violet!4!white,
+        inner sep=4.5pt, minimum height=0.76cm, minimum width=4.0cm,
+        align=center
+    },
+    decision/.style={
+        diamond, aspect=2.3,
+        draw=amber!90!black, line width=0.95pt,
+        fill=amber!9!white,
+        inner sep=2pt, minimum height=0.84cm, minimum width=3.9cm,
+        align=center, font=\small\sffamily
+    },
+    flowline/.style={
+        ->, line width=0.95pt, draw=gray!80!black
+    },
+    returnline/.style={
+        ->, line width=1.0pt, draw=blue!75!black
+    },
+    pruneline/.style={
+        ->, line width=0.95pt, draw=amber!85!black
+    },
+    labelnode/.style={
+        font=\scriptsize\bfseries\sffamily, fill=white, inner sep=1.5pt, text=gray!90!black
+    },
+    phasebanner/.style={
+        rectangle, rounded corners=4pt,
+        fill=blue!8!white, draw=blue!35!white, line width=0.8pt,
+        inner sep=4pt, font=\footnotesize\bfseries\sffamily, text=blue!85!black,
+        minimum width=4.5cm, align=center
+    }
+]
+
+\definecolor{amber}{RGB}{217, 131, 36}
+
+% ═════════════════════════════════════════════════════════════
+% COLUMN 1: PHASE 1 (VALIDATION) & PHASE 2 (FEATURE EXTRACTION)
+% ═════════════════════════════════════════════════════════════
+\node[phasebanner] (p1_head) at (0, 1.0) {PHASE 1: INPUT VALIDATION \& DEDUCTION};
+
+\node[startterm, below=0.38cm of p1_head] (in_state) {\textbf{Input Initial State Fact $s_0$}};
+
+\node[decision, below=0.55cm of in_state] (d_val) {
+    \textbf{Is Board Permutation Valid?}\\
+    \scriptsize $|s_0|=9 \land \mathrm{set}(s_0)=\{0..8\}$
+};
+
+\node[errorterm, left=0.45cm of d_val] (err_val) {
+    \textbf{Raise Format Error}\\
+    \scriptsize Reject malformed input
+};
+
+\node[process, below=0.55cm of d_val] (calc_par) {
+    \textbf{Calculate Inversion Parity}\\
+    \scriptsize $\mathrm{inv}(s_0) = \sum_{i<j} \mathbb{I}(s_i > s_j)$
+};
+
+\node[decision, below=0.55cm of calc_par] (d_par) {
+    \textbf{Does Parity Match Goal?}\\
+    \scriptsize $\mathrm{inv}(s_0) \equiv \mathrm{inv}(s^*) \pmod 2$
+};
+
+\node[errorterm, left=0.45cm of d_par] (err_par) {
+    \textbf{Reject Unsolvable State}\\
+    \scriptsize $\mathcal{O}(1)$ space pruning
+};
+
+\node[process, below=0.55cm of d_par] (set_valid) {
+    \textbf{Register Valid Initial State}\\
+    \scriptsize $g(s_0) \leftarrow 0$, $\mathrm{Parent}[s_0] \leftarrow \text{None}$
+};
+
+% PHASE 2
+\node[phasebanner, below=0.8cm of set_valid] (p2_head) {PHASE 2: HEURISTIC ESTIMATION \& PRIORITY};
+
+\node[feature, below=0.38cm of p2_head] (h_ext) {
+    \textbf{Extract Manhattan Coordinates}\\
+    \scriptsize Map $(r_i, c_i) \to (r_i^*, c_i^*)$
+};
+
+\node[feature, below=0.52cm of h_ext] (h_calc) {
+    \textbf{Compute Heuristic Lower Bound}\\
+    \scriptsize $h_2(s) = \sum |r_i - r_i^*| + |c_i - c_i^*|$
+};
+
+\node[feature, below=0.52cm of h_calc] (f_calc) {
+    \textbf{Form Evaluation Function}\\
+    \scriptsize Total estimated cost $f(s) = g(s) + h_2(s)$
+};
+
+\node[feature, below=0.52cm of f_calc] (prio_key) {
+    \textbf{Construct Priority Tuple Key}\\
+    \scriptsize Order: $\big(f(s), h_2(s), \mathrm{seq}(s)\big)$
+};
+
+\node[process, below=0.52cm of prio_key] (q_init) {
+    \textbf{Initialize Priority Queue $\mathcal{Q}$}\\
+    \scriptsize Push root entry; $\text{BestCost}[s_0] \leftarrow 0$
+};
+
+% ═════════════════════════════════════════════════════════════
+% COLUMN 2: PHASE 3 (GRAPH SEARCH) & PHASE 4 (RECONSTRUCTION)
+% ═════════════════════════════════════════════════════════════
+\node[phasebanner] (p3_head) at (7.8, 1.0) {PHASE 3: GRAPH SEARCH \& TRANSPOSITION PRUNING};
+
+\node[process, below=0.38cm of p3_head] (pop_min) {
+    \textbf{Extract Node With Minimal $f$}\\
+    \scriptsize $u \leftarrow \arg\min_{\mathcal{Q}} \big(f(n), h(n), \text{seq}\big)$
+};
+
+\node[decision, below=0.55cm of pop_min] (d_closed) {
+    \textbf{Is Node in Closed Set?}\\
+    \scriptsize $u \in \text{Closed} \;\land\; \text{Closed}[u] \le g(u)$
+};
+
+\node[errorterm, right=0.45cm of d_closed] (err_dup) {
+    \textbf{Prune Transposition}\\
+    \scriptsize Drop suboptimal cycle
+};
+
+\node[process, below=0.55cm of d_closed] (rec_closed) {
+    \textbf{Record Node in Closed Table}\\
+    \scriptsize $\text{ClosedCost}[u] \leftarrow g(u)$, $\text{exp} \mathrel{+}= 1$
+};
+
+\node[decision, below=0.55cm of rec_closed] (d_goal) {
+    \textbf{Does Popped State Equal Goal?}\\
+    \scriptsize $\mathrm{Goal}(u) \iff u = s^*$
+};
+
+\node[process, below=0.55cm of d_goal] (gen_succ) {
+    \textbf{Generate Cardinal Sliding Moves}\\
+    \scriptsize Blank moves $\Delta \in \{(-1,0), (1,0), (0,-1), (0,1)\}$
+};
+
+\node[decision, below=0.55cm of gen_succ] (d_bound) {
+    \textbf{Is Move Within Bounds?}\\
+    \scriptsize $(r', c') \in \{0,1,2\}^2$
+};
+
+\node[errorterm, right=0.45cm of d_bound] (err_bound) {
+    \textbf{Discard Move}\\
+    \scriptsize Out-of-bounds action
+};
+
+\node[process, below=0.55cm of d_bound] (relax) {
+    \textbf{Relax Step Cost and Backpointer}\\
+    \scriptsize $g(v) \leftarrow g(u) + 1$, $\text{Parent}[v] \leftarrow (u, a)$
+};
+
+\node[feature, below=0.52cm of relax] (h_succ) {
+    \textbf{Evaluate Successor Heuristic}\\
+    \scriptsize Compute $h(v)$, $f(v) \leftarrow g(v) + h(v)$
+};
+
+\node[process, below=0.52cm of h_succ] (enq_succ) {
+    \textbf{Enqueue Successor to Heap}\\
+    \scriptsize Push $\big(f(v), h(v), \text{seq}\mathrel{++}, v\big)$ to $\mathcal{Q}$
+};
+
+% PHASE 4 (Under Column 2 or side)
+\node[successterm, left=0.6cm of d_goal] (goal_yes) {
+    \textbf{Goal Found: Initiate Phase 4}\\
+    \scriptsize Deferred optimal stop
+};
+
+\node[phasebanner] (p4_head) at (14.2, 1.0) {PHASE 4: EVALUATION \& RECONSTRUCTION};
+
+\node[process, below=0.38cm of p4_head] (trace_ptr) {
+    \textbf{Trace Backpointers to Root}\\
+    \scriptsize Recurse $\text{Parent}[s]$ to $s_0$
+};
+
+\node[process, below=0.55cm of trace_ptr] (rec_plan) {
+    \textbf{Reconstruct Optimal Action Plan}\\
+    \scriptsize Order $\pi^* = (a_1, a_2, \ldots, a_{d^*})$
+};
+
+\node[process, below=0.55cm of rec_plan] (calc_metrics) {
+    \textbf{Compute Telemetry and Metrics}\\
+    \scriptsize Record $N_{\text{exp}}, N_{\text{gen}}, \bar{t}$, optimality $\rho$
+};
+
+\node[successterm, below=0.55cm of calc_metrics] (out_plan) {
+    \textbf{Output Verified Solution Plan}\\
+    \scriptsize Return \texttt{SearchResult} object
+};
+
+% ═════════════════════════════════════════════════════════════
+% FLOW CONNECTIONS
+% ═════════════════════════════════════════════════════════════
+% Phase 1 connections
+\draw[flowline] (in_state) -- (d_val);
+\draw[flowline] (d_val) -- node[labelnode, above] {No} (err_val);
+\draw[flowline] (d_val) -- node[labelnode, right] {Yes} (calc_par);
+\draw[flowline] (calc_par) -- (d_par);
+\draw[flowline] (d_par) -- node[labelnode, above] {No} (err_par);
+\draw[flowline] (d_par) -- node[labelnode, right] {Yes} (set_valid);
+\draw[flowline] (set_valid) -- (p2_head);
+
+% Phase 2 connections
+\draw[flowline] (p2_head) -- (h_ext);
+\draw[flowline] (h_ext) -- node[labelnode, right] {Tile grid} (h_calc);
+\draw[flowline] (h_calc) -- node[labelnode, right] {Distance $h$} (f_calc);
+\draw[flowline] (f_calc) -- node[labelnode, right] {Cost $f$} (prio_key);
+\draw[flowline] (prio_key) -- (q_init);
+
+% Phase 2 -> Phase 3
+\draw[returnline] (q_init.east) -- node[labelnode, above, pos=0.5] {Heap ready} ++(1.1,0) coordinate (mid_q) -- (mid_q |- pop_min.west) -- (pop_min.west);
+
+% Phase 3 connections
+\draw[flowline] (pop_min) -- (d_closed);
+\draw[flowline] (d_closed) -- node[labelnode, above] {Yes} (err_dup);
+\draw[flowline] (d_closed) -- node[labelnode, right] {No (Unvisited)} (rec_closed);
+\draw[flowline] (rec_closed) -- (d_goal);
+\draw[flowline] (d_goal) -- node[labelnode, right] {No (Not goal)} (gen_succ);
+\draw[flowline] (gen_succ) -- (d_bound);
+\draw[flowline] (d_bound) -- node[labelnode, above] {No} (err_bound);
+\draw[flowline] (d_bound) -- node[labelnode, right] {Yes} (relax);
+\draw[flowline] (relax) -- node[labelnode, right] {Path $g$} (h_succ);
+\draw[flowline] (h_succ) -- node[labelnode, right] {Key tuple} (enq_succ);
+
+% Loop back from enq_succ to pop_min
+\draw[pruneline] (enq_succ.south) -- ++(0,-0.35) coordinate (loop_b) -- ++(3.1, 0) -- (loop_b -| pop_min.east) ++(3.1, 0) |- (pop_min.east);
+
+% Goal found -> Phase 4
+\draw[returnline] (d_goal.east) -- node[labelnode, above, pos=0.5] {Yes (Optimal Goal)} (trace_ptr.west);
+\draw[flowline] (trace_ptr) -- (rec_plan);
+\draw[flowline] (rec_plan) -- (calc_metrics);
+\draw[flowline] (calc_metrics) -- (out_plan);
+
+% Background grouping boxes
+\begin{scope}[on background layer]
+    \node[draw=blue!40!black, line width=0.75pt, dashed, fill=blue!2!white, rounded corners=8pt,
+          fit={(p1_head) (err_val) (err_par) (set_valid) (in_state)}, inner sep=7pt] (box_p1) {};
+    \node[draw=violet!40!black, line width=0.75pt, dashed, fill=violet!2!white, rounded corners=8pt,
+          fit={(p2_head) (h_ext) (q_init)}, inner sep=7pt] (box_p2) {};
+    \node[draw=amber!50!black, line width=0.75pt, dashed, fill=amber!2!white, rounded corners=8pt,
+          fit={(p3_head) (pop_min) (err_dup) (err_bound) (enq_succ)}, inner sep=7pt] (box_p3) {};
+    \node[draw=green!50!black, line width=0.75pt, dashed, fill=green!2!white, rounded corners=8pt,
+          fit={(p4_head) (trace_ptr) (out_plan)}, inner sep=7pt] (box_p4) {};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,286 @@
+\documentclass[12pt,a4paper,twocolumn]{article}
+
+%% ── Typography: Times New Roman equivalent at 12pt ──────────────────────────
+\usepackage{mathptmx}
+\usepackage[top=1.45cm,bottom=1.45cm,left=1.5cm,right=1.5cm,columnsep=0.6cm]{geometry}
+
+%% ── Core Packages ────────────────────────────────────────────────────────────
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc, fit, backgrounds}
+
+%% ── Spacing and Formatting ───────────────────────────────────────────────────
+\titleformat{\section}{\normalfont\normalsize\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\normalsize\itshape}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{0.6ex plus .1ex minus .1ex}{0.2ex plus .1ex}
+\titlespacing*{\subsection}{0pt}{0.5ex plus .1ex minus .1ex}{0.15ex plus .1ex}
+
+\setlist{nosep,leftmargin=1.4em,topsep=2pt,partopsep=0pt}
+\setlength{\parindent}{1em}
+\setlength{\parskip}{0pt}
+\setlength{\abovedisplayskip}{3pt plus 1pt minus 1pt}
+\setlength{\belowdisplayskip}{3pt plus 1pt minus 1pt}
+
+%% ── Header and Footer ────────────────────────────────────────────────────────
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize COMP2321 Artificial Intelligence --- Coursework 1}
+\fancyhead[R]{\footnotesize Task 4: Knowledge Representation \& Reasoning}
+\fancyfoot[C]{\footnotesize \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\headheight}{14.5pt}
+
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue}
+
+%% ── Listings Configuration for Algorithmic Pseudocode & Rules ────────────────
+\lstset{
+  basicstyle=\fontsize{5.8pt}{6.8pt}\ttfamily,
+  columns=flexible,
+  numbers=left,
+  numberstyle=\tiny\color{darkgray},
+  stepnumber=1,
+  numbersep=3pt,
+  frame=tb,
+  framerule=0.4pt,
+  xleftmargin=0.8em,
+  breaklines=true,
+  keywordstyle=\bfseries\color{blue!70!black},
+  commentstyle=\itshape\color{gray},
+  stringstyle=\color{teal},
+  showstringspaces=false,
+  captionpos=t,
+  escapeinside={(*@}{@*)},
+  morekeywords={IF,THEN,AND,OR,NOT,function,if,then,else,while,for,each,in,return,and,or,not,continue}
+}
+
+\definecolor{amber}{RGB}{217, 131, 36}
+
+\title{\vspace{-1.8cm}\Large\textbf{Task 4: Knowledge Representation and Reasoning}\\[3pt]\large\textbf{Symbolic Formalism, Production Rules, and Inference Integration for the 8-Puzzle}}
+\author{\normalsize Qi Liu \quad|\quad COMP2321: Artificial Intelligence\\[1pt]
+\small University of Southampton}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent This report specifies the Knowledge Representation and Reasoning (KRR) architecture underpinning the 8-Puzzle problem-solving agent developed in Tasks~1--3. Building directly upon the 6-tuple state-space formulation $\mathcal{P} = \langle S, s_0, A, T, G, c \rangle$ and the informed $A^*$ graph search solver, we formalize the domain knowledge into five distinct epistemological layers: state facts, boundary and parity constraints, transition relations, admissible heuristic functions ($h_1$ Misplaced Tiles and $h_2$ Manhattan Distance), and multi-tier control knowledge. These components are expressed rigorously in First-Order Logic (FOL) predicates and operational IF--THEN production rules. We trace the deductive and heuristic inference chain step by step on the canonical Task~1 benchmark instance ($d^* = 2$), illustrate the two-stage reasoning pipeline, and demonstrate how symbolic inference hooks directly into the procedural control flow of \texttt{agent.py} to enforce $\mathcal{O}(1)$ unsolvable-space pruning, cycle elimination, and optimal frontier prioritization. Finally, we critically evaluate the expressiveness, computational overhead, and limitations of our representation, proposing pattern databases and linear-conflict extensions for future scalability.
+\end{abstract}
+
+\section{Knowledge Representation (Task 4.1)}
+\label{sec:kr}
+
+\subsection{Identification of Knowledge Components}
+To enable systematic deliberation within the 8-Puzzle environment ($3 \times 3$ grid, $|S| = 181{,}440$ reachable states per parity class), the agent separates static domain axiomatization from dynamic search telemetry. Five core knowledge components are encoded in \texttt{agent.py}:
+\begin{enumerate}[label=(\roman*)]
+  \item \textbf{State and Percept Facts:} A board configuration is encoded as an immutable row-major 9-tuple $s = (s_1, s_2, \ldots, s_9) \in \{0,\ldots,8\}^9$, where integer $0$ denotes the blank aperture and $1\text{--}8$ denote numbered tiles. Each index $k \in \{0,\ldots,8\}$ maps deterministically to grid coordinates $(r_k, c_k) = (\lfloor k/3 \rfloor, k \bmod 3)$. The canonical goal fact is $s^* = (1, 2, 3, 4, 5, 6, 7, 8, 0)$.
+  \item \textbf{Domain Constraints:} Five inviolable physical and mathematical invariants govern state validity: (C1) \emph{Bijective Completeness}, requiring $\mathrm{set}(s) = \{0,\ldots,8\}$ and $|s|=9$; (C2) \emph{Boundary Confinement}, restricting coordinates to $\{0,1,2\}^2$; (C3) \emph{Orthogonal Adjacency}, requiring Manhattan distance $1$ between the blank and the displaced tile; (C4) \emph{Unit Frame Axiom}, stipulating that non-swapped tiles remain stationary; and (C5) \emph{Inversion Parity Invariance}, requiring $\mathrm{inv}(s) \equiv \mathrm{inv}(s^*) \pmod 2$~\cite{johnson1879}.
+  \item \textbf{Transition and Action Relations:} The operator set $A = \{\textsc{Up}, \textsc{Down}, \textsc{Left}, \textsc{Right}\}$ is parameterized by row--column displacements $\Delta(a) \in \{(-1,0), (1,0), (0,-1), (0,1)\}$, linking parent state $s$ to successor $s' = T(s, a)$.
+  \item \textbf{Heuristic Evaluation Knowledge:} Forward cost estimates guide informed search via Misplaced Tiles $h_1(s) = \sum_{i=1}^8 \mathbb{I}(s_i \neq s^*_i)$ and Manhattan Distance $h_2(s) = \sum_{i=1}^8 (|r(s,i)-r^*(i)| + |c(s,i)-c^*(i)|)$, combined with accumulated path cost $g(s)$ into $f(s) = g(s) + h(s)$~\cite{hart1968}.
+  \item \textbf{Control and Epistemic Search Records:} Dynamic tables $\mathrm{BestCost}[s]$ ($g$-value), $\mathrm{ClosedCost}[s]$ (expanded status), $\mathrm{Parent}[s] = (s_{\text{prev}}, a)$, and tie-breaking key $\mathrm{Priority}(s) = \big(f(s), h(s), \mathrm{seq}(s)\big)$ govern graph pruning and deterministic ordering.
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\caption{Formal Vocabulary and Epistemological Mapping in \texttt{agent.py}.}
+\label{tab:kr_vocab}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}llp{4.3cm}@{}}
+\toprule
+\textbf{Category} & \textbf{Formal Predicate / Function} & \textbf{Semantic Interpretation \& Implementation} \\
+\midrule
+State Fact & $\mathrm{TileAt}(s, v, r, c)$ & Tile $v \in \{1..8\}$ occupies $(r,c)$ where $s_{3r+c}=v$. \\
+Blank Fact & $\mathrm{BlankAt}(s, r, c)$ & Blank aperture ($v=0$) resides at $(r,c)$. \\
+Integrity  & $\mathrm{WellFormed}(s)$ & $|s|=9 \land \forall v \in \{0..8\}, \exists! i: s_i = v$ (\texttt{validate\_state}). \\
+Solvability& $\mathrm{Solvable}(s, s^*)$ & $\mathrm{inv}(s) \bmod 2 = \mathrm{inv}(s^*) \bmod 2$ (\texttt{is\_solvable}). \\
+Precond.   & $\mathrm{Applicable}(a, s)$ & $\mathrm{BlankAt}(s,r,c) \land (r+\Delta r_a, c+\Delta c_a) \in \{0,1,2\}^2$. \\
+Transition & $\mathrm{Successor}(s, a, s')$ & $\mathrm{Applicable}(a,s) \land s' = T(s,a)$ (\texttt{get\_successors}). \\
+Goal Fact  & $\mathrm{Goal}(s)$ & $\forall r,c: \mathrm{TileAt}(s,v,r,c) \iff \mathrm{TileAt}(s^*,v,r,c)$. \\
+Heuristic  & $h_1(s), \; h_2(s)$ & Admissible lower bounds on $h^*(s)$ (\texttt{HEURISTICS}). \\
+Control    & $\mathrm{Priority}(s)$ & Lexicographic tuple $(f(s), h(s), \mathrm{seq}(s))$ in heap $\mathcal{Q}$. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Formal Representation: Logic and Production Rules}
+Table~\ref{tab:kr_vocab} defines the symbolic vocabulary. Using First-Order Logic (FOL), action precondition and successor-state axioms (including the frame axiom) are formalized as:
+\begin{align}
+  \forall s, a \;\; & \mathrm{Applicable}(a, s) \iff \exists r, c \; \big[ \mathrm{BlankAt}(s, r, c) \;\land \nonumber\\
+  & 0 \le r + \Delta r_a \le 2 \;\land\; 0 \le c + \Delta c_a \le 2 \big], \label{eq:fol_app}\\
+  \forall s, a, s' \;\; & \mathrm{Successor}(s, a, s') \iff \mathrm{Applicable}(a, s) \;\land\; \exists r, c, r', c', v \nonumber\\
+  & \big[ \mathrm{BlankAt}(s, r, c) \land r' = r+\Delta r_a \land c' = c+\Delta c_a \nonumber\\
+  & \land \mathrm{TileAt}(s, v, r', c') \land \mathrm{TileAt}(s', v, r, c) \land \mathrm{BlankAt}(s', r', c') \nonumber\\
+  & \land \forall (\hat{r}, \hat{c}) \notin \{(r,c), (r',c')\}: s'_{3\hat{r}+\hat{c}} = s_{3\hat{r}+\hat{c}} \big]. \label{eq:fol_succ}
+\end{align}
+Operationally, the inference engine executes the modular production rules $R_1\text{--}R_8$ specified in Listing~\ref{lst:prod_rules}.
+
+\begin{lstlisting}[caption={Production Rule Base ($R_1\text{--}R_8$) Governing Deduction and Search Control},label={lst:prod_rules}]
+R1 (Structural Axiom): IF NOT WellFormed(s0) THEN Status("error") AND Halt.
+R2 (Parity Theorem):   IF WellFormed(s0) AND inv(s0)%2 != inv(s*)%2
+                       THEN Assert(NOT Solvable(s0, s*)) AND Status("unsolvable").
+R3 (Precondition):     IF BlankAt(s, r, c) AND ActionDelta(a, dr, dc)
+                       AND (0 <= r+dr < 3) AND (0 <= c+dc < 3) THEN Applicable(a, s).
+R4 (Successor Axiom):  IF State(s) AND Applicable(a, s) THEN Generate s' = T(s, a).
+R5 (Graph Pruning):    IF Candidate(s') AND (g(s') >= BestCost[s'] OR Closed[s'] <= g(s'))
+                       THEN Prune(s') // Reject cyclic or suboptimal path.
+R6 (Relax & Rank):     IF Candidate(s') AND g(s') < BestCost[s']
+                       THEN BestCost[s'] <- g(s)+1, Parent[s'] <- (s, a),
+                            Priority(s') <- (g(s')+h(s'), h(s'), seq++), Push(Q, s').
+R7 (Selection Policy): IF Frontier(Q) != Empty THEN Pop u = argmin_{(f,h,seq)} Q.
+R8 (Goal Entailment):  IF Popped(u) AND Goal(u) THEN Reconstruct(u, Parent) AND Halt.
+\end{lstlisting}
+
+\subsection{Consistency with the 8-Puzzle Problem Domain}
+This hybrid representation is strictly isomorphic to the Task~1 domain characteristics:
+\begin{itemize}
+  \item \textbf{Determinism and Discrete State Space:} Because the environment is deterministic and discrete, exact tuple hashing in Python (\texttt{tuple[int, ...]}) provides $\mathcal{O}(1)$ average-case equivalence testing for $\mathrm{ClosedCost}$ and $\mathrm{BestCost}$ without probabilistic belief states.
+  \item \textbf{Full Observability and Static Physics:} Every percept delivers the complete 9-tuple $s$, enabling rules $R_1\text{--}R_4$ and heuristics $h_1, h_2$ to be evaluated locally and exactly without hidden-state estimation.
+\end{itemize}
+
+\section{Reasoning Process (Task 4.2)}
+\label{sec:reasoning}
+
+\subsection{Mechanisms of Inference, Pruning, and Decision-Making}
+Rather than treating search as blind brute-force enumeration, our system applies four cascading levels of automated reasoning (visualized in Figure~\ref{fig:reasoning_flow}):
+\begin{enumerate}[label=\arabic*.]
+  \item \textbf{Global Algebraic Deduction ($R_2$):} Before expanding a single node, the agent computes the inversion count $\mathrm{inv}(s_0) = \sum_{i<j, s_i,s_j \neq 0} \mathbb{I}(s_i > s_j)$. Because horizontal moves preserve tile order ($0$ inversions changed) and vertical moves jump a tile over two intermediates ($\Delta \mathrm{inv} \in \{-2, 0, +2\}$), parity $\mathrm{inv}(s) \bmod 2$ is an algebraic invariant. When $\mathrm{inv}(s_0) \bmod 2 \neq 0$, the system deduces in $\mathcal{O}(1)$ time (36 pairwise comparisons) that $s^* \notin \mathrm{Reachable}(s_0)$, pruning all $181{,}440$ odd-parity states immediately.
+  \item \textbf{Precondition Filtering ($R_3, R_4$):} At each state $s$, coordinate arithmetic $(r+\Delta r_a, c+\Delta c_a) \in \{0,1,2\}^2$ filters out out-of-bounds actions before memory allocation, restricting branching to $b(s) \in \{2, 3, 4\}$.
+  \item \textbf{Graph-Theoretic Transposition Pruning ($R_5$):} The 8-Puzzle state graph contains abundant 2-cycles (undoing the parent move) and 4-/6-cycles. By inferring redundancy whenever $g(s') \ge \mathrm{BestCost}[s']$, the agent converts an infinite tree into a finite directed acyclic progression.
+  \item \textbf{Informed Heuristic Inference ($R_6, R_7$):} By combining exact backward cost $g(s')$ with consistent forward lower bound $h_2(s')$, the agent infers a monotonically non-decreasing total cost estimate $f(s') \ge f(s)$. Tie-breaking on smaller $h(s')$ among equal-$f$ states deduces which branch is closer to goal completion.
+\end{enumerate}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\columnwidth,keepaspectratio]{reasoning_flowchart.png}
+  \caption{Two-stage symbolic reasoning and heuristic inference flow for one candidate transition cycle in the 8-Puzzle solver.}
+  \label{fig:reasoning_flow}
+\end{figure}
+
+\subsection{Numbered Inference Chain Example}
+To ground the reasoning process in empirical execution, Table~\ref{tab:inference_chain} traces the numbered inference chain produced by $A^*(h_2)$ on the Task~1 Easy benchmark instance $s_0 = (1, 2, 3, 4, 0, 5, 7, 8, 6)$ ($d^* = 2$), matching the exact event trace recorded by \texttt{agent.py} ($\text{expanded} = 2$, $\text{generated} = 7$). In addition, when presented with the unsolvable state $s_{\text{unsolv}} = (1, 2, 3, 4, 5, 6, 8, 7, 0)$, rule $R_2$ computes $\mathrm{inv}(s_{\text{unsolv}}) = 1 \not\equiv 0 \pmod 2$ (due to the single inversion $8 > 7$) and halts at Step~0 with $0$ expansions.
+
+\begin{table}[htbp]
+\centering
+\caption{Table 4-1: Step-by-Step Deductive Inference Chain for $s_0 = (1,2,3,4,0,5,7,8,6)$ under $A^*(h_2)$.}
+\label{tab:inference_chain}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}cp{1.65cm}p{2.95cm}p{2.65cm}@{}}
+\toprule
+\textbf{Step} & \textbf{Rule Fired} & \textbf{Premises / Deduced Facts} & \textbf{Inference Outcome} \\
+\midrule
+1 & $R_1, R_2$ (Init) & $\mathrm{WellFormed}(s_0)$, $\mathrm{inv}(s_0)=2 \equiv 0 \pmod 2$ ($7>6, 8>6$). & Deduce $\mathrm{Solvable}(s_0, s^*)$; init $g(s_0)=0, h_2(s_0)=2, f=2$. \\
+2 & $R_7, R_3$ (Pop 1) & Pop $s_0$ ($\mathrm{seq}=1$). $\mathrm{BlankAt}(s_0, 1, 1) \implies A(s_0)=\{U,D,L,R\}$. & Goal test $\mathrm{Goal}(s_0)=\text{False}$; expand $s_0$ ($\text{exp}=1$). \\
+3 & $R_4, R_6$ (Gen 1) & Apply $U, D, L \to s_{1,1}, s_{1,2}, s_{1,3}$ with $g=1, h_2=3 \implies f=4$. Apply $R \to s_{1,4}=(1,2,3,4,5,0,7,8,6)$ with $g=1, h_2=1 \implies f=2$. & Enqueue 4 children; $s_{1,4}$ ranked highest via priority $(f=2, h=1, \mathrm{seq}=4)$. \\
+4 & $R_7, R_8$ (Pop 2) & Pop $s_{1,4}$ ($f=2 < 4$). $\mathrm{BlankAt}(s_{1,4}, 1, 2)$. $\mathrm{Right}$ fails $R_3$ ($c'=3 \notin \{0,1,2\}$). & Prune out-of-bounds $\textsc{Right}$; legal actions $\{U, D, L\}$ ($\text{exp}=2$). \\
+5 & $R_4, R_5$ (Prune) & Action $L$ yields $s' = (1,2,3,4,0,5,7,8,6) = s_0$ with $g(s')=2 \ge \mathrm{BestCost}[s_0]=0$. & Rule $R_5$ infers 2-cycle redundancy; prune $s'$ immediately. \\
+6 & $R_4, R_6$ (Gen 2) & Action $U \to (1,2,0,4,5,3,7,8,6)$ ($g=2, h_2=2, f=4$). Action $D \to s^*=(1,2,3,4,5,6,7,8,0)$ ($g=2, h_2=0, f=2$). & Enqueue both; $s^*$ assigned priority $(f=2, h=0, \mathrm{seq}=6)$, beating $f=4$ frontier nodes. \\
+7 & $R_7, R_8$ (Goal) & Pop $s^*$ via Tier-1/Tier-2 priority $(2, 0, 6)$. $\mathrm{Goal}(s^*)=\text{True}$. & Entail optimal plan $\pi^* = (\textsc{Right}, \textsc{Down})$, cost $C^*=2$. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Integration with Algorithm (Task 4.3)}
+\label{sec:integration}
+
+\subsection{Embedding Reasoning within Procedural Control Flow}
+In \texttt{agent.py}, the reasoning engine is not an isolated external module; its rules are embedded at four critical control hooks inside \texttt{\_search()} (Listing~\ref{lst:integration_hook}):
+\begin{itemize}
+  \item \textbf{Pre-Search Gate (Lines 2--3):} Invokes \texttt{validate\_state} ($R_1$) and \texttt{is\_solvable} ($R_2$) prior to frontier allocation.
+  \item \textbf{Pop-Time Lazy Deletion \& Goal Entailment (Lines 8--10):} Because Python's \texttt{heapq} lacks an $\mathcal{O}(\log N)$ decrease-key operation, improved paths push updated entries while stale entries are pruned upon extraction via $\mathrm{ClosedCost}[u] \le g(u)$ ($R_5$), followed immediately by the goal check ($R_8$).
+  \item \textbf{Expansion-Time Precondition \& Relaxation Hook (Lines 12--19):} Invokes \texttt{get\_successors(u)} ($R_3, R_4$), suppresses cyclic regressions via $g(u)+1 \ge \mathrm{BestCost}[v]$ ($R_5$), and computes priority keys ($R_6$).
+\end{itemize}
+
+\begin{lstlisting}[caption={Reasoning Hooks Embedded in \texttt{agent.py} Control Flow},label={lst:integration_hook}]
+def _search_with_reasoning(s0, goal, algorithm, heuristic):
+    s0, goal = validate_state(s0), validate_state(goal)      # R1: Structural check
+    if not is_solvable(s0, goal): return Status("unsolvable")# R2: O(1) parity prune
+    heap = [(heuristic(s0, goal), heuristic(s0, goal), 0, s0)]
+    best_cost, closed_cost, parents = {s0: 0}, {}, {s0: (None, None)}
+    while heap:
+        f_u, h_u, seq_u, u = heapq.heappop(heap)             # R7: Priority inference
+        g_u = best_cost[u]
+        if closed_cost.get(u, inf) <= g_u: continue          # R5: Lazy cycle prune
+        if u == goal: return reconstruct(u, parents)         # R8: Optimal goal stop
+        closed_cost[u] = g_u
+        for action, v in get_successors(u):                  # R3-R4: Legal moves
+            if g_u + 1 >= best_cost.get(v, inf): continue    # R5: Graph relaxation
+            best_cost[v], parents[v] = g_u + 1, (u, action)
+            h_v = heuristic(v, goal)                         # R6: Heuristic bound
+            prio = h_v if algorithm == "greedy" else (g_u + 1 + h_v)
+            heapq.heappush(heap, (prio, h_v, next_seq(), v)) # R6: Tie-break order
+\end{lstlisting}
+
+\subsection{Impact on Correctness, Pruning Efficiency, and Decision Quality}
+Embedding formal reasoning directly elevates solver performance across three dimensions:
+\begin{enumerate}[label=(\roman*)]
+  \item \textbf{Correctness and Completeness:} Rule $R_2$ prevents infinite or futile traversal of the $181{,}440$ unreachable states on odd-parity inputs (reducing runtime from $>200\,\text{ms}$ expansion cutoff to $0.009\,\text{ms}$). Rule $R_5$ guarantees termination on cyclic graphs.
+  \item \textbf{Pruning Efficiency:} By Pearl's dominance theorem~\cite{pearl1984}, because $h_2(s)$ encodes stronger geometric domain knowledge than $h_1(s)$ ($h_2(s) \ge h_1(s)$), rule $R_6$ narrows the $f(n) \le C^*$ contour dramatically. On the Task~3 Hard-18 instance ($d^*=18$), $A^*(h_2)$ expands only $252$ nodes compared to $840$ for $A^*(h_1)$ and $13{,}164$ for uninformed BFS (a $98.1\%$ reduction). On the worst-case diameter instance ($d^*=31$), $A^*(h_2)$ expands $6{,}744$ nodes ($89.1\,\text{ms}$), whereas uninformed BFS requires $181{,}347$ expansions and $A^*(h_1)$ requires $121{,}528$ expansions (both exceeding $E_{\max}=50{,}000$).
+  \item \textbf{Decision Quality (Optimality):} Deferred goal testing ($R_8$) coupled with consistent heuristic inference ($h_2(n) \le c(n,a,n') + h_2(n')$) guarantees that the first extracted goal path is strictly optimal ($C^* = d^*$), avoiding the $46\text{--}63$-move suboptimal detours suffered by Greedy Best-First Search.
+\end{enumerate}
+
+\section{Discussion (Task 4.4)}
+\label{sec:discussion}
+
+\subsection{Expressiveness and Epistemological Trade-offs}
+Knowledge representation in classical AI trades epistemological expressiveness against computational tractability~\cite{russell2021}:
+\begin{itemize}
+  \item \textbf{Explicit FOL Rules vs. Propositional SAT:} Formulating the 8-puzzle in Propositional Logic requires unrolling time horizons ($\text{TileAt}(v, r, c, t)$ for $t \in [0, d_{\max}]$), generating $>10^5$ clauses and repeated SAT solver calls. In contrast, our First-Order parameterization over immutable state tuples operates over compact, reusable transition operators without horizon bounds.
+  \item \textbf{Deductive Search vs. Inductive Deep RL:} Recent neural solvers (e.g., DeepCubeA) learn heuristic estimators from millions of samples. While scalable, inductive models lack verifiable guarantees of admissibility, consistency, or error bounds. Our symbolic First-Order representation with algebraic parity checks guarantees $100\%$ provable correctness and zero false positives.
+  \item \textbf{Decoupled Modularity:} Separating hard domain axioms ($R_1\text{--}R_5$) from soft heuristic preferences ($R_6$) ensures high modularity; heuristic functions can be extended without altering validity checking or successor generation routines.
+\end{itemize}
+
+\subsection{Architectural Advantages and Limitations}
+\textbf{Advantages:} (1)~\emph{Hashable Immutability:} Flat 9-tuple state encoding enables $\mathcal{O}(1)$ hash lookups in $\mathrm{BestCost}$ and $\mathrm{ClosedCost}$, avoiding object-graph pointer overhead. (2)~\emph{Transparent Telemetry:} Every transition, $(g, h, f)$ decomposition, and pruning event is explicitly logged via \texttt{SearchEvent} records, enabling real-time visual inspection in \texttt{visualizer.py}. (3)~\emph{Proactive Parity Pruning:} Mathematical deduction of the inversion parity invariant ($R_2$) eliminates $50\%$ of the search space ($181{,}440$ states) in $\mathcal{O}(1)$ time prior to node allocation.
+
+\textbf{Limitations:} (1)~\emph{Tile-Independence Relaxation Bias:} Both $h_1$ and $h_2$ relax physical non-overlap, assuming tiles move independently through obstacles. This underestimates costs when tiles obstruct each other along goal lines (linear conflicts), requiring $6{,}744$ expansions at $d^*=31$. (2)~\emph{Memory Bottlenecks in $N$-Puzzles:} While the 8-puzzle fits easily in memory ($<25\,\text{MB}$), scaling to the 15-puzzle ($1.04 \times 10^{13}$ states) exhausts RAM under standard graph search within seconds due to closed-list growth.
+
+\subsection{Directions for Future Enhancement}
+To address these limitations, three concrete advancements are prioritized:
+\begin{enumerate}[label=\arabic*.]
+  \item \textbf{Linear Conflict Heuristic ($h_{\text{LC}}$):} When two tiles in their target line are inverted relative to each other, at least one tile must temporarily detour out of the line, adding $+2$ moves~\cite{hansson1992}. Incorporating linear conflicts preserves admissibility ($h_{\text{LC}} \le h^*$) while substantially improving pruning efficiency.
+  \item \textbf{Additive Disjoint Pattern Databases (PDBs):} Partitioning tiles into disjoint subsets (e.g., $5\text{--}3$ or $6\text{--}2$ tile groups) allows precomputing exact subproblem distances via retrograde breadth-first search~\cite{korf2002}. Heuristic distances across disjoint partitions sum admissibly, dramatically pruning expanded states.
+  \item \textbf{64-bit Bitboard Encoding with IDA*:} Packing each 4-bit tile into a 36-bit integer enables SIMD coordinate decoding and memory-bounded Iterative Deepening $A^*$ ($\text{IDA}^*$)~\cite{korf1985}, eliminating closed-list RAM exhaustion.
+\end{enumerate}
+
+\subsection{Conclusion and Synthesis}
+This report demonstrated that effective problem solving in Artificial Intelligence relies fundamentally on sound Knowledge Representation and automated reasoning. By formalizing the 8-puzzle domain through First-Order Logic, production rules, algebraic parity theorems, and consistent geometric heuristics, our system bridges theoretical AI concepts with practical software engineering in \texttt{agent.py}. Symbolic inference directly empowers algorithmic control, guaranteeing optimal solutions, eliminating infinite cycles, and dramatically reducing combinatorial search effort.
+
+\bibliographystyle{plain}
+\begin{thebibliography}{9}
+\setlength{\itemsep}{0pt}
+\setlength{\parskip}{0pt}
+\fontsize{8.2pt}{9.8pt}\selectfont
+\bibitem{russell2021}
+S.~Russell and P.~Norvig, \textit{Artificial Intelligence: A Modern Approach}, 4th ed., Pearson, 2021.
+
+\bibitem{johnson1879}
+W.~W.~Johnson and W.~E.~Story, ``Notes on the `15' puzzle,'' \textit{American Journal of Mathematics}, vol.~2, no.~4, pp.~397--404, 1879.
+
+\bibitem{hart1968}
+P.~E.~Hart, N.~J.~Nilsson, and B.~Raphael, ``A formal basis for heuristic determination of paths,'' \textit{IEEE Trans. SSC}, vol.~4, no.~2, pp.~100--107, 1968.
+
+\bibitem{pearl1984}
+J.~Pearl, \textit{Heuristics: Intelligent Search Strategies for Computer Problem Solving}, Addison-Wesley, 1984.
+
+\bibitem{korf1985}
+R.~E.~Korf, ``Depth-first iterative-deepening: An optimal admissible tree search,'' \textit{Artificial Intelligence}, vol.~27, no.~1, pp.~97--109, 1985.
+
+\bibitem{hansson1992}
+O.~Hansson, A.~Mayer, and M.~Yung, ``Criticizing solutions to relaxed models yields powerful admissible heuristics,'' \textit{Information Sciences}, vol.~63, no.~3, pp.~207--227, 1992.
+
+\bibitem{korf2002}
+R.~E.~Korf and A.~Felner, ``Disjoint pattern database heuristics,'' \textit{Artificial Intelligence}, vol.~134, no.~1--2, pp.~9--22, 2002.
+\end{thebibliography}
+
+\end{document}
