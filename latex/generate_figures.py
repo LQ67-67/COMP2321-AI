@@ -7,6 +7,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Ellipse, FancyBboxPatch, FancyArrowPatch, Polygon
 import numpy as np
+import sys
 from pathlib import Path
 
 # ── Mandatory editable vector text & Nature-style rcParams ────────────────────
@@ -322,8 +323,8 @@ def _fc_oval(ax: plt.Axes, cx: float, cy: float, w: float, h: float, text: str) 
     ax.text(cx, cy, text, ha="center", va="center", fontsize=7.6, color=tc, linespacing=1.25)
 
 
-def _fc_diamond(ax: plt.Axes, cx: float, cy: float, w: float, h: float, text: str) -> None:
-    fc, ec, tc = FC_STYLE["decide"]
+def _fc_diamond(ax: plt.Axes, cx: float, cy: float, w: float, h: float, text: str, kind: str = "decide") -> None:
+    fc, ec, tc = FC_STYLE[kind]
     pts = [(cx, cy + h / 2), (cx + w / 2, cy), (cx, cy - h / 2), (cx - w / 2, cy)]
     poly = Polygon(pts, closed=True, facecolor=fc, edgecolor=ec, linewidth=1.35)
     ax.add_patch(poly)
@@ -368,51 +369,51 @@ def make_system_architecture() -> None:
     ax.axis("off")
 
     # Stage 1: Input & Parity
-    _fc_oval(ax, 3.8, 14.35, 4.2, 0.88, "Start: Input state s0, goal s*,\nalgorithm, heuristic")
-    _fc_diamond(ax, 3.8, 12.85, 5.2, 1.18, "validate_state(s0):\n9 unique integers in {0..8}?")
-    _fc_rect(ax, 1.55, 11.30, 2.5, 0.74, "Raise ValueError:\nInvalid board format", kind="error")
-    _fc_diamond(ax, 5.6, 11.30, 4.8, 1.18, "is_solvable(s0, s*):\ninv(s0) == inv(s*) (mod 2)?")
-    _fc_rect(ax, 3.1, 9.75, 2.7, 0.76, "Return 'unsolvable'\n(0 expansions)", kind="error")
+    _fc_oval(ax, 3.8, 14.35, 4.1, 0.86, "Start: Input $s_0$, $s^*$, alg, $h$")
+    _fc_diamond(ax, 3.8, 12.85, 5.1, 1.18, "validate_state($s_0$):\nUnique {0..8} grid?")
+    _fc_rect(ax, 1.55, 11.30, 2.5, 0.74, "ValueError:\nInvalid format", kind="error")
+    _fc_diamond(ax, 5.6, 11.30, 4.9, 1.18, "is_solvable($s_0$, $s^*$):\ninv($s_0$) == inv($s^*$) mod 2?")
+    _fc_rect(ax, 3.1, 9.75, 2.7, 0.76, "Return 'unsolvable'\n(0 exp.)", kind="error")
 
     # Stage 2: Heuristic & Frontier Setup
-    _fc_rect(ax, 7.6, 9.75, 3.9, 0.88, "Initialize Search Structures:\nEval h1/h2, BestCost={s0: 0},\nClosed={}, Push (f0, h0, seq=0, s0)", kind="start")
+    _fc_rect(ax, 7.6, 9.75, 3.9, 0.88, "Init Search Structures:\nEval $h$, BestCost={$s_0$:0}\nClosed={}, Push $(f_0,h_0,0,s_0)$", kind="start")
 
     # Stage 3: Graph Search Loop
-    _fc_diamond(ax, 7.6, 8.15, 4.7, 1.16, "Frontier active & within\nE_max=50k, T_max=10s?")
+    _fc_diamond(ax, 7.6, 8.15, 4.8, 1.16, "Queue Active & In Bounds?\n($E_{\\max}$=50k, $T_{\\max}$=10s)")
     _fc_rect(ax, 2.9, 6.75, 2.8, 0.76, "Return 'limit_reached'\nor 'timeout'", kind="error")
-    _fc_rect(ax, 6.7, 6.75, 3.4, 0.74, "Pop u = (f, h, seq, state)\nfrom heapq / deque")
-    _fc_diamond(ax, 6.7, 5.40, 4.3, 1.10, "ClosedCost[u] <= g(u)\n(stale duplicate)?")
-    _fc_diamond(ax, 5.7, 3.95, 3.4, 1.04, "Goal Test:\nu == s*?")
+    _fc_rect(ax, 6.7, 6.75, 3.4, 0.74, "Pop $u=(f, h, \\mathrm{seq}, s)$\nfrom heapq / deque")
+    _fc_diamond(ax, 6.7, 5.40, 4.3, 1.10, "ClosedCost[$u$] $\\leq g(u)$?\n(Stale duplicate)")
+    _fc_diamond(ax, 5.7, 3.95, 3.4, 1.04, "Goal Test:\n$u = s^*$?")
 
     # Stage 4: Path Output vs Successor Relaxation
-    _fc_rect(ax, 2.4, 2.45, 3.4, 0.90, "_reconstruct() & SearchResult:\nReturn moves, N_exp, N_gen, ms\n(CLI --compare / GUI tab)", kind="success")
-    _fc_rect(ax, 6.4, 2.45, 3.7, 0.86, "Close u & get_successors(u):\nClosedCost[u]=g(u), exp += 1\nGenerate U, D, L, R children v")
-    _fc_diamond(ax, 6.4, 0.95, 4.0, 1.10, "g(u) + 1 < BestCost[v]\n(better path)?")
-    _fc_rect(ax, 2.4, 0.95, 2.8, 0.74, "Prune worse path\n(skip child v)", kind="error")
-    _fc_rect(ax, 9.9, 0.95, 2.7, 0.84, "Update BestCost[v]\nParent[v] = (u, act)\nPush (f', h', seq++, v)", kind="start")
+    _fc_rect(ax, 2.4, 2.45, 3.4, 0.86, "_reconstruct() & Result:\nReturn moves, $N_{\\mathrm{exp}}, N_{\\mathrm{gen}}$, ms", kind="success")
+    _fc_rect(ax, 6.4, 2.45, 3.7, 0.86, "Close $u$ & get_successors:\nClosedCost[$u$]=$g(u)$, exp+=1\nGen. U, D, L, R children $v$")
+    _fc_diamond(ax, 6.4, 0.95, 4.1, 1.10, "$g(u)+1 <$ BestCost[$v$]?\n(Better path)")
+    _fc_rect(ax, 2.4, 0.95, 2.8, 0.74, "Prune Worse Path\n(Skip child $v$)", kind="error")
+    _fc_rect(ax, 10.05, 0.95, 2.75, 0.86, "Update & Push $v$:\nSet BestCost, Parent\nPush $(f', h', \\mathrm{seq}\\!+\\!+, v)$", kind="start")
 
-    # Edges
-    _fc_edge(ax, (3.8, 13.90), (3.8, 13.45))
-    _fc_edge(ax, (2.5, 12.28), (1.7, 11.69), label="No", lx=-0.22)
-    _fc_edge(ax, (4.7, 12.28), (5.3, 11.89), label="Yes", lx=0.22)
-    _fc_edge(ax, (4.4, 10.72), (3.4, 10.15), label="No", lx=-0.22)
-    _fc_edge(ax, (6.6, 10.72), (7.3, 10.21), label="Yes", lx=0.24)
-    _fc_edge(ax, (7.6, 9.29), (7.6, 8.75))
-    _fc_edge(ax, (5.7, 7.82), (3.6, 7.15), label="No", lx=-0.20, ly=0.10)
-    _fc_edge(ax, (7.1, 7.58), (6.8, 7.14), label="Yes", lx=0.24)
-    _fc_edge(ax, (6.7, 6.36), (6.7, 5.97))
-    _fc_edge(ax, (6.1, 4.86), (5.8, 4.49), label="No", lx=-0.24)
-    _fc_edge(ax, (4.7, 3.46), (3.1, 2.92), label="Yes", lx=-0.28)
-    _fc_edge(ax, (6.1, 3.46), (6.3, 2.90), label="No", lx=0.24)
-    _fc_edge(ax, (6.4, 2.00), (6.4, 1.52))
-    _fc_edge(ax, (4.38, 0.95), (3.82, 0.95), label="No", ly=0.20)
-    _fc_edge(ax, (8.42, 0.95), (8.53, 0.95), label="Yes", lx=-0.06, ly=0.22)
+    # Edges (matched cleanly to node borders)
+    _fc_edge(ax, (3.8, 13.91), (3.8, 13.45))
+    _fc_edge(ax, (2.55, 12.56), (1.65, 11.68), label="No", lx=-0.24)
+    _fc_edge(ax, (4.85, 12.51), (5.40, 11.88), label="Yes", lx=0.24)
+    _fc_edge(ax, (4.45, 10.97), (3.35, 10.14), label="No", lx=-0.24)
+    _fc_edge(ax, (6.75, 10.97), (7.35, 10.20), label="Yes", lx=0.26)
+    _fc_edge(ax, (7.6, 9.30), (7.6, 8.74))
+    _fc_edge(ax, (5.85, 7.90), (3.65, 7.14), label="No", lx=-0.22, ly=0.10)
+    _fc_edge(ax, (7.15, 7.68), (6.80, 7.13), label="Yes", lx=0.24)
+    _fc_edge(ax, (6.7, 6.37), (6.7, 5.96))
+    _fc_edge(ax, (6.15, 4.98), (5.80, 4.48), label="No", lx=-0.24)
+    _fc_edge(ax, (4.75, 3.62), (3.05, 2.89), label="Yes", lx=-0.28)
+    _fc_edge(ax, (6.05, 3.55), (6.30, 2.89), label="No", lx=0.24)
+    _fc_edge(ax, (6.4, 2.01), (6.4, 1.51))
+    _fc_edge(ax, (4.34, 0.95), (3.81, 0.95), label="No", ly=0.20)
+    _fc_edge(ax, (8.44, 0.95), (8.67, 0.95), label="Yes", lx=-0.02, ly=0.22)
 
     # Dashed loop-back curves cleanly outside boxes on far right
-    _fc_edge(ax, (8.87, 5.40), (9.97, 8.15), label="Yes (Prune)", lx=0.48, ly=-0.15, dashed=True, rad=0.25)
-    _fc_edge(ax, (11.27, 0.95), (10.15, 8.15), label="Next step", lx=0.60, ly=0.0, dashed=True, rad=0.22)
+    _fc_edge(ax, (8.86, 5.40), (9.98, 8.15), label="Yes (Prune)", lx=0.48, ly=-0.15, dashed=True, rad=0.25)
+    _fc_edge(ax, (11.43, 0.95), (10.02, 8.15), label="Next step", lx=0.58, ly=0.0, dashed=True, rad=0.22)
 
-    export_figure(fig, ROOT / "task3" / "system_architecture", dpi=300)
+    export_figure(fig, ROOT / "task3" / "system_architecture", dpi=600)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -425,50 +426,119 @@ def make_reasoning_flowchart() -> None:
     ax.axis("off")
 
     # Stage I: Pre-search rules R1-R2
-    _fc_oval(ax, 3.8, 14.35, 4.2, 0.88, "Input State Fact s0 & Goal s*\n(9-element 0-based tuple)")
-    _fc_diamond(ax, 3.8, 12.85, 5.2, 1.18, "Rule R1: WellFormed(s0)?\nUnique integers {0..8}")
+    _fc_oval(ax, 3.8, 14.35, 4.1, 0.86, "Input $s_0$ & Goal $s^*$\n(9-element tuple)")
+    _fc_diamond(ax, 3.8, 12.85, 5.1, 1.18, "Rule R1: WellFormed($s_0$)?\nUnique integers {0..8}")
     _fc_rect(ax, 1.55, 11.30, 2.5, 0.74, "Reject Input:\nReturn 'error'", kind="error")
-    _fc_diamond(ax, 5.6, 11.30, 4.8, 1.18, "Rule R2: Solvable(s0, s*)?\ninv(s0) == inv(s*) (mod 2)")
-    _fc_rect(ax, 3.1, 9.75, 2.7, 0.76, "Prune Odd-Parity Half\nReturn 'unsolvable'", kind="error")
-    _fc_rect(ax, 7.6, 9.75, 3.8, 0.88, "Initialize Priority Queue Q:\nBestCost={s0: 0}, Closed={}\nPush (f0, h0, seq=0, s0)", kind="start")
+    _fc_diamond(ax, 5.6, 11.30, 4.9, 1.18, "Rule R2: Solvable($s_0, s^*$)?\ninv($s_0$) == inv($s^*$) mod 2")
+    _fc_rect(ax, 3.1, 9.75, 2.7, 0.76, "Prune Odd Parity\nReturn 'unsolvable'", kind="error")
+    _fc_rect(ax, 7.6, 9.75, 3.8, 0.88, "Init Queue $Q$:\nBestCost={$s_0$:0}, Closed={}\nPush $(f_0, h_0, 0, s_0)$", kind="start")
 
     # Stage II: Search-loop inference R3-R8
-    _fc_rect(ax, 7.6, 8.20, 3.7, 0.78, "Rule R7: Pop Best State u\nu = argmin (f, h, seq) from Q")
-    _fc_diamond(ax, 7.6, 6.75, 4.6, 1.12, "Rule R5b: Stale Entry?\nClosedCost[u] <= g(u)")
-    _fc_rect(ax, 3.0, 6.75, 2.5, 0.72, "Discard Duplicate\n(skip expansion)", kind="error")
-    _fc_diamond(ax, 6.5, 5.30, 3.8, 1.06, "Rule R8: Goal(u)?\nDoes u equal s*?")
-    _fc_rect(ax, 2.5, 3.90, 3.3, 0.84, "Goal Entailed:\nReconstruct optimal plan\nand halt", kind="success")
-    _fc_rect(ax, 6.8, 3.90, 3.8, 0.86, "Rules R3-R4: Applicable Moves\nBlankAt(u) -> valid children v\nClose u, exp += 1")
-    _fc_diamond(ax, 6.8, 2.35, 4.4, 1.12, "Rule R5a: Better Path?\ng(u) + 1 < BestCost[v]")
-    _fc_rect(ax, 3.0, 0.90, 2.7, 0.74, "Rule R5a: Prune Cycle\n(discard worse path)", kind="error")
-    _fc_rect(ax, 7.4, 0.90, 3.9, 0.84, "Rule R6: Relax & Rank\nUpdate BestCost[v], Parent[v]\nPush (g'+h(v), h(v), seq++, v)", kind="start")
+    _fc_rect(ax, 7.6, 8.20, 3.7, 0.78, "Rule R7: Pop Best $u$\n$u = \\arg\\min(f, h, \\mathrm{seq})$")
+    _fc_diamond(ax, 7.6, 6.75, 4.6, 1.12, "Rule R5b: Stale Entry?\nClosedCost[$u$] $\\leq g(u)$")
+    _fc_rect(ax, 3.0, 6.75, 2.5, 0.72, "Discard Duplicate\n(Skip expansion)", kind="error")
+    _fc_diamond(ax, 6.5, 5.30, 3.8, 1.06, "Rule R8: Goal($u$)?\n$u = s^*$?")
+    _fc_rect(ax, 2.5, 3.90, 3.3, 0.82, "Goal Entailed:\nReconstruct optimal plan", kind="success")
+    _fc_rect(ax, 6.8, 3.90, 3.8, 0.86, "Rules R3–R4: Moves\nBlankAt($u$) $\\to$ children $v$\nClose $u$, exp += 1")
+    _fc_diamond(ax, 6.8, 2.35, 4.4, 1.12, "Rule R5a: Better Path?\n$g(u) + 1 <$ BestCost[$v$]")
+    _fc_rect(ax, 3.0, 0.90, 2.7, 0.74, "Rule R5a: Prune Cycle\n(Discard worse path)", kind="error")
+    _fc_rect(ax, 7.4, 0.90, 3.9, 0.84, "Rule R6: Relax & Rank\nSet BestCost, Parent\nPush $(g'+h(v), h(v), \\mathrm{seq}\\!+\\!+, v)$", kind="start")
 
     # Edges
-    _fc_edge(ax, (3.8, 13.90), (3.8, 13.45))
-    _fc_edge(ax, (2.5, 12.28), (1.7, 11.69), label="No", lx=-0.22)
-    _fc_edge(ax, (4.7, 12.28), (5.3, 11.89), label="Yes", lx=0.22)
-    _fc_edge(ax, (4.4, 10.72), (3.4, 10.15), label="No", lx=-0.22)
-    _fc_edge(ax, (6.6, 10.72), (7.3, 10.21), label="Yes", lx=0.24)
-    _fc_edge(ax, (7.6, 9.29), (7.6, 8.61))
-    _fc_edge(ax, (7.6, 7.79), (7.6, 7.33))
-    _fc_edge(ax, (5.28, 6.75), (4.27, 6.75), label="Yes", ly=0.20)
-    _fc_edge(ax, (7.0, 6.18), (6.6, 5.85), label="No", lx=-0.24)
-    _fc_edge(ax, (5.1, 4.82), (3.3, 4.34), label="Yes", lx=-0.26)
-    _fc_edge(ax, (6.6, 4.75), (6.7, 4.35), label="No", lx=0.24)
-    _fc_edge(ax, (6.8, 3.45), (6.8, 2.93))
-    _fc_edge(ax, (5.4, 1.82), (3.9, 1.29), label="No", lx=-0.24)
-    _fc_edge(ax, (7.1, 1.78), (7.3, 1.34), label="Yes", lx=0.24)
+    _fc_edge(ax, (3.8, 13.91), (3.8, 13.45))
+    _fc_edge(ax, (2.55, 12.56), (1.65, 11.68), label="No", lx=-0.24)
+    _fc_edge(ax, (4.85, 12.51), (5.40, 11.88), label="Yes", lx=0.24)
+    _fc_edge(ax, (4.45, 10.97), (3.35, 10.14), label="No", lx=-0.24)
+    _fc_edge(ax, (6.75, 10.97), (7.35, 10.20), label="Yes", lx=0.26)
+    _fc_edge(ax, (7.6, 9.30), (7.6, 8.60))
+    _fc_edge(ax, (7.6, 7.80), (7.6, 7.32))
+    _fc_edge(ax, (5.29, 6.75), (4.26, 6.75), label="Yes", ly=0.20)
+    _fc_edge(ax, (7.00, 6.32), (6.60, 5.84), label="No", lx=-0.24)
+    _fc_edge(ax, (5.15, 4.91), (3.30, 4.32), label="Yes", lx=-0.26)
+    _fc_edge(ax, (6.60, 4.78), (6.72, 4.34), label="No", lx=0.24)
+    _fc_edge(ax, (6.8, 3.46), (6.8, 2.92))
+    _fc_edge(ax, (5.40, 1.98), (3.90, 1.28), label="No", lx=-0.24)
+    _fc_edge(ax, (7.10, 1.85), (7.32, 1.33), label="Yes", lx=0.24)
 
     # Dashed loop-back curves cleanly outside boxes
-    _fc_edge(ax, (9.37, 0.90), (9.47, 8.20), label="Next iteration", lx=0.55, ly=0.20, dashed=True, rad=0.28)
-    _fc_edge(ax, (3.0, 7.13), (5.73, 8.20), label="Next", lx=-0.25, ly=0.22, dashed=True, rad=-0.24)
+    _fc_edge(ax, (9.36, 0.90), (9.46, 8.20), label="Next iteration", lx=0.55, ly=0.20, dashed=True, rad=0.28)
+    _fc_edge(ax, (3.0, 7.12), (5.74, 8.20), label="Next", lx=-0.25, ly=0.22, dashed=True, rad=-0.24)
 
-    export_figure(fig, ROOT / "task4" / "reasoning_flowchart", dpi=300)
+    export_figure(fig, ROOT / "task4" / "reasoning_flowchart", dpi=600)
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# 5. Task 2: astar_flowchart (Original classic vertical style, shortened text)
+# ══════════════════════════════════════════════════════════════════════════════
+def make_astar_flowchart() -> None:
+    fig, ax = plt.subplots(figsize=(7.6, 12.2))
+    ax.set_xlim(0, 12.6)
+    ax.set_ylim(0, 19.3)
+    ax.axis("off")
+
+    # Pre-validation & initialization
+    _fc_oval(ax, 3.4, 18.45, 3.6, 0.84, "Start: Input $s_0$, $s^*$, $h$")
+    _fc_diamond(ax, 3.4, 16.85, 4.5, 1.18, "Valid 3×3 Grid?\nPermutation of {0..8}")
+    _fc_rect(ax, 1.45, 15.30, 2.5, 0.74, "Error:\nInvalid Format", kind="error")
+    _fc_diamond(ax, 5.3, 15.30, 4.8, 1.20, "Parity Matches?\ninv($s_0$) == inv($s^*$) (mod 2)")
+    _fc_rect(ax, 3.1, 13.75, 2.8, 0.74, "Unsolvable\n(Parity Mismatch)", kind="error")
+    _fc_rect(ax, 7.3, 13.75, 4.0, 0.92, "Init Queue & Tables:\nPush $(f_0, h_0, 0, s_0)$ to PQ\nBestCost[$s_0$]=0, Closed={}", kind="start")
+
+    # Search loop
+    _fc_diamond(ax, 7.3, 12.05, 3.8, 1.04, "Frontier Empty?")
+    _fc_rect(ax, 2.1, 10.75, 2.8, 0.74, "Failure:\nNo Path (Empty)", kind="error")
+    _fc_diamond(ax, 5.7, 10.65, 4.1, 1.12, "Limits Exceeded?\nTimeout / Max Exp.")
+    _fc_rect(ax, 2.6, 9.20, 2.9, 0.74, "Timeout / Failure:\nLimit Reached", kind="error")
+    _fc_rect(ax, 6.6, 9.20, 3.6, 0.80, "Pop Min-$f$ Node $u$\n$(f, h, \\mathrm{seq}, s)$ from PQ")
+    _fc_diamond(ax, 6.6, 7.75, 4.1, 1.12, "Closed[$s$] $\\leq g(s)$?\n(Stale duplicate)")
+    _fc_diamond(ax, 5.9, 6.30, 3.4, 1.06, "Goal Test:\n$s = s^*$?", kind="success")
+    _fc_rect(ax, 2.8, 4.90, 3.1, 0.78, "Optimal Path Found\nBacktrace Parents", kind="success")
+    _fc_rect(ax, 6.7, 4.90, 3.5, 0.78, "Close $s$: Closed[$s$] = $g(s)$\nexp += 1")
+    _fc_rect(ax, 6.7, 3.68, 3.5, 0.78, "Expand Successors $(a, v)$\n$g(v) = g(s) + 1$")
+    _fc_diamond(ax, 6.7, 2.28, 4.2, 1.12, "$g(v) <$ BestCost[$v$]?\n(Better path)")
+    _fc_rect(ax, 8.5, 0.70, 3.8, 0.92, "Update & Push Child $v$:\nSave BestCost, Parent\nPush $(f, h, \\mathrm{seq}\\!+\\!+, v)$ to PQ", kind="start")
+
+    # Spine & branch edges (exact diamond/box border contacts)
+    _fc_edge(ax, (3.4, 18.02), (3.4, 17.46))
+    _fc_edge(ax, (2.25, 16.55), (1.55, 15.69), label="No", lx=-0.28, ly=0.05)
+    _fc_edge(ax, (4.55, 16.55), (5.05, 15.86), label="Yes", lx=0.28, ly=0.05)
+    _fc_edge(ax, (4.10, 15.00), (3.30, 14.14), label="No", lx=-0.28, ly=0.05)
+    _fc_edge(ax, (6.45, 14.99), (7.10, 14.23), label="Yes", lx=0.28, ly=0.05)
+    _fc_edge(ax, (7.3, 13.28), (7.3, 12.59))
+    _fc_edge(ax, (5.85, 11.92), (3.45, 11.14), label="Yes", lx=-0.20, ly=0.14)
+    _fc_edge(ax, (6.65, 11.71), (6.05, 11.12), label="No", lx=0.30, ly=-0.04)
+    _fc_edge(ax, (4.55, 10.37), (3.20, 9.59), label="Yes", lx=-0.28, ly=0.08)
+    _fc_edge(ax, (6.20, 10.22), (6.50, 9.62), label="No", lx=0.28, ly=0.02)
+    _fc_edge(ax, (6.6, 8.79), (6.6, 8.33))
+    _fc_edge(ax, (6.15, 7.31), (5.95, 6.84), label="No", lx=-0.28, ly=0.02)
+    _fc_edge(ax, (4.95, 5.99), (3.40, 5.31), label="Yes", lx=-0.28, ly=0.08)
+    _fc_edge(ax, (6.35, 5.97), (6.60, 5.31), label="No", lx=0.28, ly=0.04)
+    _fc_edge(ax, (6.7, 4.50), (6.7, 4.09))
+    _fc_edge(ax, (6.7, 3.28), (6.7, 2.86))
+    _fc_edge(ax, (7.45, 1.92), (8.25, 1.18), label="Yes", lx=0.28, ly=0.06)
+
+    # Dashed loop-back curves cleanly outside boxes on right
+    _fc_edge(ax, (8.66, 7.75), (8.98, 11.92), label="Yes (Prune)", lx=0.52, ly=-0.10, dashed=True, rad=0.22)
+    _fc_edge(ax, (8.81, 2.28), (9.22, 12.05), label="No (Prune)", lx=0.96, ly=0.10, dashed=True, rad=0.24)
+    _fc_edge(ax, (10.42, 0.70), (8.94, 12.18), label="Next", lx=1.24, ly=0.0, dashed=True, rad=0.23)
+
+    export_figure(fig, ROOT / "task2" / "astar_flowchart", dpi=600)
 
 
 if __name__ == "__main__":
-    make_eval_charts()
-    make_visual_output()
-    make_system_architecture()
-    make_reasoning_flowchart()
-    print("All four figures exported cleanly.")
+    only = sys.argv[1] if len(sys.argv) > 1 else "all"
+    if only == "task2":
+        make_astar_flowchart()
+        print("Task 2 flowchart exported cleanly.")
+    elif only == "flowcharts":
+        make_astar_flowchart()
+        make_system_architecture()
+        make_reasoning_flowchart()
+        print("Task 2, 3, and 4 flowcharts exported cleanly.")
+    else:
+        make_eval_charts()
+        make_visual_output()
+        make_system_architecture()
+        make_reasoning_flowchart()
+        make_astar_flowchart()
+        print("All five figures exported cleanly.")

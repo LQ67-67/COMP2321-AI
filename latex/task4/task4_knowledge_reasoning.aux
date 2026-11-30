@@ -3,25 +3,33 @@
 \providecommand\HyField@AuxAddToFields[1]{}
 \providecommand\HyField@AuxAddToCoFields[2]{}
 \citation{johnson1879}
+\citation{russell2021}
 \@writefile{toc}{\contentsline {section}{\numberline {1}Knowledge Representation}{1}{section.1}\protected@file@percent }
-\newlabel{lst:prod_rules}{{1}{1}{Production rules ($R_1\text {--}R_8$) governing deduction and search control}{lstlisting.1}{}}
-\@writefile{lol}{\contentsline {lstlisting}{\numberline {1}{\ignorespaces Production rules ($R_1\text  {--}R_8$) governing deduction and search control.}}{1}{lstlisting.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {2}Reasoning Process and Example Inference Chain}{1}{section.2}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Reasoning and pruning flow inside the 8-Puzzle solver showing rules $R_1$ to $R_8$.}}{1}{figure.caption.2}\protected@file@percent }
-\newlabel{fig:reasoning_flow}{{1}{1}{Reasoning and pruning flow inside the 8-Puzzle solver showing rules $R_1$ to $R_8$}{figure.caption.2}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Knowledge components and their code in \texttt  {agent.py}.}}{1}{table.caption.1}\protected@file@percent }
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{tab:knowledge}{{1}{1}{Knowledge components and their code in \texttt {agent.py}}{table.caption.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.1}Solvability Constraint}{1}{subsection.1.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.2}Movement Rules in First-Order Logic}{1}{subsection.1.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.3}Heuristic Knowledge}{1}{subsection.1.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.4}Production Rules}{1}{subsection.1.4}\protected@file@percent }
+\newlabel{lst:rules}{{1}{1}{Production rules, in the order the program applies them}{lstlisting.1}{}}
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {1}{\ignorespaces Production rules, in the order the program applies them.}}{1}{lstlisting.1}\protected@file@percent }
+\citation{russell2021}
+\@writefile{toc}{\contentsline {section}{\numberline {2}Reasoning Process}{2}{section.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Deduction Before Search: Is It Solvable?}{2}{subsection.2.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Inference During Search: Which Move?}{2}{subsection.2.2}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces First decision on C3: every child has $g=1$.}}{2}{table.caption.2}\protected@file@percent }
+\newlabel{tab:first}{{2}{2}{First decision on C3: every child has $g=1$}{table.caption.2}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {3}Integration with the Algorithm}{2}{section.3}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Reasoning inside Greedy search and A*. Limit and cancel checks are omitted.}}{2}{figure.caption.4}\protected@file@percent }
+\newlabel{fig:flow}{{1}{2}{Reasoning inside Greedy search and A*. Limit and cancel checks are omitted}{figure.caption.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Effect on Search}{2}{subsection.3.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {4}Advantages and Limitations}{2}{section.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}How This Representation Helps}{2}{subsection.4.1}\protected@file@percent }
 \citation{russell2021}
 \citation{hansson1992}
 \citation{korf2002}
 \citation{korf1985}
-\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Formal predicates and their implementation in \texttt  {agent.py}.}}{2}{table.caption.1}\protected@file@percent }
-\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
-\newlabel{tab:kr_vocab}{{1}{2}{Formal predicates and their implementation in \texttt {agent.py}}{table.caption.1}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Step-by-step inference trace on $s_0 = (1,2,3,4,0,5,7,8,6)$ under $A^*(h_2)$.}}{2}{table.caption.3}\protected@file@percent }
-\newlabel{tab:inference_chain}{{2}{2}{Step-by-step inference trace on $s_0 = (1,2,3,4,0,5,7,8,6)$ under $A^*(h_2)$}{table.caption.3}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {3}Integration with Search Control}{2}{section.3}\protected@file@percent }
-\newlabel{lst:integration_hook}{{2}{2}{Reasoning rules embedded inside \texttt {\_search()} in \texttt {agent.py}}{lstlisting.2}{}}
-\@writefile{lol}{\contentsline {lstlisting}{\numberline {2}{\ignorespaces Reasoning rules embedded inside \texttt  {\_search()} in \texttt  {agent.py}.}}{2}{lstlisting.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {4}How Reasoning Improves the Solver and Representation Trade-Offs}{2}{section.4}\protected@file@percent }
 \bibcite{russell2021}{{1}{}{{}}{{}}}
 \bibcite{johnson1879}{{2}{}{{}}{{}}}
 \bibcite{korf1985}{{3}{}{{}}{{}}}
@@ -30,11 +38,18 @@
 \newlabel{tocindent-1}{0pt}
 \newlabel{tocindent0}{0pt}
 \newlabel{tocindent1}{4.185pt}
-\newlabel{tocindent2}{0pt}
+\newlabel{tocindent2}{10.34999pt}
 \newlabel{tocindent3}{0pt}
 \newlabel{tocindent4}{0pt}
 \newlabel{tocindent5}{0pt}
 \providecommand\NAT@force@numbers{}\NAT@force@numbers
-\@writefile{toc}{\contentsline {section}{References}{3}{section*.5}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Inference chain for A* ($h_2$) on C3. ``Exp.'' and ``Gen.'' are running totals; Gen. includes the start.}}{3}{table.caption.3}\protected@file@percent }
+\newlabel{tab:trace}{{3}{3}{Inference chain for A* ($h_2$) on C3. ``Exp.'' and ``Gen.'' are running totals; Gen. includes the start}{table.caption.3}{}}
+\newlabel{lst:code}{{2}{3}{Excerpt from \texttt {\_search()}. Rule comments are added; logging, limit checks, and some set-up are omitted}{lstlisting.2}{}}
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {2}{\ignorespaces Excerpt from \texttt  {\_search()}. Rule comments are added; logging, limit checks, and some set-up are omitted.}}{3}{lstlisting.2}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Nodes expanded (solution length). Limits: 50,000 expansions and 10 s. ``Cap'' means the expansion limit was reached.}}{3}{table.caption.6}\protected@file@percent }
+\newlabel{tab:results}{{4}{3}{Nodes expanded (solution length). Limits: 50,000 expansions and 10 s. ``Cap'' means the expansion limit was reached}{table.caption.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Where It Stops}{3}{subsection.4.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{References}{3}{section*.8}\protected@file@percent }
 \newlabel{TotPages}{{3}{3}{}{page.3}{}}
 \gdef \@abspage@last{3}

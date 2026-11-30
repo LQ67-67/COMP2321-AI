@@ -133,13 +133,11 @@ Class acmart Warning: No city present for an affiliation.
 (/usr/local/texlive/2026/texmf-dist/tex/latex/inconsolata/t1zi4.fd)
 (/usr/local/texlive/2026/texmf-dist/tex/latex/microtype/mt-msa.cfg)
 (/usr/local/texlive/2026/texmf-dist/tex/latex/microtype/mt-msb.cfg)
-Underfull \hbox (badness 2221) in paragraph at lines 64--65
-[]\T1/LinuxLibertineT-TLF/b/n/9 (+20) Missing bound-ary and tie-breaking ta-ble
-s: \T1/LinuxLibertineT-TLF/m/n/9 (+20) Al-though
-
-Underfull \hbox (badness 1460) in paragraph at lines 64--65
-\T1/zi4/m/n/9 validate_state() \T1/LinuxLibertineT-TLF/m/n/9 (+20) catches bad 
-in-puts and non-canonical
+Underfull \hbox (badness 1024) in paragraph at lines 91--92
+\T1/LinuxLibertineT-TLF/m/n/9 (+20) Recording ev-ery $\LMS/ntxsy/m/n/9 ¹\OML/nx
+lmi/m/it/9 g; h; f\LMS/ntxsy/m/n/9 º$ \T1/LinuxLibertineT-TLF/m/n/9 (+20) step 
+in \T1/zi4/m/n/9 SearchEvent \T1/LinuxLibertineT-TLF/m/n/9 (+20) and re-port-in
+g
 
 Underfull \vbox (badness 10000) has occurred while \output is active [1.1{/usr/
 local/texlive/2026/texmf-var/fonts/map/pdftex/updmap/pdftex.map}{/usr/local/tex
@@ -147,13 +145,13 @@ live/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_25tcsq.enc}{/usr/local/texl
 ive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_76gpa5.enc}{/usr/local/texli
 ve/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_nh77jq.enc}{/usr/local/texliv
 e/2026/texmf-dist/fonts/enc/dvips/inconsolata/i4-t1-4.enc}{/usr/local/texlive/2
-026/texmf-dist/fonts/enc/dvips/libertine/lbtn_oexx6f.enc}]
-Overfull \vbox (1.819pt too high) has occurred while \output is active
+026/texmf-dist/fonts/enc/dvips/libertine/lbtn_oexx6f.enc}{/usr/local/texlive/20
+26/texmf-dist/fonts/enc/dvips/libertine/lbtn_7grukw.enc}]
+Overfull \vbox (1.444pt too high) has occurred while \output is active
 (/usr/local/texlive/2026/texmf-dist/tex/generic/stringenc/se-pdfdoc.def)
 (/usr/local/texlive/2026/texmf-dist/tex/generic/stringenc/se-utf8.def) [2.2{/us
-r/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_fygcup.enc}{/usr
-/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_7grukw.enc} <./ev
-al_charts.png>] (./task5_evaluation_ethics.aux) )
+r/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_fygcup.enc} <./e
+val_charts.png>] (./task5_evaluation_ethics.aux) )
 (see the transcript file for additional information)</usr/local/texlive/2026/te
 xmf-dist/fonts/type1/public/inconsolata/Inconsolata-zi4r.pfb></usr/local/texliv
 e/2026/texmf-dist/fonts/type1/public/newtx/LibertineMathMI.pfb></usr/local/texl
@@ -166,7 +164,7 @@ fb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinLibertin
 eTI.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinLib
 ertineTZ.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txmia
 X.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txsys.pfb>
-Output written on task5_evaluation_ethics.pdf (2 pages, 819645 bytes).
+Output written on task5_evaluation_ethics.pdf (2 pages, 811417 bytes).
 Transcript written on task5_evaluation_ethics.log.
 This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex)
  restricted \write18 enabled.
@@ -303,13 +301,11 @@ Class acmart Warning: No city present for an affiliation.
 (/usr/local/texlive/2026/texmf-dist/tex/latex/inconsolata/t1zi4.fd)
 (/usr/local/texlive/2026/texmf-dist/tex/latex/microtype/mt-msa.cfg)
 (/usr/local/texlive/2026/texmf-dist/tex/latex/microtype/mt-msb.cfg)
-Underfull \hbox (badness 2221) in paragraph at lines 64--65
-[]\T1/LinuxLibertineT-TLF/b/n/9 (+20) Missing bound-ary and tie-breaking ta-ble
-s: \T1/LinuxLibertineT-TLF/m/n/9 (+20) Al-though
-
-Underfull \hbox (badness 1460) in paragraph at lines 64--65
-\T1/zi4/m/n/9 validate_state() \T1/LinuxLibertineT-TLF/m/n/9 (+20) catches bad 
-in-puts and non-canonical
+Underfull \hbox (badness 1024) in paragraph at lines 91--92
+\T1/LinuxLibertineT-TLF/m/n/9 (+20) Recording ev-ery $\LMS/ntxsy/m/n/9 ¹\OML/nx
+lmi/m/it/9 g; h; f\LMS/ntxsy/m/n/9 º$ \T1/LinuxLibertineT-TLF/m/n/9 (+20) step 
+in \T1/zi4/m/n/9 SearchEvent \T1/LinuxLibertineT-TLF/m/n/9 (+20) and re-port-in
+g
 
 Underfull \vbox (badness 10000) has occurred while \output is active [1.1{/usr/
 local/texlive/2026/texmf-var/fonts/map/pdftex/updmap/pdftex.map}{/usr/local/tex
@@ -317,13 +313,13 @@ live/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_25tcsq.enc}{/usr/local/texl
 ive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_76gpa5.enc}{/usr/local/texli
 ve/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_nh77jq.enc}{/usr/local/texliv
 e/2026/texmf-dist/fonts/enc/dvips/inconsolata/i4-t1-4.enc}{/usr/local/texlive/2
-026/texmf-dist/fonts/enc/dvips/libertine/lbtn_oexx6f.enc}]
-Overfull \vbox (1.819pt too high) has occurred while \output is active
+026/texmf-dist/fonts/enc/dvips/libertine/lbtn_oexx6f.enc}{/usr/local/texlive/20
+26/texmf-dist/fonts/enc/dvips/libertine/lbtn_7grukw.enc}]
+Overfull \vbox (1.444pt too high) has occurred while \output is active
 (/usr/local/texlive/2026/texmf-dist/tex/generic/stringenc/se-pdfdoc.def)
 (/usr/local/texlive/2026/texmf-dist/tex/generic/stringenc/se-utf8.def) [2.2{/us
-r/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_fygcup.enc}{/usr
-/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_7grukw.enc} <./ev
-al_charts.png>] (./task5_evaluation_ethics.aux) )
+r/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_fygcup.enc} <./e
+val_charts.png>] (./task5_evaluation_ethics.aux) )
 (see the transcript file for additional information)</usr/local/texlive/2026/te
 xmf-dist/fonts/type1/public/inconsolata/Inconsolata-zi4r.pfb></usr/local/texliv
 e/2026/texmf-dist/fonts/type1/public/newtx/LibertineMathMI.pfb></usr/local/texl
@@ -336,5 +332,5 @@ fb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinLibertin
 eTI.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinLib
 ertineTZ.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txmia
 X.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txsys.pfb>
-Output written on task5_evaluation_ethics.pdf (2 pages, 819645 bytes).
+Output written on task5_evaluation_ethics.pdf (2 pages, 811417 bytes).
 Transcript written on task5_evaluation_ethics.log.

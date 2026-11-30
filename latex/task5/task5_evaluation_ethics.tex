@@ -12,7 +12,7 @@
 \acmConference[COMP2321]{COMP2321 Artificial Intelligence (UOSM)}{Task 5}{Evaluation and Ethical Reflection}
 
 \title{Task 5: Evaluation and Ethical Reflection}
-\subtitle{Adequacy of Benchmarks, System Limitations, and Responsible AI Implications}
+\subtitle{How the Solver Holds Up, Where Tests Fall Short, and Responsible AI Lessons}
 \author{Qi Liu}
 \affiliation{
   \institution{University of Southampton}
@@ -22,14 +22,19 @@
 \begin{document}
 \maketitle
 
-\section{Evaluation Metrics, Results, and Coverage Gaps (Task 5.1)}
-To evaluate the solver in Task~3, we measured five quantitative metrics across nine test boards (\texttt{C1} to \texttt{C9}) under $E_{\max} = 50{,}000$ and $T_{\max} = 10.0\,\text{s}$: solvable success rate ($SR$), solution length ($L$), expanded nodes ($N_{\text{exp}}$), generated nodes ($N_{\text{gen}}$), and mean wall-clock runtime ($\bar{t}$) averaged over five runs in Python~3.13.5 on Apple M1 Pro. We also compute the effective branching factor $b^*$ ($N_{\text{exp}} = b^* + (b^*)^2 + \cdots + (b^*)^{d^*}$)~\cite{russell2021} to compare search efficiency independently of hardware speed.
+\section{Results Summary and Test Coverage (Task 5.1)}
+How well does our solver hold up when puzzles get tough? We tested all five setups on boards \texttt{C1} to \texttt{C9} using Python~3.13.5 on an Apple M1 Pro (five runs per board). Every run used a $50{,}000$-node cap ($E_{\max}$) and a $10.0\,\text{s}$ time cap ($T_{\max}$). We recorded five core metrics: solvable success rate ($SR$), move count ($L$), expanded nodes ($N_{\text{exp}}$), generated nodes ($N_{\text{gen}}$), and mean runtime ($\bar{t}$). To compare efficiency without hardware bias, we also computed the \textbf{effective branching factor $b^*$} from $N_{\text{exp}} = b^* + (b^*)^2 + \cdots + (b^*)^{d^*}$~\cite{russell2021}. Think of $b^*$ as how wide the maze splits at each step: a score near $1.2$ means the solver walks almost straight toward the exit.
 
-Table~\ref{tab:eval_summary} summarizes the main scaling results from Task~3 alongside $b^*$ on the deep boards \texttt{C7} and \texttt{C8}, and Figure~\ref{fig:eval_charts} plots node growth and path inflation across depth. On \texttt{C7} ($d^*=18$), $A^*(h_2)$ lowers the effective branching factor from $1.604$ (BFS) and $1.349$ ($A^*(h_1)$) down to $1.243$. On the worst-case 31-move board \texttt{C8}, $A^*(h_2)$ keeps $b^* = 1.263$ ($6{,}744$ expansions, $56.76\,\text{ms}$), whereas BFS and $A^*(h_1)$ hit the $50{,}000$-node limit (requiring $181{,}347$ and $121{,}528$ expansions when unbounded). Meanwhile, $\text{GBFS}(h_2)$ runs in $0.90\,\text{ms}$ on \texttt{C8} ($104$ expansions) but returns $47$ moves instead of $31$.
+Table~\ref{tab:eval_summary} and Figure~\ref{fig:eval_charts} highlight two clear failure patterns on hard boards:
+\begin{itemize}
+  \item \textbf{Running out of budget:} on the 31-move board \texttt{C8}, BFS and $A^*(h_1)$ hit the $E_{\max}=50{,}000$ ceiling before finishing (without a cap, they need $181{,}347$ and $121{,}528$ expansions).
+  \item \textbf{Taking long detours:} $\text{GBFS}(h_1)$ and $\text{GBFS}(h_2)$ sprint to an answer in under $2.4\,\text{ms}$, like a driver following only the nearest exit sign. That shortcut stretches \texttt{C7} ($d^*=18$) to $58$ and $46$ moves, and \texttt{C8} to $63$ and $47$ moves.
+  \item \textbf{Balancing speed and optimality:} only \textbf{$A^*(h_2)$} solves every board in the shortest path ($SR = 100\%$, $b^* = 1.263$ on \texttt{C8}, $6{,}744$ expansions, $56.76\,\text{ms}$), while the parity check rejects \texttt{C9} in $0.005\,\text{ms}$.
+\end{itemize}
 
 \begin{table*}[htbp]
 \centering
-\caption{Summary of unified benchmark metrics across the core difficulty tiers (from Task~3, 5 runs each).}
+\caption{Summary of solver metrics on hard and unsolvable boards (from Task~3, 5 runs each).}
 \label{tab:eval_summary}
 \small
 \resizebox{\textwidth}{!}{%
@@ -56,22 +61,34 @@ $\mathbf{A^*(h_2)}$ & \textbf{100\%} & \textbf{18 (252, 2.11 ms)} & \textbf{31 (
   \label{fig:eval_charts}
 \end{figure*}
 
-\subsection{Evaluation Adequacy and Coverage Gaps}
-Overall, our metrics and test boards are sufficient to verify correctness, compare heuristic pruning, and demonstrate the speed versus optimality trade-off between $A^*$ and Greedy search. Even so, looking closely at our Task~3 experiments reveals four evaluation gaps:
+\subsection{What Our Tests Did Not Cover}
+Our test suite verifies correctness across the five setups, yet four blind spots remain:
 \begin{enumerate}
-  \item \textbf{Memory is estimated rather than profiled:} We used $N_{\text{gen}}$ as a proxy for space usage, without measuring peak RAM directly via Python's \texttt{tracemalloc}. As a result, the extra heap entries created by lazy deletion in \texttt{heapq} are not quantified in bytes.
-  \item \textbf{One board per depth:} Cases \texttt{C1} to \texttt{C8} test a single board at each depth $d^*$. Sampling 20 to 50 random solvable boards per depth bin and reporting mean and standard deviation ($\sigma$) would show how much performance varies within the same depth.
-  \item \textbf{Missing boundary and tie-breaking tables:} Although \texttt{validate\_\allowbreak{}state()} catches bad inputs and non-canonical goals are supported in code, those error-handling cases and alternative tie-breaking rules (such as FIFO vs LIFO on $f$-ties) were not recorded in Table~\ref{tab:eval_summary}.
-  \item \textbf{Fixed 3$\times$3 scope:} All benchmarks assume uniform step cost ($c=1$) and a static $3 \times 3$ board, so they do not test how fast the solver runs out of memory on larger grids like the $4 \times 4$ 15-Puzzle.
+  \item \textbf{One board per depth:} cases \texttt{C1} to \texttt{C8} sample a single board at each depth $d^*$, so node-count spread across random puzzles of equal difficulty is untested.
+  \item \textbf{Estimated memory:} we inferred memory load from generated nodes $N_{\text{gen}}$ instead of measuring live RAM bytes with Python's \texttt{tracemalloc}.
+  \item \textbf{Omitted edge checks:} bad-input traps in \texttt{validate\_state()} and tie-breaking modes (FIFO versus LIFO) passed in code, yet do not appear in Table~\ref{tab:eval_summary}.
+  \item \textbf{Fixed $3\times 3$ grid:} every run assumes unit move costs and nine tiles, leaving larger grids such as the $4\times 4$ 15-Puzzle untested.
 \end{enumerate}
 
-\section{Critical Evaluation, Limitations, and Ethical Reflection (Task 5.2--5.4)}
-%% Written discussion (~520 words) covering evaluation adequacy, limitations, improvements, and ethical reflection as specified in Task 5 deliverables.
-Taken together, the Task~3 results show both the strengths and practical boundaries of our 8-Puzzle agent. Its main strength is combining an $\mathcal{O}(1)$ inversion-parity pre-check with $A^*(h_2)$ graph search: impossible boards like \texttt{C9} stop in $0.005\,\text{ms}$ with zero memory wasted, while every solvable test case up to the worst-case 31-move board (\texttt{C8}) finishes optimally in under $60\,\text{ms}$. By contrast, uninformed BFS fails the $50{,}000$-node limit on \texttt{C8}, and Greedy search buys sub-millisecond speed at the price of up to $156\%$ extra moves on \texttt{C7} ($46$ vs $18$ moves under $h_2$). At the code level, three technical limits remain. First, because Python's \texttt{heapq} cannot update priorities in place, lazy deletion pushes duplicate tuples onto the heap until older entries are skipped at pop time. Second, \texttt{agent.py} caps the GUI event trace at $8{,}000$ entries (\texttt{trace\_limit = 8\_000}) to keep Tkinter responsive, which silently cuts off the trace on \texttt{C8} where $10{,}396$ nodes are generated. Third, storing full visited sets in RAM works well for $181{,}440$ states but would quickly exhaust memory on the $1.04 \times 10^{13}$ states of a 15-Puzzle.
+\section{Discussion, Limits, and Ethical Reflection (Task 5.2--5.4)}
+Our benchmark data puts the trade-off between speed and path quality in plain view. Pairing a fast parity check with $A^*(h_2)$ gives dependable results: impossible boards like \texttt{C9} exit in $0.005\,\text{ms}$ with zero memory waste, and every solvable board up to the 31-move worst case (\texttt{C8}) solves optimally in $56.76\,\text{ms}$.
 
-Three concrete improvements would address these limits. Replacing closed-set $A^*$ with memory-bounded Iterative Deepening $A^*$ ($\text{IDA}^*$)~\cite{korf1985} and compact integer bitboards would remove the RAM bottleneck on larger puzzles. Adding linear-conflict penalties or disjoint pattern databases to Manhattan Distance would tighten lower bounds when tiles block one another in the same row or column, cutting the $6{,}744$ expansions on \texttt{C8} significantly. Finally, abstracting step costs and adding a short natural-language explanation of why one action beat another in \texttt{visualizer.py} would generalize the solver beyond uniform-cost puzzles and make its choices easier to audit.
+Looking inside \texttt{agent.py}, however, reveals three practical bottlenecks:
+\begin{itemize}
+  \item \textbf{Stale heap entries:} Python's \texttt{heapq} cannot edit an item's priority in place. Finding a shorter route adds a fresh note to the heap while older, slower copies wait to be skipped later.
+  \item \textbf{Silent log cutoff:} \texttt{\_search()} stops recording GUI trace events after \texttt{trace\_limit = 8\_000} to keep the window responsive. Like a dashcam whose card stops saving mid-trip without a warning light, $A^*(h_2)$ on \texttt{C8} creates $10{,}396$ nodes and drops the final $2{,}396$ steps silently.
+  \item \textbf{Memory wall:} storing every visited board in \texttt{best\_cost} and \texttt{closed\_cost} fits the $181{,}440$ states of an 8-Puzzle, yet would quickly exhaust RAM on the $1.04 \times 10^{13}$ states of a 15-Puzzle.
+\end{itemize}
 
-Although the 8-Puzzle processes no personal data, the search trade-offs we observed reflect real ethical risks when similar algorithms guide clinical scheduling, logistics routing, or automated decision tools~\cite{unesco2021,acm2018,euaiact2024}. First, fixed compute cutoffs can introduce unfair failure patterns. Setting $E_{\max} = 50{,}000$ allowed BFS and $A^*(h_1)$ to pass every simple board while failing on the hardest case (\texttt{C8}); in public-service routing or triage systems, hard resource caps would disproportionately fail complex or edge-case users. Scaling compute budgets or switching to anytime or memory-bounded search helps prevent that bias. Second, optimizing a proxy metric alone causes harmful shortcuts. Just as Greedy search optimizes $h(n)$ and produces long detours, real-world planners tuned to a single short-term score often overlook safety or real cost unless anchored to true cumulative constraints. Third, automated decisions require transparency and accountability. Under ACM Principle~2.5~\cite{acm2018} and UNESCO transparency guidelines~\cite{unesco2021}, systems should fail safely with clear diagnostics rather than hanging or acting like black boxes. Logging $(g, h, f)$ steps in \texttt{SearchEvent}, reporting explicit failure reasons on invalid or unsolvable boards, and visualizing the search tree in \texttt{visualizer.py} turn the agent into an inspectable tool that supports human oversight and responsible learning rather than blind answer generation.
+Three targeted upgrades remove these limits. First, swapping closed-set $A^*$ for Iterative Deepening $A^*$ ($\text{IDA}^*$)~\cite{korf1985} with compact integer board packing lifts the RAM ceiling on larger grids without sacrificing optimal paths. Second, adding linear-conflict penalties or pattern databases to Manhattan Distance tightens distance guesses when tiles block one another, cutting the $6{,}744$ expansions on \texttt{C8}. Third, supporting custom step weights and raising a clear alert whenever \texttt{len(trace) == trace\_limit} keeps the solver flexible and honest about partial logs.
+
+An 8-Puzzle touches no personal data, yet its failure modes mirror real risks when search algorithms steer hospital scheduling, delivery routing, or public-service triage~\cite{unesco2021,acm2018,euaiact2024}:
+\begin{itemize}
+  \item \textbf{Hard caps penalize edge cases:} under $E_{\max} = 50{,}000$, BFS and $A^*(h_1)$ clear easy and medium boards (\texttt{C1} to \texttt{C7}) and fail only on \texttt{C8}. In public tools, rigid step limits drop complex cases first unless a fallback exists.
+  \item \textbf{One-metric bias hides real costs:} just as Greedy search watches only $h(n)$ and makes $47$ to $63$-move detours, planners tuned to a single short-term score can overlook safety, fairness, or total downstream cost.
+  \item \textbf{Truncated logs weaken accountability:} silent cutoffs at \texttt{trace\_limit = 8\_000} hide how a decision was reached, whereas ACM Principle~2.5~\cite{acm2018}, UNESCO~\cite{unesco2021}, and the EU AI Act~\cite{euaiact2024} require auditable records and human oversight.
+\end{itemize}
+Recording every $(g, h, f)$ step in \texttt{SearchEvent} and reporting explicit \texttt{failure\_reason} messages keeps the solver transparent. Users and auditors can then trace why a path was chosen or why a run stopped before hitting a limit.
 
 \begin{thebibliography}{9}
 \small

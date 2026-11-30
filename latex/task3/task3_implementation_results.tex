@@ -27,7 +27,7 @@ The 8-Puzzle solver is implemented in Python~3.13 using only the standard librar
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.96\columnwidth,height=0.46\textheight,keepaspectratio]{system_architecture.png}
+  \includegraphics[width=0.96\columnwidth,height=0.56\textheight,keepaspectratio]{system_architecture.pdf}
   \caption{Control and execution flow of the 8-Puzzle solver from validation and parity filtering to heuristic search and path reconstruction.}
   \Description{Flowchart of the 8-Puzzle solver showing input check, parity check, heap initialization, search loop, and solution output.}
   \label{fig:arch}
@@ -104,7 +104,7 @@ C9 & $(1,2,3,4,5,6,8,7,0)$ (--, 1)  & Unsolv & Unsolv & Unsolv & Unsolv & \textb
 \end{figure*}
 
 \subsection{Performance Analysis}
-On simple boards up to depth $d^*=4$, all five methods finish in under $0.06\,\text{ms}$ and return the shortest path. As depth grows, the gap in search effort widens quickly. For C7 ($d^*=18$), BFS expands $13{,}164$ states ($35.51\,\text{ms}$), while $A^*(h_2)$ needs only $252$ expansions ($2.11\,\text{ms}$), cutting work by $98.1\%$. On the worst-case 31-move board C8, switching the heuristic from Misplaced Tiles ($h_1$) to Manhattan Distance ($h_2$) decides whether the search hits the $E_{\max}=50{,}000$ cutoff or solves the board cleanly. Here, $A^*(h_2)$ finds the optimal 31-move path in $6{,}744$ expansions ($56.76\,\text{ms}$), while BFS and $A^*(h_1)$ both stop at $50{,}000$ expansions. Without the expansion limit, BFS needs $181{,}347$ expansions ($542.6\,\text{ms}$) and $A^*(h_1)$ needs $121{,}528$ expansions ($928.2\,\text{ms}$). This matches Pearl's dominance result: a tighter admissible heuristic prunes far more states.
+On simple boards up to depth $d^*=4$, all five methods finish in under $0.06\,\text{ms}$ and return the shortest path. However, as depth grows, the gap in search effort widens quickly. For C7 ($d^*=18$), BFS expands $13{,}164$ states ($35.51\,\text{ms}$), while $A^*(h_2)$ needs only $252$ expansions ($2.11\,\text{ms}$), cutting work by $98.1\%$. On the worst-case 31-move board C8, switching the heuristic from Misplaced Tiles ($h_1$) to Manhattan Distance ($h_2$) decides whether the search hits the $E_{\max}=50{,}000$ cutoff or solves the board cleanly. Here, $A^*(h_2)$ finds the optimal 31-move path in $6{,}744$ expansions ($56.76\,\text{ms}$), while BFS and $A^*(h_1)$ both stop at $50{,}000$ expansions. Without the expansion limit, BFS needs $181{,}347$ expansions ($542.6\,\text{ms}$) and $A^*(h_1)$ needs $121{,}528$ expansions ($928.2\,\text{ms}$). This matches Pearl's dominance result: a tighter admissible heuristic prunes far more states.
 
 Greedy Best-First Search shows the opposite trade-off because it drops the backward cost $g(n)$ from its priority key. On C8, $\text{GBFS}(h_2)$ finishes in $104$ expansions ($0.90\,\text{ms}$), roughly $63$ times faster than $A^*(h_2)$. Still, it wanders into local heuristic traps and returns a 47-move path instead of 31 moves. It also returns 46 moves instead of 18 on C7, and under $h_1$ those path lengths worsen to 58 and 63 moves. For the unsolvable board C9, the parity gate rejects the input in $0.005$ to $0.006\,\text{ms}$ with zero expansions across every setup. Overall, $A^*(h_2)$ is the only setup that reaches $100\%$ completion across C1 to C8 while keeping every solution strictly shortest.
 

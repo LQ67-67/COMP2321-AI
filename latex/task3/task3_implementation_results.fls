@@ -2,7 +2,7 @@ PWD /Users/skim/Desktop/GitHub/COMP2321-AI/latex/task3
 INPUT /usr/local/texlive/2026/texmf.cnf
 INPUT /usr/local/texlive/2026/texmf-dist/web2c/texmf.cnf
 INPUT /usr/local/texlive/2026/texmf-var/web2c/pdftex/pdflatex.fmt
-INPUT /Users/skim/Desktop/GitHub/COMP2321-AI/latex/task3/task3_implementation_results.tex
+INPUT task3_implementation_results.tex
 OUTPUT task3_implementation_results.log
 INPUT /usr/local/texlive/2026/texmf-dist/tex/latex/acmart/acmart.cls
 INPUT /usr/local/texlive/2026/texmf-dist/tex/latex/acmart/acmart.cls
@@ -306,11 +306,11 @@ INPUT /usr/local/texlive/2026/texmf-dist/tex/latex/inconsolata/t1zi4.fd
 INPUT /usr/local/texlive/2026/texmf-dist/tex/latex/inconsolata/t1zi4.fd
 INPUT /usr/local/texlive/2026/texmf-dist/tex/latex/inconsolata/t1zi4.fd
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/public/inconsolata/t1-zi4r-4.tfm
-INPUT ./system_architecture.png
-INPUT ./system_architecture.png
-INPUT ./system_architecture.png
-INPUT ./system_architecture.png
-INPUT ./system_architecture.png
+INPUT ./system_architecture.pdf
+INPUT ./system_architecture.pdf
+INPUT ./system_architecture.pdf
+INPUT ./system_architecture.pdf
+INPUT ./system_architecture.pdf
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/public/inconsolata/t1-zi4b-4.tfm
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/public/libertine/LinLibertineT-tlf-t1.tfm
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/public/libertine/LinLibertineT-tlf-ot1.tfm

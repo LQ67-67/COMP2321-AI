@@ -133,9 +133,9 @@ Figure~\ref{fig:flowchart} shows the complete control flow of our main $A^*$ sol
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.96\columnwidth,height=0.46\textheight,keepaspectratio]{astar_flowchart.png}
-  \caption{Control flow of the $A^*$ graph search solver, showing input checks, parity filtering, priority queue expansion, and goal testing.}
-  \Description{Flowchart of A* graph search showing format check, parity check, heap pop, closed check, goal test, and successor push.}
+  \includegraphics[width=0.96\columnwidth,height=0.58\textheight,keepaspectratio]{astar_flowchart.pdf}
+  \caption{Control flow of the $A^*$ graph search solver, showing input checks, parity filtering, priority queue expansion, pruning, and goal testing.}
+  \Description{Flowchart of A* graph search showing format check, parity check, initialization, frontier check, limit check, heap pop, closed check, goal test, successor expansion, relaxation check, and update.}
   \label{fig:flowchart}
 \end{figure}
 
