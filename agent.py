@@ -131,6 +131,35 @@ HEURISTICS = {
     "misplaced": misplaced_tiles,
 }
 
+ALGORITHM_CONFIGS: tuple[tuple[str, Optional[str], str], ...] = (
+    ("bfs", None, "BFS"),
+    ("greedy", "misplaced", "Greedy (Misplaced)"),
+    ("greedy", "manhattan", "Greedy (Manhattan)"),
+    ("astar", "misplaced", "A* (Misplaced)"),
+    ("astar", "manhattan", "A* (Manhattan)"),
+)
+
+BENCHMARK_SUITE: tuple[tuple[str, PuzzleState], ...] = (
+    ("C1: Solved", (1, 2, 3, 4, 5, 6, 7, 8, 0)),
+    ("C2: Easy-2", (1, 2, 3, 4, 0, 5, 7, 8, 6)),
+    ("C3: Easy-4", (1, 2, 3, 5, 0, 6, 4, 7, 8)),
+    ("C4: Med-8", (0, 2, 3, 1, 7, 6, 5, 4, 8)),
+    ("C5: Med-9", (1, 8, 2, 0, 4, 3, 7, 6, 5)),
+    ("C6: Med-12", (0, 1, 5, 8, 3, 2, 4, 7, 6)),
+    ("C7: Hard-18", (3, 1, 6, 5, 2, 7, 0, 4, 8)),
+    ("C8: Hard-31", (8, 6, 7, 2, 5, 4, 3, 0, 1)),
+    ("C9: Unsolv", (1, 2, 3, 4, 5, 6, 8, 7, 0)),
+)
+
+
+@dataclass(frozen=True)
+class ComparisonRow:
+    """Aggregated benchmark measurements for one algorithm configuration."""
+
+    label: str
+    result: SearchResult
+    mean_time_sec: float
+
 
 def _reconstruct(
     end: PuzzleState,
@@ -353,14 +382,101 @@ def _parse_board(text: str) -> PuzzleState:
         raise argparse.ArgumentTypeError(str(exc)) from exc
 
 
+def compare_algorithms(
+    state: Sequence[int],
+    goal: Sequence[int] = GOAL_STATE,
+    max_expansions: Optional[int] = 50_000,
+    timeout_sec: Optional[float] = 10.0,
+    runs: int = 1,
+    cancel_check: Optional[Callable[[], bool]] = None,
+) -> list[ComparisonRow]:
+    """Run all five algorithm/heuristic configurations and record timing stats."""
+    if runs < 1:
+        raise ValueError("runs must be at least 1")
+    initial, target = validate_state(state), validate_state(goal)
+    rows: list[ComparisonRow] = []
+    for algorithm, heuristic, label in ALGORITHM_CONFIGS:
+        total_time = 0.0
+        representative: Optional[SearchResult] = None
+        completed_runs = 0
+        for _ in range(runs):
+            result = solve(
+                initial,
+                algorithm=algorithm,
+                heuristic=heuristic or "manhattan",
+                goal=target,
+                max_expansions=max_expansions,
+                timeout_sec=timeout_sec,
+                record_trace=False,
+                cancel_check=cancel_check,
+            )
+            if representative is None:
+                representative = result
+            total_time += result.execution_time_sec
+            completed_runs += 1
+            if result.status == "cancelled" or (cancel_check is not None and cancel_check()):
+                break
+        assert representative is not None
+        rows.append(ComparisonRow(label=label, result=representative, mean_time_sec=total_time / completed_runs))
+        if representative.status == "cancelled" or (cancel_check is not None and cancel_check()):
+            break
+    return rows
+
+
+def format_comparison(rows: Sequence[ComparisonRow]) -> str:
+    """Format multi-algorithm comparison metrics as an aligned text table."""
+    header = f"{'Algorithm':<20} {'Status':<14} {'Moves':>6} {'Expanded':>10} {'Generated':>10} {'Mean (ms)':>11}"
+    lines = [header, "-" * len(header)]
+    for row in rows:
+        res = row.result
+        moves = str(res.solution_length) if res.success else "-"
+        lines.append(
+            f"{row.label:<20} {res.status:<14} {moves:>6} {res.expanded_nodes:>10,} "
+            f"{res.generated_nodes:>10,} {row.mean_time_sec * 1000:>11.3f}"
+        )
+    return "\n".join(lines)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Solve a standard 8-Puzzle board")
-    parser.add_argument("state", type=_parse_board, help="Nine tiles, row-major; use 0 for blank")
+    parser.add_argument("state", nargs="?", type=_parse_board, help="Nine tiles, row-major; use 0 for blank")
     parser.add_argument("--algorithm", choices=("bfs", "greedy", "astar"), default="astar")
     parser.add_argument("--heuristic", choices=tuple(HEURISTICS), default="manhattan")
+    parser.add_argument("--max-expansions", type=int, default=None, help="Optional node expansion limit")
     parser.add_argument("--timeout", type=float, default=None, help="Optional search time limit in seconds")
+    parser.add_argument("--compare", action="store_true", help="Compare all 5 algorithm/heuristic configurations")
+    parser.add_argument("--suite", action="store_true", help="Run all 5 configurations across the 9 benchmark cases")
+    parser.add_argument("--runs", type=int, default=1, help="Repetitions per configuration for timing averages")
     args = parser.parse_args()
-    result = solve(args.state, args.algorithm, args.heuristic, timeout_sec=args.timeout)
+
+    if args.suite:
+        max_exp = 50_000 if args.max_expansions is None else args.max_expansions
+        timeout = 10.0 if args.timeout is None else args.timeout
+        for name, board in BENCHMARK_SUITE:
+            print(f"\n=== {name} {board} (inv={count_inversions(board)}) ===")
+            rows = compare_algorithms(board, max_expansions=max_exp, timeout_sec=timeout, runs=args.runs)
+            print(format_comparison(rows))
+        return
+
+    if args.state is None:
+        parser.error("state is required unless --suite is specified")
+
+    if args.compare:
+        max_exp = 50_000 if args.max_expansions is None else args.max_expansions
+        timeout = 10.0 if args.timeout is None else args.timeout
+        print(format_board(args.state))
+        print(f"Inversions: {count_inversions(args.state)} ({'solvable' if is_solvable(args.state) else 'unsolvable'})\n")
+        rows = compare_algorithms(args.state, max_expansions=max_exp, timeout_sec=timeout, runs=args.runs)
+        print(format_comparison(rows))
+        return
+
+    result = solve(
+        args.state,
+        args.algorithm,
+        args.heuristic,
+        max_expansions=args.max_expansions,
+        timeout_sec=args.timeout,
+    )
     print(format_board(args.state))
     if result.success:
         print("Actions:", " ".join(result.actions) if result.actions else "(already solved)")

@@ -11,9 +11,11 @@ from tkinter import messagebox, ttk
 from typing import Optional
 
 from agent import (
+    ComparisonRow,
     GOAL_STATE,
     SearchEvent,
     SearchResult,
+    compare_algorithms,
     get_successors,
     is_solvable,
     solve,
@@ -84,6 +86,8 @@ class PuzzleVisualizer:
         self.busy = False
         self.cancel_event: Optional[threading.Event] = None
         self.result_queue: queue.Queue[SearchResult] = queue.Queue()
+        self.compare_queue: queue.Queue[list[ComparisonRow]] = queue.Queue()
+        self.compare_rows: list[ComparisonRow] = []
         self.play_job: Optional[str] = None
         self._wheel_remainder = 0
         self._tree_wheel_remainder = {"x": 0, "y": 0}
@@ -257,8 +261,10 @@ class PuzzleVisualizer:
         search_actions.pack(fill="x", pady=(12, 0))
         self.solve_button = ttk.Button(search_actions, text="Find shortest path", style="Accent.TButton", command=self._start_search)
         self.solve_button.pack(side="left", fill="x", expand=True, padx=(0, 5))
+        self.compare_button = ttk.Button(search_actions, text="Compare all", style="Soft.TButton", command=self._start_compare)
+        self.compare_button.pack(side="left", padx=(0, 5))
         self.stop_button = ttk.Button(search_actions, text="Stop", command=self._stop_search, state="disabled")
-        self.stop_button.pack(side="left", padx=(5, 0))
+        self.stop_button.pack(side="left")
 
         setup = self._card(self.left, "Board setup", "Choose a sample or make a solvable shuffle.")
         self.preset_var = tk.StringVar(value="Easy · 4 moves")
@@ -311,14 +317,17 @@ class PuzzleVisualizer:
         self.path_tab = ttk.Frame(self.notebook, style="Card.TFrame", padding=14)
         self.process_tab = ttk.Frame(self.notebook, style="Card.TFrame", padding=14)
         self.tree_tab = ttk.Frame(self.notebook, style="Card.TFrame", padding=14)
+        self.compare_tab = ttk.Frame(self.notebook, style="Card.TFrame", padding=14)
         self.guide_tab = ttk.Frame(self.notebook, style="Card.TFrame", padding=14)
         self.notebook.add(self.path_tab, text="Solution path")
         self.notebook.add(self.process_tab, text="Search & frontier")
         self.notebook.add(self.tree_tab, text="Search tree")
+        self.notebook.add(self.compare_tab, text="Comparison")
         self.notebook.add(self.guide_tab, text="AI guide")
         self._build_path_tab()
         self._build_process_tab()
         self._build_tree_tab()
+        self._build_compare_tab()
         self._build_guide_tab()
 
     def _build_path_tab(self) -> None:
@@ -406,6 +415,45 @@ class PuzzleVisualizer:
         self.tree_canvas.grid(row=2, column=0, sticky="nsew")
         ybar.grid(row=2, column=1, sticky="ns")
         xbar.grid(row=3, column=0, sticky="ew")
+
+    def _build_compare_tab(self) -> None:
+        self.compare_tab.columnconfigure(0, weight=1)
+        self.compare_tab.rowconfigure(3, weight=1)
+        ttk.Label(self.compare_tab, text="Compare all algorithms on this board", style="Section.TLabel").grid(row=0, column=0, sticky="w")
+        self.compare_summary = ttk.Label(
+            self.compare_tab,
+            text="Click 'Compare all' to benchmark BFS, Greedy, and A* (E_max = 50,000, T_max = 10.0 s, averaged over 3 runs).",
+            style="Muted.Card.TLabel",
+        )
+        self.compare_summary.grid(row=1, column=0, sticky="w", pady=(3, 10))
+        self.compare_canvas = tk.Canvas(self.compare_tab, height=195, bg=COLORS["canvas"], highlightthickness=0)
+        self.compare_canvas.grid(row=2, column=0, sticky="ew", pady=(0, 10))
+        table_wrap = ttk.Frame(self.compare_tab, style="Card.TFrame")
+        table_wrap.grid(row=3, column=0, sticky="nsew")
+        columns = ("algorithm", "status", "moves", "expanded", "generated", "runtime_ms", "optimality")
+        self.compare_table = ttk.Treeview(table_wrap, columns=columns, show="headings", height=8)
+        headings = {
+            "algorithm": "Algorithm",
+            "status": "Status",
+            "moves": "Moves (L)",
+            "expanded": "Expanded",
+            "generated": "Generated",
+            "runtime_ms": "Mean time (ms)",
+            "optimality": "Optimal?",
+        }
+        widths = {"algorithm": 175, "status": 100, "moves": 85, "expanded": 100, "generated": 100, "runtime_ms": 115, "optimality": 115}
+        for column in columns:
+            self.compare_table.heading(column, text=headings[column])
+            self.compare_table.column(
+                column,
+                width=widths[column],
+                anchor="w" if column in ("algorithm", "status") else "center",
+                stretch=column == "algorithm",
+            )
+        self.compare_table.pack(fill="both", expand=True)
+        self.compare_table.tag_configure("best", background="#e7f6ed", foreground=COLORS["green"])
+        self.compare_table.tag_configure("limit", background="#fae9e8", foreground=COLORS["red"])
+        self.compare_table.tag_configure("normal", background=COLORS["surface"])
 
     def _build_guide_tab(self) -> None:
         self.guide_tab.columnconfigure(0, weight=1)
@@ -635,6 +683,7 @@ class PuzzleVisualizer:
     def _set_busy(self, busy: bool) -> None:
         self.busy = busy
         self.solve_button.configure(state="disabled" if busy else "normal")
+        self.compare_button.configure(state="disabled" if busy else "normal")
         self.stop_button.configure(state="normal" if busy else "disabled")
         self.preset_box.configure(state="disabled" if busy else "readonly")
         self.scramble_box.configure(state="disabled" if busy else "normal")
@@ -643,6 +692,127 @@ class PuzzleVisualizer:
         self.algorithm_box.configure(state="disabled" if busy else "readonly")
         self.heuristic_box.configure(state="disabled" if busy or self.algorithm_var.get() == "Breadth-first search" else "readonly")
         self._render_board()
+
+    def _start_compare(self) -> None:
+        if self.busy:
+            return
+        self._stop_playback()
+        self._clear_compare()
+        self._set_busy(True)
+        self.status_var.set("Benchmarking all 5 algorithm setups…")
+        self.compare_summary.configure(text="Running BFS, Greedy (Misplaced/Manhattan), and A* (Misplaced/Manhattan) across 3 runs each…")
+        self.notebook.select(self.compare_tab)
+        self.cancel_event = threading.Event()
+        initial_state = self.state
+        cancel_event = self.cancel_event
+
+        def work() -> None:
+            rows = compare_algorithms(
+                initial_state,
+                max_expansions=50_000,
+                timeout_sec=10.0,
+                runs=3,
+                cancel_check=cancel_event.is_set,
+            )
+            self.compare_queue.put(rows)
+
+        threading.Thread(target=work, daemon=True, name="8-puzzle-compare").start()
+        self.root.after(80, self._poll_compare)
+
+    def _poll_compare(self) -> None:
+        try:
+            rows = self.compare_queue.get_nowait()
+        except queue.Empty:
+            if self.busy:
+                self.root.after(80, self._poll_compare)
+            return
+        self._set_busy(False)
+        self.compare_rows = rows
+        self._render_compare()
+
+    def _clear_compare(self) -> None:
+        self.compare_rows = []
+        if hasattr(self, "compare_table"):
+            for item in self.compare_table.get_children():
+                self.compare_table.delete(item)
+        if hasattr(self, "compare_canvas"):
+            self.compare_canvas.delete("all")
+
+    def _render_compare(self) -> None:
+        for item in self.compare_table.get_children():
+            self.compare_table.delete(item)
+        canvas = self.compare_canvas
+        canvas.delete("all")
+        if not self.compare_rows:
+            return
+
+        optimal_lengths = [
+            row.result.solution_length
+            for row in self.compare_rows
+            if row.result.success and row.result.algorithm in ("bfs", "astar") and row.result.solution_length is not None
+        ]
+        best_len = min(optimal_lengths) if optimal_lengths else None
+        max_ms = max((row.mean_time_sec * 1000 for row in self.compare_rows), default=1.0) or 1.0
+
+        for index, row in enumerate(self.compare_rows):
+            res = row.result
+            ms = row.mean_time_sec * 1000
+            moves_str = str(res.solution_length) if res.success else "—"
+            if not res.success:
+                opt_str = "—"
+            elif res.algorithm in ("bfs", "astar"):
+                opt_str = "Optimal"
+            elif best_len is not None and res.solution_length == best_len:
+                opt_str = "Matched optimal"
+            else:
+                opt_str = "Suboptimal"
+            status_text = {
+                "success": "Solved",
+                "unsolvable": "Unsolvable",
+                "timeout": "Time limit",
+                "limit_reached": "Limit reached",
+                "cancelled": "Stopped",
+            }.get(res.status, res.status)
+            tag = "limit" if res.status in ("limit_reached", "timeout") else "best" if row.label == "A* (Manhattan)" and res.success else "normal"
+            self.compare_table.insert(
+                "",
+                "end",
+                values=(
+                    row.label,
+                    status_text,
+                    moves_str,
+                    f"{res.expanded_nodes:,}",
+                    f"{res.generated_nodes:,}",
+                    f"{ms:.3f}",
+                    opt_str,
+                ),
+                tags=(tag,),
+            )
+
+            # Draw runtime bar chart
+            y = 20 + index * 34
+            canvas.create_text(14, y + 11, text=row.label, anchor="w", fill=COLORS["ink"], font=(FONT, 9, "bold"))
+            bar_x1 = 165
+            canvas.update_idletasks()
+            bar_max_w = max(220, canvas.winfo_width() - 320)
+            bar_w = max(3, (ms / max_ms) * bar_max_w)
+            fill = COLORS["green"] if tag == "best" else COLORS["red"] if tag == "limit" else COLORS["blue"]
+            _rounded_rect(canvas, bar_x1, y + 2, bar_x1 + bar_w, y + 20, 5, fill=fill, outline="")
+            canvas.create_text(
+                bar_x1 + bar_w + 10,
+                y + 11,
+                text=f"{ms:.3f} ms · {res.expanded_nodes:,} exp",
+                anchor="w",
+                fill=COLORS["muted"],
+                font=(FONT, 9),
+            )
+
+        if not is_solvable(self.state):
+            self.compare_summary.configure(text="Unsolvable board: all 5 configurations halted at parity pre-check with 0 expansions.")
+            self.status_var.set("Comparison complete · unsolvable board")
+        else:
+            self.compare_summary.configure(text="Completed 3-run timing benchmark across all 5 configurations (E_max = 50,000, T_max = 10.0 s).")
+            self.status_var.set("Comparison complete across all 5 setups")
 
     def _show_result(self, result: SearchResult) -> None:
         optimal = "Optimal" if result.algorithm in ("astar", "bfs") else "Not guaranteed"

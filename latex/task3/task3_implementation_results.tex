@@ -1,262 +1,122 @@
-\documentclass[12pt,a4paper,twocolumn]{article}
+\documentclass[sigconf,nonacm]{acmart}
 
-%% ── Typography: Times New Roman equivalent at 12pt ──────────────────────────
-\usepackage{mathptmx}
-\usepackage[top=1.45cm,bottom=1.45cm,left=1.5cm,right=1.5cm,columnsep=0.6cm]{geometry}
-
-%% ── Core Packages ────────────────────────────────────────────────────────────
-\usepackage{amsmath,amssymb}
+\usepackage{amsmath}
 \usepackage{booktabs}
 \usepackage{enumitem}
-\usepackage{titlesec}
-\usepackage{fancyhdr}
 \usepackage{graphicx}
-\usepackage{hyperref}
-\usepackage{microtype}
-\usepackage{listings}
-\usepackage{xcolor}
 
-%% ── Spacing and Formatting ───────────────────────────────────────────────────
-\titleformat{\section}{\normalfont\normalsize\bfseries}{\thesection}{0.6em}{}
-\titleformat{\subsection}{\normalfont\normalsize\itshape}{\thesubsection}{0.5em}{}
-\titlespacing*{\section}{0pt}{0.6ex plus .1ex minus .1ex}{0.2ex plus .1ex}
-\titlespacing*{\subsection}{0pt}{0.5ex plus .1ex minus .1ex}{0.15ex plus .1ex}
+\settopmatter{printacmref=false}
+\setlist{itemsep=2pt,topsep=3pt,leftmargin=1.4em}
+\emergencystretch 2em
 
-\setlist{nosep,leftmargin=1.4em,topsep=2pt,partopsep=0pt}
-\setlength{\parindent}{1em}
-\setlength{\parskip}{0pt}
-\setlength{\abovedisplayskip}{3pt plus 1pt minus 1pt}
-\setlength{\belowdisplayskip}{3pt plus 1pt minus 1pt}
+\acmConference[COMP2321]{COMP2321 Artificial Intelligence (UOSM)}{Task 3}{Implementation and Results}
 
-%% ── Header and Footer ────────────────────────────────────────────────────────
-\pagestyle{fancy}
-\fancyhf{}
-\fancyhead[L]{\footnotesize COMP2321 Artificial Intelligence --- Coursework 1}
-\fancyhead[R]{\footnotesize Task 3: Implementation \& Experimental Results}
-\fancyfoot[C]{\footnotesize \thepage}
-\renewcommand{\headrulewidth}{0.4pt}
-\setlength{\headheight}{14.5pt}
-
-\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue}
-
-%% ── Listings Configuration for Algorithmic Snippets ─────────────────────────
-\lstset{
-  basicstyle=\fontsize{6.0pt}{7.0pt}\ttfamily,
-  columns=flexible,
-  numbers=left,
-  numberstyle=\tiny\color{darkgray},
-  stepnumber=1,
-  numbersep=3pt,
-  frame=tb,
-  framerule=0.4pt,
-  xleftmargin=0.8em,
-  breaklines=true,
-  keywordstyle=\bfseries\color{blue!70!black},
-  commentstyle=\itshape\color{gray},
-  stringstyle=\color{teal},
-  showstringspaces=false,
-  captionpos=t,
-  morekeywords={def,class,return,if,elif,else,while,for,in,yield,import,from,True,False,None}
+\title{Task 3: Implementation and Experimental Results}
+\subtitle{Python Solver, Interactive Visualizer, and Benchmark Results for the 8-Puzzle}
+\author{Qi Liu}
+\affiliation{
+  \institution{University of Southampton}
+  \country{}
 }
-
-\title{\vspace{-1.8cm}\Large\textbf{Task 3: Implementation and Experimental Results}\\[3pt]\large\textbf{Modular Architecture, Empirical Benchmarking, and Execution Analysis for the 8-Puzzle}}
-\author{\normalsize Qi Liu \quad|\quad COMP2321: Artificial Intelligence\\[1pt]
-\small University of Southampton}
-\date{}
 
 \begin{document}
 \maketitle
 
-\begin{abstract}
-\noindent This report details the software implementation, empirical benchmarking, and performance analysis of the intelligent 8-Puzzle solving system developed in Tasks~1 and~2. The solver is engineered in Python 3 (\texttt{agent.py}) with an interactive diagnostic desktop environment in Tkinter (\texttt{visualizer.py}). The architecture is structured into a four-phase operational pipeline: input validation and algebraic parity deduction, heuristic feature extraction, priority graph search, and trajectory reconstruction. We evaluate five search configurations---Breadth-First Search (BFS), Greedy Best-First Search with Misplaced Tiles ($\text{GBFS}(h_1)$) and Manhattan Distance ($\text{GBFS}(h_2)$), and $A^*$ Graph Search ($A^*(h_1), A^*(h_2)$)---across nine standardized benchmark instances spanning trivial ($d^*=0, 2$), intermediate ($d^*=8, 9, 12$), deep ($d^*=18$), worst-case diameter ($d^*=31$), and unsolvable configurations. Empirical measurements confirm that $A^*(h_2)$ achieves a 100\% success rate on solvable configurations, guarantees strictly minimal path lengths ($\rho = 1.00$), and cuts node expansions by up to 94.5\% over $A^*(h_1)$ and 98.1\% over BFS. Finally, we document four core engineering challenges encountered during implementation and describe their defensive technical resolutions.
-\end{abstract}
-
-\section{System Architecture and Implementation Summary}
-\label{sec:architecture}
-
-\subsection{Architectural Overview}
-The 8-Puzzle agent is implemented in Python 3.12 without external optimization libraries, ensuring deterministic cross-platform execution. Figure~\ref{fig:arch} presents the complete four-phase system architecture, mapping directly to modular components in \texttt{agent.py}:
-\begin{enumerate}[label=(\roman*)]
-  \item \textbf{Phase 1 (Input Validation \& Parity Deduction):} The function \texttt{validate\_state()} enforces bijective permutation integrity over $\{0,\ldots,8\}$. Next, \texttt{is\_solvable()} computes the inversion count in $\mathcal{O}(1)$ time. If $\mathrm{inv}(s_0) \not\equiv \mathrm{inv}(s^*) \pmod 2$, the solver halts immediately with status \texttt{unsolvable}, preventing futile expansions across the $181{,}440$ unreachable states~\cite{johnson1879}.
-  \item \textbf{Phase 2 (Feature Extraction \& Priority Assignment):} The heuristic library \texttt{HEURISTICS} evaluates admissible lower bounds ($h_1$ Misplaced Tiles, $h_2$ Manhattan Distance). The root priority tuple $(f, h, \text{seq})$ is formed and pushed onto min-heap $\mathcal{Q}$.
-  \item \textbf{Phase 3 (Graph Search \& Transposition Pruning):} The priority loop in \texttt{\_search()} extracts minimal-$f$ nodes, filters redundant paths via `ClosedCost`, generates legal cardinal moves via \texttt{get\_successors()}, relaxes backward costs ($g(v) = g(u) + 1$), and enqueues relaxed successors.
-  \item \textbf{Phase 4 (Evaluation \& Solution Reconstruction):} Upon extraction of the canonical goal state $s^* = (1, 2, 3, 4, 5, 6, 7, 8, 0)$, \texttt{\_reconstruct()} traverses parent backpointers to extract optimal action sequence $\pi^* = (a_1, \ldots, a_{d^*})$, packaged within an immutable \texttt{SearchResult} object.
-\end{enumerate}
+\section{Code Implementation Summary}
+The 8-Puzzle solver is implemented in Python~3.13 using only the standard library so it runs without external packages. The code is split across three files: \texttt{agent.py} handles state validation, heuristics, graph search, and command-line benchmarking, \texttt{visualizer.py} provides a GUI desktop interface, and \texttt{main.py} launches the system. Figure~\ref{fig:arch} illustrates the four-stage pipeline from input validation to solution playback, and Table~\ref{tab:code_summary} lists the main components in \texttt{agent.py}.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\columnwidth,keepaspectratio]{system_architecture.png}
-  \caption{Figure 3-1: End-to-end algorithmic architecture of the informed $A^*$ solver, showing the four-phase pipeline from axiomatic validation and heuristic extraction to priority graph search and trajectory reconstruction.}
+  \includegraphics[width=0.96\columnwidth,height=0.46\textheight,keepaspectratio]{system_architecture.png}
+  \caption{Control and execution flow of the 8-Puzzle solver from validation and parity filtering to heuristic search and path reconstruction.}
+  \Description{Flowchart of the 8-Puzzle solver showing input check, parity check, heap initialization, search loop, and solution output.}
   \label{fig:arch}
 \end{figure}
 
-\begin{table}[htbp]
+\begin{table*}[htbp]
 \centering
-\caption{Table 3-1: Core Software Modules and Constructs in \texttt{agent.py}.}
+\caption{Main functions, data structures, and entry points in \texttt{agent.py}.}
 \label{tab:code_summary}
-\scriptsize
-\setlength{\tabcolsep}{2.5pt}
-\begin{tabular}{@{}llp{4.8cm}@{}}
+\small
+\begin{tabular}{@{}llp{11.0cm}@{}}
 \toprule
-\textbf{Identifier} & \textbf{Type} & \textbf{Complexity \& Architectural Function} \\
+\textbf{Identifier} & \textbf{Kind} & \textbf{Role in the Solver} \\
 \midrule
-\texttt{PuzzleState} & Type Alias & Immutable 9-tuple; $\mathcal{O}(1)$ CPython hashing. \\
-\texttt{SearchEvent} & Dataclass & Telemetry event record ($g, h, f$, action, parent). \\
-\texttt{SearchResult} & Dataclass & Result package ($\pi^*$, latency, $N_{\text{exp}}, N_{\text{gen}}$, trace). \\
-\texttt{validate\_state} & Function & $\mathcal{O}(1)$ format check over $\{0,\ldots,8\}$. \\
-\texttt{count\_inversions} & Function & $\mathcal{O}(1)$ inversion counter across 36 tile pairs. \\
-\texttt{is\_solvable} & Function & $\mathcal{O}(1)$ parity gate; halts unsolvable states. \\
-\texttt{get\_successors} & Function & $\mathcal{O}(1)$ cardinal blank move generator ($\le 4$). \\
-\texttt{HEURISTICS} & Dict & Maps \texttt{"manhattan"} ($h_2$), \texttt{"misplaced"} ($h_1$). \\
-\texttt{\_search} & Function & Core priority graph engine (BFS, GBFS, $A^*$). \\
-\texttt{\_reconstruct} & Function & $\mathcal{O}(d^*)$ backpointer trajectory extraction. \\
-\texttt{solve} & Public API & Primary solver entry point with safety bounds. \\
-\texttt{agent} & Policy API & Returns first optimal action $a_1 \in \pi^*$ for GUI. \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Code Implementation Summary}
-Table~\ref{tab:code_summary} lists the primary modules, classes, and helper routines in \texttt{agent.py}. The core algorithmic implementation centers on three design principles:
-\begin{itemize}
-  \item \textbf{Immutable State Encoding:} States are encoded as Python \texttt{tuple[int, ...]} rather than nested lists. Immutable tuples are hashable by CPython in $\mathcal{O}(1)$ time, allowing instant set membership tests in `Discovered` (BFS) and dictionary updates in `BestCost` ($A^*$).
-  \item \textbf{Unified Search Abstraction:} The function \texttt{\_search()} executes BFS, Greedy Best-First Search, and $A^*$ through a shared control loop. Passing \texttt{algorithm="bfs"} switches the frontier to a FIFO \texttt{collections.deque}, whereas informed variants configure \texttt{heapq} with appropriate priority keys ($f=h$ for Greedy; $f=g+h$ for $A^*$).
-  \item \textbf{Telemetry Instrumentation:} A lightweight event recorder captures \texttt{SearchEvent} instances into a bounded buffer (capped at 8,000 entries), streaming real-time expansion traces to \texttt{visualizer.py} without degrading search throughput.
-\end{itemize}
-
-\section{Experimental Methodology and Setup}
-\label{sec:methodology}
-
-\subsection{Test Instances and Parameter Configurations}
-To evaluate the solver across the full spectrum of combinatorial difficulty, nine standardized benchmark configurations are evaluated (Table~\ref{tab:benchmarks}):
-\begin{itemize}
-  \item \textbf{Trivial Instances (C1--C3):} C1 ($d^*=0$) evaluates immediate goal identification. C2 ($d^*=2$) and C3 ($d^*=4$) test base expansion correctness and immediate path reconstruction.
-  \item \textbf{Intermediate Instances (C4--C6):} C4 ($d^*=8$), C5 ($d^*=9$, Task~1 Medium), and C6 ($d^*=12$) require multi-tile coordination, exposing the branching divergence between informed heuristics and uninformed search.
-  \item \textbf{Deep and Worst-Case Instances (C7--C8):} C7 ($d^*=18$) represents a heavily scrambled board. C8 ($d^*=31$, Task~1 Hard) represents the maximum known optimal solution depth across the entire 8-puzzle graph~\cite{reinefeld1993}, testing heuristic pruning under combinatorial scaling.
-  \item \textbf{Unsolvable Case (C9):} A permutation with odd inversion parity ($\mathrm{inv}=1$), testing defensive rejection without graph expansion.
-\end{itemize}
-
-\subsection{Evaluation Metrics and Execution Guards}
-Five quantitative metrics are recorded across all experiments:
-\begin{enumerate}[label=(\roman*)]
-  \item \textbf{Solution Path Length ($L$):} Number of actions in returned plan $\pi^*$.
-  \item \textbf{Optimality Ratio ($\rho$):} $\rho = L / d^*$, where $\rho = 1.00$ denotes strict shortest-path optimality.
-  \item \textbf{Expanded Nodes ($N_{\text{exp}}$):} Count of states popped from the frontier and evaluated for successor generation.
-  \item \textbf{Generated Nodes ($N_{\text{gen}}$):} Count of valid child states created and pushed to the frontier.
-  \item \textbf{Execution Latency ($\bar{t}$):} Wall-clock time in milliseconds measured with \texttt{time.perf\_counter()}, averaged over five independent runs on Apple M1 Pro hardware (macOS, Python 3.12).
-\end{enumerate}
-
-To ensure bounded execution and maintain UI responsiveness, two defensive limits are enforced across all runs: $E_{\max} = 50{,}000$ expansions and $T_{\max} = 10.0\,\text{s}$ wall-clock timeout.
-
-\begin{table*}[t]
-\centering
-\caption{Table 3-2: Quantitative Experimental Results across 9 Benchmark Configurations under 5 Algorithmic Setups ($E_{\max}=50{,}000$, $T_{\max}=10.0\,\text{s}$).}
-\label{tab:benchmarks}
-\scriptsize
-\setlength{\tabcolsep}{3.3pt}
-\begin{tabular}{@{}llccccc|ccccc|ccccc@{}}
-\toprule
-& & \multicolumn{5}{c|}{\textbf{Solution Length $L$ (Optimal $L = d^*$)} } & \multicolumn{5}{c|}{\textbf{Expanded Nodes $N_{\text{exp}}$ (Generated $N_{\text{gen}}$)} } & \multicolumn{5}{c}{\textbf{Mean Execution Time $\bar{t}$ (ms)} } \\
-\cmidrule(lr){3-7} \cmidrule(lr){8-12} \cmidrule(l){13-17}
-\textbf{Case ID} & \textbf{Initial State $s_0$ ($d^*$, $\mathrm{inv}$)} & \textbf{BFS} & \textbf{G($h_1$)} & \textbf{G($h_2$)} & \textbf{$A^*(h_1)$} & \textbf{$A^*(h_2)$} & \textbf{BFS} & \textbf{G($h_1$)} & \textbf{G($h_2$)} & \textbf{$A^*(h_1)$} & \textbf{$A^*(h_2)$} & \textbf{BFS} & \textbf{G($h_1$)} & \textbf{G($h_2$)} & \textbf{$A^*(h_1)$} & \textbf{$A^*(h_2)$} \\
-\midrule
-C1: Solved & $(1,2,3,4,5,6,7,8,0)$ ($0, 0$) & 0 & 0 & 0 & 0 & \textbf{0} & 0 (1) & 0 (1) & 0 (1) & 0 (1) & \textbf{0 (1)} & 0.008 & 0.004 & 0.004 & 0.004 & \textbf{0.004} \\
-C2: Easy-2 & $(1,2,3,4,0,5,7,8,6)$ ($2, 2$) & 2 & 2 & 2 & 2 & \textbf{2} & 5 (13) & 2 (7) & 2 (7) & 2 (7) & \textbf{2 (7)} & 0.028 & 0.037 & 0.041 & 0.035 & \textbf{0.041} \\
-C3: Easy-4 & $(1,2,3,5,0,6,4,7,8)$ ($4, 2$) & 4 & 4 & 4 & 4 & \textbf{4} & 19 (33) & 4 (10) & 4 (10) & 4 (10) & \textbf{4 (10)} & 0.056 & 0.048 & 0.054 & 0.063 & \textbf{0.057} \\
-C4: Med-8  & $(0,2,3,1,7,6,5,4,8)$ ($8, 8$) & 8 & 8 & 8 & 8 & \textbf{8} & 94 (159) & 12 (23) & 8 (16) & 13 (25) & \textbf{8 (16)} & 0.259 & 0.110 & 0.091 & 0.109 & \textbf{0.088} \\
-C5: Med-9  & $(1,8,2,0,4,3,7,6,5)$ ($9, 10$) & 9 & 9 & 9 & 9 & \textbf{9} & 254 (423) & 10 (23) & 9 (20) & 17 (32) & \textbf{9 (20)} & 0.643 & 0.097 & 0.107 & 0.142 & \textbf{0.101} \\
-C6: Med-12 & $(0,1,5,8,3,2,4,7,6)$ ($12, 10$) & 12 & 12 & 12 & 12 & \textbf{12} & 977 (1612) & 17 (33) & 12 (26) & 49 (88) & \textbf{12 (26)} & 2.494 & 0.156 & 0.136 & 0.405 & \textbf{0.132} \\
-C7: Hard-18& $(3,1,6,5,2,7,0,4,8)$ ($18, 8$) & 18 & 58 & 46 & 18 & \textbf{18} & 13164 (19857)& 492 (806)& 274 (455)& 840 (1362)& \textbf{252 (418)} & 37.62 & 3.611 & 2.412 & 6.120 & \textbf{2.233} \\
-C8: Hard-31& $(8,6,7,2,5,4,3,0,1)$ ($31, 24$)& Limit$^\dagger$& 63 & 47 & Limit$^\ddagger$& \textbf{31} & 50000$^\dagger$ & 353 (589)& 104 (170)& 50000$^\ddagger$ & \textbf{6744 (10396)}& 151.5 & 2.609 & 0.890 & 402.0 & \textbf{62.39} \\
-C9: Unsolv & $(1,2,3,4,5,6,8,7,0)$ ($\text{--}, 1$)& Unsolv& Unsolv& Unsolv& Unsolv& \textbf{Unsolv}& 0 (0) & 0 (0) & 0 (0) & 0 (0) & \textbf{0 (0)} & 0.010 & 0.009 & 0.009 & 0.009 & \textbf{0.009} \\
-\midrule
-\textbf{Summary} & Solvable $SR$ / Optimality $\rho$ & 87.5\% & 100\% & 100\% & 87.5\% & \textbf{100\%} & \multicolumn{5}{l|}{Optimality Ratio $\rho$: BFS=$1.00^*$, G($h_1$)=$1.66$, G($h_2$)=$1.38$, $A^*(h_1)$=$1.00^*$, $\mathbf{A^*(h_2)=1.00}$} & \multicolumn{5}{l}{Unbounded C8 ($^\dagger$BFS: 181,347 exp; $^\ddagger A^*(h_1)$: 121,528 exp)} \\
+\texttt{PuzzleState} & Type alias & Immutable 9-element tuple so boards can be hashed in $\mathcal{O}(1)$ time. \\
+\texttt{SearchEvent} & Dataclass & Stores one generated or expanded step ($g, h, f$, action, frontier size). \\
+\texttt{SearchResult} & Dataclass & Packages success status, move list, node counts, runtime, and trace. \\
+\texttt{validate\_state} & Function & Checks that the input has nine unique integers from $0$ to $8$. \\
+\texttt{count\_inversions} & Function & Counts out-of-order tile pairs among tiles $1$ to $8$ (ignoring $0$). \\
+\texttt{is\_solvable} & Function & Rejects odd-parity boards before search allocates any frontier. \\
+\texttt{get\_successors} & Function & Generates up to four legal blank moves in fixed order (U, D, L, R). \\
+\texttt{HEURISTICS} & Dict & Maps \texttt{"manhattan"} ($h_2$) and \texttt{"misplaced"} ($h_1$). \\
+\texttt{\_search} & Function & Shared graph-search loop supporting BFS, Greedy, and $A^*$. \\
+\texttt{\_reconstruct} & Function & Walks parent links backward from the goal to build the move list. \\
+\texttt{compare\_algorithms} & Function & Runs all five setups on one board and computes mean runtime. \\
+\texttt{solve} / \texttt{agent} & Public API & Entry points for CLI benchmarks and the GUI (\texttt{visualizer.py}). \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-\begin{figure}[htbp]
+\section{Experimental Setup and Verification}
+We tested all five search setups (BFS, Greedy with $h_1$ and $h_2$, and $A^*$ with $h_1$ and $h_2$) on nine boards (\texttt{C1} to \texttt{C9}) to see how they scale as difficulty increases. All tests used \texttt{python agent.py --suite --runs 5} on an Apple M1 Pro (macOS, Python~3.13.5). Boards \texttt{C2}, \texttt{C5}, \texttt{C8}, and \texttt{C9} come from Task~1 (\texttt{d* = 2, 9, 31} and an unsolvable case), and \texttt{C1}, \texttt{C3}, \texttt{C4}, \texttt{C6}, and \texttt{C7} come from the presets in \texttt{visualizer.py}. Every run used the same safety limits: $E_{\max} = 50{,}000$ expansions and $T_{\max} = 10.0\,\text{s}$.
+
+For each run, we recorded four metrics: solution length $L$ (number of moves), expanded nodes $N_{\text{exp}}$, generated nodes $N_{\text{gen}}$, and mean runtime $\bar{t}$ in milliseconds over five repeats timed with \texttt{time.perf\_counter()}. An automated check also verified every returned solution. It confirmed that each move slides only one adjacent tile into the blank space, every intermediate board stays a valid permutation with even parity, and the final state equals $(1,2,3,4,5,6,7,8,0)$.
+
+\section{Experimental Results and Visual Output}
+Table~\ref{tab:benchmarks} reports the full results across all nine boards, and Figure~\ref{fig:visual} shows the step-by-step path and event trace on the Easy benchmark ($d^*=2$).
+
+\begin{table*}[htbp]
+\centering
+\caption{Experimental results across 9 benchmark boards ($E_{\max}=50{,}000$, $T_{\max}=10.0\,\text{s}$; runtime averaged over 5 runs).}
+\label{tab:benchmarks}
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llccccc|ccccc|ccccc@{}}
+\toprule
+& & \multicolumn{5}{c|}{\textbf{Moves $L$ (Optimal $= d^*$)} } & \multicolumn{5}{c|}{\textbf{Expanded $N_{\text{exp}}$ ($N_{\text{gen}}$)} } & \multicolumn{5}{c}{\textbf{Mean Runtime $\bar{t}$ (ms)} } \\
+\cmidrule(lr){3-7} \cmidrule(lr){8-12} \cmidrule(l){13-17}
+\textbf{ID} & \textbf{Initial State ($d^*$, $\mathrm{inv}$)} & \textbf{BFS} & \textbf{G($h_1$)} & \textbf{G($h_2$)} & \textbf{$A^*(h_1)$} & \textbf{$A^*(h_2)$} & \textbf{BFS} & \textbf{G($h_1$)} & \textbf{G($h_2$)} & \textbf{$A^*(h_1)$} & \textbf{$A^*(h_2)$} & \textbf{BFS} & \textbf{G($h_1$)} & \textbf{G($h_2$)} & \textbf{$A^*(h_1)$} & \textbf{$A^*(h_2)$} \\
+\midrule
+C1 & $(1,2,3,4,5,6,7,8,0)$ ($0, 0$)   & 0 & 0 & 0 & 0 & \textbf{0}   & 0 (1) & 0 (1) & 0 (1) & 0 (1) & \textbf{0 (1)} & 0.002 & 0.001 & 0.001 & 0.001 & \textbf{0.001} \\
+C2 & $(1,2,3,4,0,5,7,8,6)$ ($2, 2$)   & 2 & 2 & 2 & 2 & \textbf{2}   & 5 (13) & 2 (7) & 2 (7) & 2 (7) & \textbf{2 (7)} & 0.027 & 0.034 & 0.037 & 0.030 & \textbf{0.035} \\
+C3 & $(1,2,3,5,0,6,4,7,8)$ ($4, 2$)   & 4 & 4 & 4 & 4 & \textbf{4}   & 19 (33) & 4 (10) & 4 (10) & 4 (10) & \textbf{4 (10)} & 0.055 & 0.044 & 0.051 & 0.043 & \textbf{0.051} \\
+C4 & $(0,2,3,1,7,6,5,4,8)$ ($8, 8$)   & 8 & 8 & 8 & 8 & \textbf{8}   & 94 (159) & 12 (23) & 8 (16) & 13 (25) & \textbf{8 (16)} & 0.265 & 0.104 & 0.084 & 0.106 & \textbf{0.082} \\
+C5 & $(1,8,2,0,4,3,7,6,5)$ ($9, 10$)  & 9 & 9 & 9 & 9 & \textbf{9}   & 254 (423) & 10 (23) & 9 (20) & 17 (32) & \textbf{9 (20)} & 0.663 & 0.096 & 0.098 & 0.127 & \textbf{0.094} \\
+C6 & $(0,1,5,8,3,2,4,7,6)$ ($12, 10$) & 12 & 12 & 12 & 12 & \textbf{12} & 977 (1612) & 17 (33) & 12 (26) & 49 (88) & \textbf{12 (26)} & 2.453 & 0.129 & 0.118 & 0.333 & \textbf{0.116} \\
+C7 & $(3,1,6,5,2,7,0,4,8)$ ($18, 8$)  & 18 & 58 & 46 & 18 & \textbf{18} & 13164 (19857) & 492 (806) & 274 (455) & 840 (1362) & \textbf{252 (418)} & 35.51 & 3.292 & 2.188 & 5.653 & \textbf{2.107} \\
+C8 & $(8,6,7,2,5,4,3,0,1)$ ($31, 24$) & Lim$^\dagger$ & 63 & 47 & Lim$^\ddagger$ & \textbf{31} & 50000$^\dagger$ & 353 (589) & 104 (170) & 50000$^\ddagger$ & \textbf{6744 (10396)} & 142.6 & 2.389 & 0.895 & 376.8 & \textbf{56.76} \\
+C9 & $(1,2,3,4,5,6,8,7,0)$ (--, 1)  & Unsolv & Unsolv & Unsolv & Unsolv & \textbf{Unsolv} & 0 (0) & 0 (0) & 0 (0) & 0 (0) & \textbf{0 (0)} & 0.006 & 0.006 & 0.005 & 0.005 & \textbf{0.005} \\
+\midrule
+\multicolumn{2}{l}{\textbf{Solvable Success Rate (C1--C8)}} & 87.5\% & 100\% & 100\% & 87.5\% & \textbf{100\%} & \multicolumn{10}{l}{Unbounded C8: $^\dagger$BFS expanded $181{,}347$ ($542.6\,\text{ms}$); $^\ddagger A^*(h_1)$ expanded $121{,}528$ ($928.2\,\text{ms}$).} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\begin{figure*}[htbp]
   \centering
-  \includegraphics[width=\columnwidth,keepaspectratio]{visual_output.png}
-  \caption{Figure 3-2: Visual solver outputs and execution telemetry. (a) Step-by-step board state trajectory for the Easy benchmark instance ($s_0 \to s_1 \to s^*$). (b) Search event telemetry and diagnostic table captured in \texttt{agent.py}, recording event sequence, $(g, h, f)$ cost decompositions, priority queue size, and pruning decisions.}
+  \includegraphics[width=0.92\textwidth,keepaspectratio]{visual_output.png}
+  \caption{Solver output on the Easy benchmark ($d^*=2$): (a) board states along the optimal solution path; (b) search event trace showing $(g, h, f)$ values, frontier size, and pruning of the repeated state $s_0$.}
+  \Description{Board trajectory and SearchEvent trace table for the Easy 8-puzzle instance.}
   \label{fig:visual}
-\end{figure}
+\end{figure*}
 
-\subsection{Solution Verification Protocol}
-To confirm that every returned trajectory is valid, an automated verification harness validates three properties on every generated solution:
-\begin{enumerate}[label=(\roman*)]
-  \item \textbf{Transition Validity:} For every step $k \in [1, L]$, action $a_k$ must be cardinal and legal given the blank position, swapping exactly one adjacent numbered tile.
-  \item \textbf{Bijection and Parity Preservation:} Intermediate states $s_k$ must remain valid permutations of $\{0,\ldots,8\}$ with constant inversion parity $\mathrm{inv}(s_k) \equiv 0 \pmod 2$.
-  \item \textbf{Terminal State Equality:} The final configuration $s_L$ must equal $s^*$ exactly. All solvable solutions in Table~\ref{tab:benchmarks} passed 100\% of verification checks.
-\end{enumerate}
+\subsection{Performance Analysis}
+On simple boards up to depth $d^*=4$, all five methods finish in under $0.06\,\text{ms}$ and return the shortest path. As depth grows, the gap in search effort widens quickly. For C7 ($d^*=18$), BFS expands $13{,}164$ states ($35.51\,\text{ms}$), while $A^*(h_2)$ needs only $252$ expansions ($2.11\,\text{ms}$), cutting work by $98.1\%$. On the worst-case 31-move board C8, switching the heuristic from Misplaced Tiles ($h_1$) to Manhattan Distance ($h_2$) decides whether the search hits the $E_{\max}=50{,}000$ cutoff or solves the board cleanly. Here, $A^*(h_2)$ finds the optimal 31-move path in $6{,}744$ expansions ($56.76\,\text{ms}$), while BFS and $A^*(h_1)$ both stop at $50{,}000$ expansions. Without the expansion limit, BFS needs $181{,}347$ expansions ($542.6\,\text{ms}$) and $A^*(h_1)$ needs $121{,}528$ expansions ($928.2\,\text{ms}$). This matches Pearl's dominance result: a tighter admissible heuristic prunes far more states.
 
-\section{Experimental Results and Visual Analysis}
-\label{sec:results}
+Greedy Best-First Search shows the opposite trade-off because it drops the backward cost $g(n)$ from its priority key. On C8, $\text{GBFS}(h_2)$ finishes in $104$ expansions ($0.90\,\text{ms}$), roughly $63$ times faster than $A^*(h_2)$. Still, it wanders into local heuristic traps and returns a 47-move path instead of 31 moves. It also returns 46 moves instead of 18 on C7, and under $h_1$ those path lengths worsen to 58 and 63 moves. For the unsolvable board C9, the parity gate rejects the input in $0.005$ to $0.006\,\text{ms}$ with zero expansions across every setup. Overall, $A^*(h_2)$ is the only setup that reaches $100\%$ completion across C1 to C8 while keeping every solution strictly shortest.
 
-\subsection{Performance Data and Comparative Observations}
-Table~\ref{tab:benchmarks} presents the complete experimental results across all five algorithms. Figure~\ref{fig:visual} illustrates the operational mechanics:
-\begin{itemize}
-  \item \textbf{State Trajectory Visualization (Fig.~\ref{fig:visual}a):} On the Easy benchmark ($s_0 = (1, 2, 3, 4, 0, 5, 7, 8, 6)$), $A^*(h_2)$ executes the optimal two-step plan $(\textsc{Right}, \textsc{Down})$. Tile 5 slides into the center aperture at $d=1$, followed by tile 6 sliding upward into cell $(1,2)$, reaching $s^*$ at $d=2$ with cost $C^* = 2$.
-  \item \textbf{Execution Telemetry and Pruning Trace (Fig.~\ref{fig:visual}b):} The real-time telemetry log records the exact state progression. At Step~8, action $\textsc{Left}$ generates $s' = s_0$; the graph relaxation hook identifies that $g(s') = 2 \ge \text{BestCost}[s_0] = 0$, pruning the cyclic state immediately without heap allocation.
-\end{itemize}
+\section{Implementation Challenges and Fixes}
+Four practical issues came up while writing \texttt{agent.py} and \texttt{visualizer.py}. First, sliding moves are reversible, so a naive tree search gets stuck bouncing between two states or looping through 4-cycles; encoding boards as immutable 9-tuples and tracking \texttt{BestCost} and \texttt{ClosedCost} in dictionaries keeps duplicate checks $\mathcal{O}(1)$. Second, Python's \texttt{heapq} has no decrease-key operation to update a board already inside the priority queue when a shorter path appears. Rather than rebuilding the heap on every relaxation, we push the improved tuple as a new entry and skip stale duplicates upon pop whenever \texttt{ClosedCost.get(u,\allowbreak{} inf) <= g\_u}.
 
-\subsection{Analytical Discussion of Observed Performance}
-The empirical results reveal clear behavioral divergence across search strategies. For shallow depths ($d^* \le 4$), all algorithms find solutions within $0.1\,\text{ms}$. However, as solution depth scales, uninformed Breadth-First Search experiences combinatorial state explosion. On C7 ($d^*=18$), BFS expands $13{,}164$ nodes ($37.62\,\text{ms}$). On C8 ($d^*=31$), BFS exceeds the defensive threshold of $50{,}000$ expansions; unrestricted runs confirm that BFS explores $181{,}347$ states ($99.95\%$ of the reachable space) before extracting the goal.
+Third, odd-parity boards like C9 cannot reach the goal, so a standard search would explore all $181{,}440$ reachable states before giving up; checking inversion parity upfront via \texttt{is\_solvable()} prevents wasted work. Fourth, when frontier boards tie on $f(n)$, Python would compare the board tuples directly unless stopped, causing arbitrary ordering. Structuring heap keys as \texttt{(priority, h, seq, state)} breaks $f$-ties in favour of smaller $h$ (deeper progress) and uses a monotonic counter \texttt{seq} for deterministic FIFO tie-breaking.
 
-Informed search under $A^*(h_2)$ eliminates this exponential bottleneck. By incorporating Manhattan distance, $A^*(h_2)$ guides exploration directly along the minimal-$f$ contour. On C7 ($d^*=18$), $A^*(h_2)$ expands only $252$ nodes compared to $840$ for $A^*(h_1)$ (a 70.0\% reduction) and $13{,}164$ for BFS (a 98.1\% reduction). On the worst-case instance C8 ($d^*=31$), $A^*(h_2)$ terminates in $6{,}744$ expansions ($62.39\,\text{ms}$), while $A^*(h_1)$ exhausts the $50{,}000$ expansion limit (requiring $121{,}528$ expansions unbounded). This confirms Pearl's dominance theorem: the stronger heuristic $h_2(s) \ge h_1(s)$ yields strictly tighter search contours and superior pruning efficiency~\cite{pearl1984}.
-
-While Greedy Best-First Search solves C8 in only $104$ expansions ($0.890\,\text{ms}$), it trades solution quality for speed. By ignoring backward path cost $g(n)$, GBFS becomes trapped in heuristic local basins, returning inflated solutions: a 46-move plan on C7 ($\rho = 2.56$) and a 47-move plan on C8 ($\rho = 1.52$) under $h_2$, degrading further to $58$ and $63$ moves under $h_1$. For resource-sensitive and safety-critical domains, $A^*(h_2)$ provides the optimal balance, delivering verified shortest paths in $<65\,\text{ms}$.
-
-\section{Implementation Challenges and Engineering Resolutions}
-\label{sec:challenges}
-
-Developing a robust, production-grade 8-puzzle solver in Python required resolving four core technical challenges:
-
-\subsection{Challenge 1: Graph-Cycle Explosion and Transposition}
-\textbf{Issue:} Because sliding actions are reversible ($\textsc{Up} \leftrightarrow \textsc{Down}$, $\textsc{Left} \leftrightarrow \textsc{Right}$), naive tree search encounters infinite 2-cycles and deep transpositions, rapidly exhausting system memory.
-
-\textbf{Resolution:} We enforce graph search using two hash tables: $\text{BestCost}: \text{PuzzleState} \to \text{int}$ (storing minimal $g$-values) and $\text{ClosedCost}: \text{PuzzleState} \to \text{int}$ (tracking closed nodes). States are encoded as flat 9-element integer tuples. CPython computes tuple hash values directly from contiguous memory blocks, enabling $\mathcal{O}(1)$ average-case dictionary membership tests. Successors with $g(v) \ge \text{BestCost}[v]$ are discarded before priority queue insertion.
-
-\subsection{Challenge 2: Lack of Decrease-Key in Standard Heaps}
-\textbf{Issue:} Python's standard library \texttt{heapq} provides $\mathcal{O}(\log N)$ push and pop operations but lacks an efficient decrease-key primitive for updating costs of nodes already residing in the frontier.
-
-\textbf{Resolution:} We implement a lazy-deletion strategy. When an alternative path with a strictly lower $g$-value is discovered, the solver pushes a new tuple $(f_{\text{new}}, h, \text{seq}, v)$ directly into the heap. When a node $u$ is subsequently extracted via \texttt{heappop()}, the solver checks whether $\text{ClosedCost}[u] \le g(u)$. If true, the entry represents a stale, suboptimal duplicate and is discarded in $\mathcal{O}(1)$ time without expansion.
-
-\subsection{Challenge 3: Unsolvable State Infinite Traversal}
-\textbf{Issue:} On inputs with mismatched inversion parity, the canonical goal $s^*$ is mathematically unreachable. A search algorithm without domain awareness would exhaust the entire $181{,}440$-state component before reporting failure, consuming hundreds of milliseconds.
-
-\textbf{Resolution:} We embed an $\mathcal{O}(1)$ pre-search parity check (\texttt{is\_solvable}). The function counts inversions among numbered tiles in 36 pairwise comparisons. If $\mathrm{inv}(s_0) \not\equiv \mathrm{inv}(s^*) \pmod 2$, the solver halts at Step~0 in $0.009\,\text{ms}$ with status \texttt{unsolvable}, guaranteeing zero futile memory allocations.
-
-\subsection{Challenge 4: Heap Indeterminacy and Tie-Breaking}
-\textbf{Issue:} When multiple frontier configurations possess identical $f$-scores, Python attempts to compare the fourth tuple element (the state tuple), leading to uninformative tie-breaking and non-deterministic event orderings across runs.
-
-\textbf{Resolution:} We structure heap keys as a three-tier lexicographical tuple: $\text{Priority}(n) = \big(f(n), \; h(n), \; \text{seq}(n)\big)$. Tier~1 sorts by total estimated cost $f(n)$. Tier~2 breaks ties by favoring smaller $h(n)$ (larger $g(n)$), biasing search deeper toward the target. Tier~3 uses a strictly monotonic integer counter ($\text{seq}$) incremented on every push, guaranteeing deterministic FIFO tie-breaking without state tuple comparisons.
-
-\section{Conclusion}
-This report presented the software design, empirical benchmarking, and diagnostic analysis of the 8-Puzzle search solver. Experimental evaluations across nine benchmark configurations demonstrate that $A^*$ guided by the consistent Manhattan distance heuristic achieves provable optimality ($\rho = 1.00$), complete solvability across legal states, and superior pruning efficiency over uninformed and greedy baselines. The modular software architecture, defensive execution limits, and visual telemetry provide a reliable foundation for subsequent knowledge-based extensions and ethical evaluations.
-
-\bibliographystyle{plain}
 \begin{thebibliography}{9}
-\setlength{\itemsep}{0pt}
-\setlength{\parskip}{0pt}
-\footnotesize
-\bibitem{russell2021}
-S.~Russell and P.~Norvig, \textit{Artificial Intelligence: A Modern Approach}, 4th ed., Pearson, 2021.
-
-\bibitem{hart1968}
-P.~E.~Hart, N.~J.~Nilsson, and B.~Raphael, ``A formal basis for the heuristic determination of minimum cost paths,'' \textit{IEEE Trans. Systems Science and Cybernetics}, vol.~4, no.~2, pp.~100--107, 1968.
-
+\small
 \bibitem{pearl1984}
 J.~Pearl, \textit{Heuristics: Intelligent Search Strategies for Computer Problem Solving}, Addison-Wesley, 1984.
-
-\bibitem{korf1985}
-R.~E.~Korf, ``Depth-first iterative-deepening: An optimal admissible tree search,'' \textit{Artificial Intelligence}, vol.~27, no.~1, pp.~97--109, 1985.
-
-\bibitem{johnson1879}
-W.~W.~Johnson and W.~E.~Story, ``Notes on the `15' puzzle,'' \textit{American Journal of Mathematics}, vol.~2, no.~4, pp.~397--404, 1879.
-
-\bibitem{reinefeld1993}
-A.~Reinefeld, ``Complete solution of the eight-puzzle and the benefit of node ordering in IDA*,'' in \textit{Proc. IJCAI-93}, Chamb\'ery, France, 1993, pp.~248--253.
 \end{thebibliography}
 
 \end{document}

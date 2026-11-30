@@ -2,42 +2,29 @@
 \providecommand\hyper@newdestlabel[2]{}
 \providecommand\HyField@AuxAddToFields[1]{}
 \providecommand\HyField@AuxAddToCoFields[2]{}
-\citation{johnson1879}
-\@writefile{toc}{\contentsline {section}{\numberline {1}System Architecture and Implementation Summary}{1}{section.1}\protected@file@percent }
-\newlabel{sec:architecture}{{1}{1}{System Architecture and Implementation Summary}{section.1}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {1.1}Architectural Overview}{1}{subsection.1.1}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Figure 3-1: End-to-end algorithmic architecture of the informed $A^*$ solver, showing the four-phase pipeline from axiomatic validation and heuristic extraction to priority graph search and trajectory reconstruction.}}{1}{figure.1}\protected@file@percent }
-\newlabel{fig:arch}{{1}{1}{Figure 3-1: End-to-end algorithmic architecture of the informed $A^*$ solver, showing the four-phase pipeline from axiomatic validation and heuristic extraction to priority graph search and trajectory reconstruction}{figure.1}{}}
-\citation{reinefeld1993}
-\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Table 3-1: Core Software Modules and Constructs in \texttt  {agent.py}.}}{2}{table.1}\protected@file@percent }
-\newlabel{tab:code_summary}{{1}{2}{Table 3-1: Core Software Modules and Constructs in \texttt {agent.py}}{table.1}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {1.2}Code Implementation Summary}{2}{subsection.1.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {2}Experimental Methodology and Setup}{2}{section.2}\protected@file@percent }
-\newlabel{sec:methodology}{{2}{2}{Experimental Methodology and Setup}{section.2}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Test Instances and Parameter Configurations}{2}{subsection.2.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Evaluation Metrics and Execution Guards}{2}{subsection.2.2}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Figure 3-2: Visual solver outputs and execution telemetry. (a) Step-by-step board state trajectory for the Easy benchmark instance ($s_0 \to s_1 \to s^*$). (b) Search event telemetry and diagnostic table captured in \texttt  {agent.py}, recording event sequence, $(g, h, f)$ cost decompositions, priority queue size, and pruning decisions.}}{2}{figure.2}\protected@file@percent }
-\newlabel{fig:visual}{{2}{2}{Figure 3-2: Visual solver outputs and execution telemetry. (a) Step-by-step board state trajectory for the Easy benchmark instance ($s_0 \to s_1 \to s^*$). (b) Search event telemetry and diagnostic table captured in \texttt {agent.py}, recording event sequence, $(g, h, f)$ cost decompositions, priority queue size, and pruning decisions}{figure.2}{}}
-\citation{pearl1984}
-\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Table 3-2: Quantitative Experimental Results across 9 Benchmark Configurations under 5 Algorithmic Setups ($E_{\max }=50{,}000$, $T_{\max }=10.0\,\text  {s}$).}}{3}{table.2}\protected@file@percent }
-\newlabel{tab:benchmarks}{{2}{3}{Table 3-2: Quantitative Experimental Results across 9 Benchmark Configurations under 5 Algorithmic Setups ($E_{\max }=50{,}000$, $T_{\max }=10.0\,\text {s}$)}{table.2}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}Solution Verification Protocol}{3}{subsection.2.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {3}Experimental Results and Visual Analysis}{3}{section.3}\protected@file@percent }
-\newlabel{sec:results}{{3}{3}{Experimental Results and Visual Analysis}{section.3}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Performance Data and Comparative Observations}{3}{subsection.3.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Analytical Discussion of Observed Performance}{3}{subsection.3.2}\protected@file@percent }
-\bibstyle{plain}
-\bibcite{russell2021}{1}
-\bibcite{hart1968}{2}
-\bibcite{pearl1984}{3}
-\bibcite{korf1985}{4}
-\bibcite{johnson1879}{5}
-\bibcite{reinefeld1993}{6}
-\@writefile{toc}{\contentsline {section}{\numberline {4}Implementation Challenges and Engineering Resolutions}{4}{section.4}\protected@file@percent }
-\newlabel{sec:challenges}{{4}{4}{Implementation Challenges and Engineering Resolutions}{section.4}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Challenge 1: Graph-Cycle Explosion and Transposition}{4}{subsection.4.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Challenge 2: Lack of Decrease-Key in Standard Heaps}{4}{subsection.4.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Challenge 3: Unsolvable State Infinite Traversal}{4}{subsection.4.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}Challenge 4: Heap Indeterminacy and Tie-Breaking}{4}{subsection.4.4}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {5}Conclusion}{4}{section.5}\protected@file@percent }
-\gdef \@abspage@last{4}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Code Implementation Summary}{1}{section.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Control and execution flow of the 8-Puzzle solver from validation and parity filtering to heuristic search and path reconstruction.}}{1}{figure.caption.1}\protected@file@percent }
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{fig:arch}{{1}{1}{Control and execution flow of the 8-Puzzle solver from validation and parity filtering to heuristic search and path reconstruction}{figure.caption.1}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {2}Experimental Setup and Verification}{1}{section.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {3}Experimental Results and Visual Output}{1}{section.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Performance Analysis}{1}{subsection.3.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {4}Implementation Challenges and Fixes}{1}{section.4}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Main functions, data structures, and entry points in \texttt  {agent.py}.}}{2}{table.caption.2}\protected@file@percent }
+\newlabel{tab:code_summary}{{1}{2}{Main functions, data structures, and entry points in \texttt {agent.py}}{table.caption.2}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Experimental results across 9 benchmark boards ($E_{\max }=50{,}000$, $T_{\max }=10.0\,\text  {s}$; runtime averaged over 5 runs).}}{2}{table.caption.3}\protected@file@percent }
+\newlabel{tab:benchmarks}{{2}{2}{Experimental results across 9 benchmark boards ($E_{\max }=50{,}000$, $T_{\max }=10.0\,\text {s}$; runtime averaged over 5 runs)}{table.caption.3}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Solver output on the Easy benchmark ($d^*=2$): (a) board states along the optimal solution path; (b) search event trace showing $(g, h, f)$ values, frontier size, and pruning of the repeated state $s_0$.}}{2}{figure.caption.4}\protected@file@percent }
+\newlabel{fig:visual}{{2}{2}{Solver output on the Easy benchmark ($d^*=2$): (a) board states along the optimal solution path; (b) search event trace showing $(g, h, f)$ values, frontier size, and pruning of the repeated state $s_0$}{figure.caption.4}{}}
+\bibcite{pearl1984}{{1}{}{{}}{{}}}
+\newlabel{tocindent-1}{0pt}
+\newlabel{tocindent0}{0pt}
+\newlabel{tocindent1}{4.185pt}
+\newlabel{tocindent2}{10.34999pt}
+\newlabel{tocindent3}{0pt}
+\newlabel{tocindent4}{0pt}
+\newlabel{tocindent5}{0pt}
+\providecommand\NAT@force@numbers{}\NAT@force@numbers
+\@writefile{toc}{\contentsline {section}{References}{3}{section*.6}\protected@file@percent }
+\newlabel{TotPages}{{3}{3}{}{page.3}{}}
+\gdef \@abspage@last{3}

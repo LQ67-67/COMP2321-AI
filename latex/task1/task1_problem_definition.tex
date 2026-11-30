@@ -1,223 +1,129 @@
-\documentclass[12pt,a4paper,twocolumn]{article}
+\documentclass[sigconf,nonacm]{acmart}
 
-%% ── Typography: Times New Roman equivalent at 12pt ──────────────────────────
-\usepackage{mathptmx}
-\usepackage[top=1.6cm,bottom=1.6cm,left=1.6cm,right=1.6cm,columnsep=0.6cm]{geometry}
-
-%% ── Core Packages ────────────────────────────────────────────────────────────
-\usepackage{amsmath,amssymb}
+\usepackage{amsmath}
 \usepackage{booktabs}
 \usepackage{enumitem}
-\usepackage{titlesec}
-\usepackage{fancyhdr}
-\usepackage{hyperref}
-\usepackage{microtype}
+\usepackage{graphicx}
 
-%% ── Spacing and Formatting ───────────────────────────────────────────────────
-\titleformat{\section}{\normalfont\normalsize\bfseries}{\thesection}{0.6em}{}
-\titleformat{\subsection}{\normalfont\normalsize\itshape}{\thesubsection}{0.5em}{}
-\titlespacing*{\section}{0pt}{0.8ex plus .1ex minus .1ex}{0.3ex plus .1ex}
-\titlespacing*{\subsection}{0pt}{0.6ex plus .1ex minus .1ex}{0.2ex plus .1ex}
+\settopmatter{printacmref=false}
+\setlist{itemsep=2pt,topsep=3pt,leftmargin=1.4em}
+\emergencystretch 2em
 
-\setlist{nosep,leftmargin=1.4em,topsep=2pt,partopsep=0pt}
-\setlength{\parindent}{1em}
-\setlength{\parskip}{0pt}
-\setlength{\abovedisplayskip}{4pt plus 1pt minus 1pt}
-\setlength{\belowdisplayskip}{4pt plus 1pt minus 1pt}
+\acmConference[COMP2321]{COMP2321 Artificial Intelligence (UOSM)}{Task 1}{Problem Definition}
 
-%% ── Header and Footer ────────────────────────────────────────────────────────
-\pagestyle{fancy}
-\fancyhf{}
-\fancyhead[L]{\footnotesize COMP2321 Artificial Intelligence --- Coursework 1}
-\fancyhead[R]{\footnotesize Task 1: Problem Definition}
-\fancyfoot[C]{\footnotesize \thepage}
-\renewcommand{\headrulewidth}{0.4pt}
-\setlength{\headheight}{14.5pt}
-
-\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue}
-
-\title{\vspace{-1.5cm}\Large\textbf{Task 1: Problem Definition and Environment Design}\\[3pt]\large\textbf{Formulation and Characterisation of the 8-Puzzle Problem}}
-\author{\normalsize Qi Liu \quad|\quad COMP2321: Artificial Intelligence\\[1pt]
-\small University of Southampton}
-\date{}
+\title{Task 1: Problem Definition and Environment Design}
+\subtitle{Solving the 8-Puzzle Problem}
+\author{Qi Liu}
+\affiliation{
+  \institution{University of Southampton}
+  \country{}
+}
 
 \begin{document}
 \maketitle
 
-\begin{abstract}
-\noindent This report formally formulates the 8-Puzzle as a state-space search problem within classical Artificial Intelligence. The problem is rigorously specified through its formal state representation, valid initial and goal configurations, legal action space, and deterministic transition function. The task environment is characterized across all canonical dimensions as fully observable, deterministic, discrete, single-agent, sequential, and static. Furthermore, a complete structural specification for the state-space search tree and agent--environment interaction cycle is provided. Benchmark instances spanning trivial ($d^*=2$), intermediate ($d^*=9$), and maximum diameter ($d^*=31$) complexity are established, alongside operational assumptions and boundary limitations, establishing a principled foundation for subsequent algorithmic design and empirical evaluation.
-\end{abstract}
-
 \section{Introduction}
-The 8-Puzzle is a seminal combinatorial problem in Artificial Intelligence used extensively to benchmark uninformed and heuristic search algorithms~\cite{russell2021}. Operating on a $3 \times 3$ grid with eight numbered sliding tiles and a single blank aperture, the agent must navigate from an arbitrary initial configuration to a designated goal configuration via orthogonal sliding movements. The combinatorial permutation space of $9! = 362{,}880$ states is partitioned by permutation parity into two disconnected equivalence classes of $181{,}440$ reachable states each~\cite{johnson1879}. This paper provides the formal problem definition, environmental taxonomy, state-space diagram specification, benchmark test suite, and operational constraints for the 8-Puzzle.
+For this coursework, I selected the 8-Puzzle problem. The puzzle is played on a $3 \times 3$ grid with eight numbered tiles ($1$ to $8$) and one empty slot, usually called the blank space and written as $0$. Starting from a mixed-up board, the agent slides one tile at a time into the blank space until the tiles sit in order from $1$ to $8$ with the blank at the bottom right. Even though there are $9! = 362{,}880$ ways to arrange nine numbers on the grid, half of them can never reach the goal because legal moves preserve inversion parity~\cite{johnson1879}. This leaves $181{,}440$ reachable states in each half. This report defines the 8-Puzzle formally as a state-space search problem, describes its environment and rules, shows an example search tree, and sets up the test boards and assumptions used in later tasks.
 
 \section{Formal Problem Definition}
-\label{sec:formal}
-The 8-Puzzle is formulated as a 6-tuple search problem $\mathcal{P} = \langle S, s_0, A, T, G, c \rangle$:
+The 8-Puzzle can be written as a 6-tuple search problem $\mathcal{P} = \langle S, s_0, A, T, G, c \rangle$. Each part is defined below so that the problem maps directly to the Python solver in \texttt{agent.py}.
 
 \subsection{State Representation}
-A state $s \in S$ is a bijection $s: \{0,1,2\}^2 \to \{0,1,\ldots,8\}$, where $0$ denotes the blank space and integers $1$--$8$ represent physical tiles. In row-major vector form, $s = (s_1, s_2, \ldots, s_9)$ where $s_i \in \{0, \ldots, 8\}$ and all entries are distinct, represented in $3 \times 3$ matrix layout as:
+A state $s \in S$ records where every tile sits on the $3 \times 3$ board. In row-major order, a state is a 9-element tuple $s = (s_0, s_1, \ldots, s_8)$, where every entry is a unique integer from $\{0, 1, \ldots, 8\}$ and $0$ marks the blank space. Using 0-based indices, grid coordinate $(r, c) \in \{0,1,2\}^2$ corresponds to $s_{3r+c}$:
 \begin{equation}
-  s = \begin{pmatrix} s_1 & s_2 & s_3 \\ s_4 & s_5 & s_6 \\ s_7 & s_8 & s_9 \end{pmatrix}.
+  s = \begin{pmatrix} s_0 & s_1 & s_2 \\ s_3 & s_4 & s_5 \\ s_6 & s_7 & s_8 \end{pmatrix}.
 \end{equation}
-While $9! = 362{,}880$ permutations exist, the reachable state space from any solvable configuration is strictly $|S| = 9!/2 = 181{,}440$, governed by the inversion parity of the permutation sequence omitting the blank:
+To check whether a board can reach the goal, we count its inversions among the numbered tiles ($1$ to $8$), ignoring the blank $0$. An inversion happens whenever a larger number appears before a smaller number in the row-major sequence:
 \begin{equation}
-  \mathrm{inv}(s) = \sum_{1 \le i < j \le 9,\, s_i, s_j \neq 0} \mathbb{I}(s_i > s_j).
+  \mathrm{inv}(s) = \sum_{0 \le i < j \le 8,\; s_i, s_j \neq 0} \mathbb{I}(s_i > s_j).
 \end{equation}
-Because horizontal slides preserve relative tile order and vertical slides displace a tile across exactly two other tiles (altering $\mathrm{inv}(s)$ by $\Delta \in \{-2, 0, +2\}$), the parity $\mathrm{inv}(s) \pmod 2$ is an invariant under all legal transitions~\cite{johnson1879}.
+Sliding a tile left or right keeps the row-major order unchanged, while sliding a tile up or down moves it past two other tiles and changes $\mathrm{inv}(s)$ by $-2$, $0$, or $+2$. Because the change is always even, the remainder $\mathrm{inv}(s) \bmod 2$ never changes during legal play~\cite{johnson1879}.
 
-\subsection{Initial and Goal States}
-The initial state $s_0 \in S$ is any valid permutation satisfying $\mathrm{inv}(s_0) \equiv \mathrm{inv}(s^*) \pmod 2$. The canonical goal state $s^* \in G$ arranges tiles in ascending row-major order with the blank at the bottom-right coordinate $(2,2)$:
+\subsection{Initial State, Goal State, and Actions}
+Any valid arrangement of $\{0, \ldots, 8\}$ can serve as an initial state $s_0$, though only boards with the same inversion parity as the goal are solvable. The standard goal state $s^* \in G$ places tiles $1$ to $8$ in order and leaves the blank in the bottom-right cell $(2, 2)$:
 \begin{equation}
   s^* = (1, 2, 3, 4, 5, 6, 7, 8, 0) = \begin{pmatrix} 1 & 2 & 3 \\ 4 & 5 & 6 \\ 7 & 8 & 0 \end{pmatrix}.
   \label{eq:goal}
 \end{equation}
-The goal test predicate is $\mathrm{Goal}(s) \iff s = s^*$.
+The goal test simply checks whether $s = s^*$.
 
-\section{Actions and Transition Model}
-\label{sec:actions}
-\subsection{Action Set}
-Let $(r, c) \in \{0,1,2\}^2$ designate the grid coordinate of the blank tile ($s_{3r+c+1} = 0$). Actions represent displacements of the blank tile:
+Let $(r, c)$ be the row and column of the blank space ($s_{3r+c} = 0$). Actions describe moving the blank space one step up, down, left, or right: $A = \{\textsc{Up}, \textsc{Down}, \textsc{Left}, \textsc{Right}\}$. A move is legal only if it stays inside the $3 \times 3$ grid:
 \begin{equation}
-  A = \{\textsc{Up}, \textsc{Down}, \textsc{Left}, \textsc{Right}\}.
+\begin{aligned}
+  A(s) = &\; \{\textsc{Up} \mid r > 0\} \cup \{\textsc{Down} \mid r < 2\} \\
+         &\; \cup \{\textsc{Left} \mid c > 0\} \cup \{\textsc{Right} \mid c < 2\}.
+\end{aligned}
 \end{equation}
-The legal action set $A(s) \subseteq A$ is governed strictly by the grid boundaries:
-\begin{align}
-  A(s) = \;& \{\textsc{Up} \mid r > 0\} \cup \{\textsc{Down} \mid r < 2\} \;\cup \nonumber\\
-           & \{\textsc{Left} \mid c > 0\} \cup \{\textsc{Right} \mid c < 2\}.
-\end{align}
-The branching factor $b(s) = |A(s)|$ depends on the blank's position: $b=2$ at the 4 corners, $b=3$ at the 4 edges, and $b=4$ at the center cell, producing an average branching factor of $\bar{b} = \frac{4(2) + 4(3) + 1(4)}{9} = \frac{24}{9} \approx 2.67$.
+When the blank sits in a corner, there are $2$ legal moves; on a side edge, there are $3$; in the center, there are $4$. Across all nine positions, the average branching factor is $\frac{4(2) + 4(3) + 1(4)}{9} \approx 2.67$.
 
-\subsection{Transition Function and Path Cost}
-The transition model $T: S \times A \to S$ maps state $s$ and legal action $a \in A(s)$ to successor $s' = T(s,a)$. Given blank index $p_b = 3r+c+1$ and target tile index $p_t$ under displacement $\Delta(a) \in \{(-1,0), (1,0), (0,-1), (0,1)\}$:
+\subsection{Transition Model and Path Cost}
+The transition function $T(s, a)$ takes state $s$ and a legal move $a \in A(s)$, and returns the next board $s'$ by swapping the blank at index $p_b = 3r+c$ with the neighbouring tile at index $p_t$:
 \begin{equation}
   s'_i = \begin{cases} s_{p_t} & \text{if } i = p_b, \\ 0 & \text{if } i = p_t, \\ s_i & \text{otherwise.} \end{cases}
 \end{equation}
-Each action incurs a uniform step cost $c(s, a, s') = 1$. The path cost $C(\pi)$ of plan $\pi = (a_1, \ldots, a_k)$ is its path length $k$.
+Every move has a unit step cost $c(s, a, s') = 1$, so the total cost of a solution path $\pi = (a_1, \ldots, a_k)$ is simply the number of moves $k$.
 
-\section{Domain Constraints}
-Legal state transitions must satisfy five inviolable domain constraints:
+\subsection{Problem Constraints}
+Every legal board and transition must obey five rules:
 \begin{enumerate}
-  \item \textbf{Boundary Confinement:} The blank tile coordinate $(r, c)$ must remain within $\{0,1,2\}^2$.
-  \item \textbf{Orthogonal Sliding:} Moves are strictly cardinal; diagonal transitions are prohibited.
-  \item \textbf{Unit Displacement:} Exactly one physical tile swaps with the blank per move; multi-tile or rotational sliding is invalid.
-  \item \textbf{Adjacency Precondition:} A tile can only move if it shares an orthogonal edge with the blank aperture.
-  \item \textbf{Parity Invariance:} Only states with even inversion parity $\mathrm{inv}(s) \equiv 0 \pmod 2$ can reach $s^*$. Odd-parity states are unreachable and rejected at initialization.
+  \item \textbf{Valid permutation:} Each board must contain all nine numbers $0$ through $8$ with no duplicates.
+  \item \textbf{Grid boundaries:} The blank cannot move outside rows $0\text{--}2$ or columns $0\text{--}2$.
+  \item \textbf{Orthogonal moves only:} Tiles slide up, down, left, or right; diagonal jumps are not allowed.
+  \item \textbf{Single-tile swaps:} Only one tile adjacent to the blank can move in a single step.
+  \item \textbf{Matching parity:} Only boards with even inversion parity ($\mathrm{inv}(s) \equiv 0 \pmod 2$) can reach $s^*$. Odd-parity boards are rejected before search starts.
 \end{enumerate}
 
 \section{Environment Characterisation}
-Following Russell and Norvig's taxonomy~\cite{russell2021}, the 8-Puzzle task environment is classified as follows:
-\begin{itemize}
-  \item \textbf{Fully Observable:} The agent senses the complete board configuration $s_t$ without noise, occlusions, or hidden variables.
-  \item \textbf{Deterministic:} The transition model $T(s, a)$ is deterministic; every legal action yields an exact, predictable successor.
-  \item \textbf{Discrete:} States ($|S|=181{,}440$), actions ($|A(s)| \le 4$), percepts, and time steps are finite and discrete.
-  \item \textbf{Single-Agent:} Only the search agent modifies the environment; no adversarial or cooperative agents exist.
-  \item \textbf{Static:} The environment does not change while the agent deliberates.
-  \item \textbf{Sequential:} Present actions dictate future reachable configurations; decisions cannot be treated as independent episodes.
-  \item \textbf{Known:} Environmental physics and rules are known \emph{a priori}, permitting deliberative offline search.
-\end{itemize}
+Using the standard task-environment categories from Russell and Norvig~\cite{russell2021}, the 8-Puzzle sits in a simple, predictable setting. First, it is \emph{fully observable} and \emph{known}, because the agent sees all nine cells clearly at every step and knows all movement rules from the start. Second, it is \emph{deterministic}, meaning a legal move always produces one exact next board with no randomness. Third, it is \emph{discrete}, since there is a finite number of board states and at most four actions per step. Finally, it is \emph{static} and \emph{sequential},because no other player changes the board, nothing shifts while the agent is thinking, and each move shapes which boards can be reached next.
 
-\section{State-Space Representation}
+\section{State-Space and Agent--Environment Diagram}
+Figure~\ref{fig:statespace} shows two views of the problem. Part~(a) traces a small search tree starting from the Easy test board $s_0 = (1,2,3,4,0,5,7,8,6)$, where the blank begins in the center $(1,1)$. Expanding all four moves at depth~1 produces four boards; from the \texttt{RIGHT} child, moving \texttt{DOWN} reaches the goal $s^*$ at depth~2, while moving \texttt{LEFT} returns to $s_0$ and can be pruned as a repeat. Part~(b) shows the interaction loop between the agent and the grid environment.
 
-\subsection{[Insert Diagram Here]}
-\begin{figure}[htbp]
+\begin{figure*}[htbp]
   \centering
-  \framebox[\linewidth]{\parbox{0.95\linewidth}{\centering
-    \vspace{0.5cm}
-    \textbf{[Insert Diagram Here]}\\[3pt]
-    {\footnotesize \textbf{Figure 1:} State-Space Search Tree and Agent--Environment Interaction Cycle for the 8-Puzzle.\\[2pt]
-    \textit{Replace this frame with the generated PNG/PDF diagram. See Section~\ref{subsec:diag_spec} for full structural specifications.}}
-    \vspace{0.5cm}
-  }}
-  \caption{Partial state-space search tree rooted at $s_0$, showing depth-1 and depth-2 expansions, edge action labels, and goal identification, alongside the closed-loop agent--environment cycle.}
+  \includegraphics[width=0.90\textwidth,keepaspectratio]{state_space_diagram.png}
+  \caption{(a) Partial state-space search tree from $s_0 = (1,2,3,4,0,5,7,8,6)$ showing legal blank moves and reaching $s^*$ at depth $d=2$; (b) closed-loop interaction between the search agent and the $3\times 3$ environment.}
+  \Description{State-space search tree from depth 0 to 2 and closed-loop agent-environment diagram.}
   \label{fig:statespace}
-\end{figure}
+\end{figure*}
 
-\subsection{Detailed Diagram Specification}
-\label{subsec:diag_spec}
-The diagram to be placed in Figure~\ref{fig:statespace} must illustrate two coupled components:
+\section{Test Instances and Assumptions}
+To test our solver across easy, medium, worst-case, and impossible boards, Table~\ref{tab:benchmarks} defines four core test cases targeting the goal state in Eq.~\eqref{eq:goal}. Task~3 later expands this set to nine configurations by adding intermediate presets from the interactive visualizer.
 
-\textbf{1. State-Space Search Tree Topology:}
-\begin{itemize}
-  \item \textbf{Root ($d=0$):} Represents initial state $s_0 = \begin{pmatrix} 1 & 2 & 3 \\ 4 & 0 & 5 \\ 7 & 8 & 6 \end{pmatrix}$ with the blank at center $(1,1)$.
-  \item \textbf{Depth 1 ($d=1$):} Four children generated via downward directed edges labelled with actions:
-    \begin{itemize}
-      \item \textsc{Up} (U) $\to s_{1,1} = \begin{pmatrix} 1 & 0 & 3 \\ 4 & 2 & 5 \\ 7 & 8 & 6 \end{pmatrix}$ (blank at $(0,1)$).
-      \item \textsc{Down} (D) $\to s_{1,2} = \begin{pmatrix} 1 & 2 & 3 \\ 4 & 8 & 5 \\ 7 & 0 & 6 \end{pmatrix}$ (blank at $(2,1)$).
-      \item \textsc{Left} (L) $\to s_{1,3} = \begin{pmatrix} 1 & 2 & 3 \\ 0 & 4 & 5 \\ 7 & 8 & 6 \end{pmatrix}$ (blank at $(1,0)$).
-      \item \textsc{Right} (R) $\to s_{1,4} = \begin{pmatrix} 1 & 2 & 3 \\ 4 & 5 & 0 \\ 7 & 8 & 6 \end{pmatrix}$ (blank at $(1,2)$).
-    \end{itemize}
-  \item \textbf{Depth 2 ($d=2$):} Non-reversing legal expansions. From node $s_{1,4}$ (blank at $(1,2)$), action \textsc{Down} slides tile $6$ into the blank, yielding:
-    \begin{equation*}
-      T(s_{1,4}, \textsc{Down}) = \begin{pmatrix} 1 & 2 & 3 \\ 4 & 5 & 6 \\ 7 & 8 & 0 \end{pmatrix} = s^*.
-    \end{equation*}
-    The node $s^*$ is highlighted as the terminal goal state using a double border and bold green styling.
-  \item \textbf{Visual Styling:} States are drawn as $3 \times 3$ grid cells with gray fill on cell $0$. Directed arrows indicate transitions with action labels U, D, L, R.
-\end{itemize}
-
-\textbf{2. Agent--Environment Interaction Loop:}
-A companion block diagram illustrates the closed interaction loop: the Environment delivers percept $s_t \in S$ (complete board state) to the Agent; the Agent performs goal testing $\mathrm{Goal}(s_t)$, computes heuristic evaluation $f(n) = g(n) + h(n)$, and selects action $a_t \in A(s_t)$; the Environment transitions to state $s_{t+1} = T(s_t, a_t)$ with unit cost $c=1$.
-
-\section{Benchmark Test Instances}
-To benchmark search algorithms (e.g., BFS, A*) systematically in subsequent tasks, three standardized test instances spanning trivial to theoretical worst-case complexity are defined in Table~\ref{tab:benchmarks}. All instances target the canonical goal state $s^*$ defined in Eq.~\eqref{eq:goal}.
-
-\begin{table}[htbp]
+\begin{table*}[htbp]
 \centering
-\caption{Benchmark test configurations ($s^*$ in Eq.~\ref{eq:goal}).}
+\caption{Core benchmark test instances targeting $s^* = (1,2,3,4,5,6,7,8,0)$.}
 \label{tab:benchmarks}
-\footnotesize
+\small
 \begin{tabular}{@{}llccc@{}}
 \toprule
-\textbf{Instance} & \textbf{Initial Configuration $s_0$} & $\mathbf{d^*}$ & $\mathbf{\mathrm{inv}}$ & \textbf{Solv.} \\
+\textbf{Instance} & \textbf{Initial State $s_0$} & \textbf{Optimal Depth $d^*$} & \textbf{Inversions} & \textbf{Solvable} \\
 \midrule
-Easy   & $(1, 2, 3, 4, 0, 5, 7, 8, 6)$ & 2  & 0  & Yes \\
-Medium & $(1, 8, 2, 0, 4, 3, 7, 6, 5)$ & 9  & 6  & Yes \\
-Hard   & $(8, 6, 7, 2, 5, 4, 3, 0, 1)$ & 31 & 14 & Yes \\
+Easy       & $(1, 2, 3, 4, 0, 5, 7, 8, 6)$ & 2  & 2  & Yes \\
+Medium     & $(1, 8, 2, 0, 4, 3, 7, 6, 5)$ & 9  & 10 & Yes \\
+Hard       & $(8, 6, 7, 2, 5, 4, 3, 0, 1)$ & 31 & 24 & Yes \\
+Unsolvable & $(1, 2, 3, 4, 5, 6, 8, 7, 0)$ & -- & 1  & No  \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
-\begin{itemize}
-  \item \textbf{Easy ($d^*=2$):} Solvable via path $(\textsc{Right}, \textsc{Down})$. Validates minimal expansion correctness and base transition execution.
-  \item \textbf{Medium ($d^*=9$):} Requires multi-tile coordinated maneuvering. Demonstrates branching divergence between uninformed and informed search.
-  \item \textbf{Hard ($d^*=31$):} Corresponds to the maximum known optimal solution depth across the entire 8-puzzle state space~\cite{reinefeld1993}. Without heuristic pruning, uninformed BFS must explore nearly the full reachable graph ($\sim 181{,}440$ states), testing algorithmic memory limits and heuristic dominance.
-\end{itemize}
+The Hard instance has an optimal solution length of $d^* = 31$, which is the longest shortest path possible in the entire 8-Puzzle~\cite{reinefeld1993}. Including it tests whether uninformed search runs into memory limits while heuristic search keeps the search focused. The Unsolvable instance tests whether the parity pre-check catches impossible boards before wasting time on graph expansion.
 
-\section{Assumptions and Limitations}
-\subsection{Operational Assumptions}
-\begin{enumerate}
-  \item \textbf{Canonical Goal Target:} The goal state is uniquely fixed to the ascending order $(1,2,3,4,5,6,7,8,0)$ with the blank at $(2,2)$.
-  \item \textbf{Uniform Unit Cost:} All actions have uniform cost $c=1$; optimal path cost equals minimum move count.
-  \item \textbf{Pre-Search Solvability Check:} The agent computes $\mathrm{inv}(s_0) \pmod 2$ in $\mathcal{O}(1)$ prior to search; unsolvable states are rejected immediately.
-  \item \textbf{Heuristic Admissibility and Consistency:} Evaluated heuristics (Misplaced Tiles $h_1$ and Manhattan Distance $h_2$) strictly obey $h(n) \le h^*(n)$ and consistency $h(n) \le c(n, a, n') + h(n')$, guaranteeing optimal solutions under A* graph search~\cite{russell2021}.
-\end{enumerate}
+Four main assumptions and limits apply throughout the project. First, the goal board is fixed to $s^*$ in Eq.~\eqref{eq:goal} with unit move cost $c=1$, so minimizing cost is the same as minimizing move count. Second, the solver runs an inversion-parity check before search begins and stops immediately on odd-parity inputs. Third, the problem stays fixed at the $3 \times 3$ grid; because the $181{,}440$ reachable states fit comfortably in memory, we can run graph search in RAM rather than scaling to $15$-Puzzle disk or iterative-deepening methods~\cite{korf1985}. Fourth, tie-breaking and defensive search limits ($E_{\max} = 50{,}000$ expansions and $T_{\max} = 10.0\,\text{s}$ in benchmarks) keep experiments deterministic and prevent uninformed search from hanging on hard boards.
 
-\subsection{Simplifications and Scope Limits}
-\begin{enumerate}
-  \item \textbf{Dimensionality Boundary:} The state space is bounded to the $3 \times 3$ grid; scaled $N$-puzzle generalizations are beyond current scope.
-  \item \textbf{In-Memory Feasibility:} The reachable state space of $181{,}440$ states requires approximately $15\,\text{MB}$ of memory, eliminating the need for external secondary storage or IDA* depth throttling for standard 8-puzzle instances.
-  \item \textbf{Unbounded Search Horizon:} No artificial depth cutoff is enforced; algorithms execute to guaranteed completion or proven exhaustion.
-\end{enumerate}
-
-\section{Conclusion}
-This report has established a rigorous mathematical foundation and environmental model for the 8-Puzzle search problem. The formalization of states, actions, transitions, and constraints provides a precise framework for algorithmic development. The accompanying state-space diagram specification and graduated benchmark test suite directly fulfill the coursework criteria and set the stage for subsequent algorithm design and empirical evaluation.
-
-\bibliographystyle{plain}
 \begin{thebibliography}{9}
-\setlength{\itemsep}{0pt}
-\setlength{\parskip}{0pt}
 \small
 \bibitem{russell2021}
 S.~Russell and P.~Norvig, \textit{Artificial Intelligence: A Modern Approach}, 4th ed., Pearson, 2021.
-
-\bibitem{korf1985}
-R.~E.~Korf, ``Depth-first iterative-deepening: An optimal admissible tree search,'' \textit{Artificial Intelligence}, vol.~27, no.~1, pp.~97--109, 1985.
 
 \bibitem{johnson1879}
 W.~W.~Johnson and W.~E.~Story, ``Notes on the `15' puzzle,'' \textit{American Journal of Mathematics}, vol.~2, no.~4, pp.~397--404, 1879.
 
 \bibitem{reinefeld1993}
 A.~Reinefeld, ``Complete solution of the eight-puzzle and the benefit of node ordering in IDA*,'' in \textit{Proc. IJCAI-93}, Chamb\'ery, France, 1993, pp.~248--253.
+
+\bibitem{korf1985}
+R.~E.~Korf, ``Depth-first iterative-deepening: An optimal admissible tree search,'' \textit{Artificial Intelligence}, vol.~27, no.~1, pp.~97--109, 1985.
 \end{thebibliography}
 
 \end{document}

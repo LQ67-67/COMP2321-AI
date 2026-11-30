@@ -1,0 +1,92 @@
+\documentclass[tikz,border=10pt]{standalone}
+\usepackage{tikz}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta, positioning, fit, backgrounds}
+
+\newcommand{\gridboard}[9]{%
+  \begin{tabular}{|@{\hspace{2.5pt}}c@{\hspace{2.5pt}}|@{\hspace{2.5pt}}c@{\hspace{2.5pt}}|@{\hspace{2.5pt}}c@{\hspace{2.5pt}}|}
+    \hline
+    #1 & #2 & #3 \\ \hline
+    #4 & #5 & #6 \\ \hline
+    #7 & #8 & #9 \\ \hline
+  \end{tabular}%
+}
+\newcommand{\blank}{\colorbox{gray!25}{\makebox[0.55em][c]{\rule{0pt}{0.65em}}}}
+
+\begin{document}
+\begin{tikzpicture}[
+  >=Stealth,
+  font=\footnotesize\sffamily,
+  board/.style={
+    rectangle, rounded corners=3pt, draw=gray!70!black, fill=white,
+    inner sep=3pt, line width=0.8pt
+  },
+  goalboard/.style={
+    rectangle, rounded corners=3pt, draw=green!60!black, fill=green!8!white,
+    inner sep=3pt, line width=1.4pt, double, double distance=1.2pt
+  },
+  pruneboard/.style={
+    rectangle, rounded corners=3pt, draw=gray!50, fill=gray!8!white,
+    inner sep=3pt, line width=0.7pt, dashed
+  },
+  edge/.style={->, line width=0.85pt, draw=blue!70!black},
+  elabel/.style={font=\scriptsize\bfseries\sffamily, fill=white, inner sep=1.5pt, text=blue!75!black},
+  box/.style={
+    rectangle, rounded corners=4pt, draw=blue!65!black, fill=blue!5!white,
+    inner sep=6pt, line width=0.9pt, align=center
+  }
+]
+
+% ── Left: State-Space Search Tree ──────────────────────────────
+\node[font=\small\bfseries\sffamily] at (0, 1.35) {(a) Partial State-Space Tree (d = 0 to d = 2)};
+
+\node[board, label={[font=\scriptsize\bfseries]above:Initial state $s_0$ ($d=0$)}] (root) at (0, 0) {
+  \gridboard{1}{2}{3}{4}{\blank}{5}{7}{8}{6}
+};
+
+\node[board] (sU) at (-4.3, -2.35) {\gridboard{1}{\blank}{3}{4}{2}{5}{7}{8}{6}};
+\node[board] (sD) at (-1.45, -2.35) {\gridboard{1}{2}{3}{4}{8}{5}{7}{\blank}{6}};
+\node[board] (sL) at (1.45, -2.35) {\gridboard{1}{2}{3}{\blank}{4}{5}{7}{8}{6}};
+\node[board, draw=blue!75!black, line width=1.1pt] (sR) at (4.3, -2.35) {\gridboard{1}{2}{3}{4}{5}{\blank}{7}{8}{6}};
+
+\draw[edge] (root) -- node[elabel, pos=0.55] {UP} (sU);
+\draw[edge] (root) -- node[elabel, pos=0.55] {DOWN} (sD);
+\draw[edge] (root) -- node[elabel, pos=0.55] {LEFT} (sL);
+\draw[edge] (root) -- node[elabel, pos=0.55] {RIGHT} (sR);
+
+% Depth 2 from sR (non-reversing)
+\node[board] (sRU) at (2.1, -4.85) {\gridboard{1}{2}{\blank}{4}{5}{3}{7}{8}{6}};
+\node[goalboard, label={[font=\scriptsize\bfseries, text=green!55!black]below:Goal state $s^*$ ($d=2$)}] (sRD) at (5.0, -4.85) {
+  \gridboard{1}{2}{3}{4}{5}{6}{7}{8}{\blank}
+};
+\node[pruneboard, label={[font=\scriptsize, text=gray!70!black]below:Repeated $s_0$ (pruned)}] (sRL) at (-0.8, -4.85) {
+  \gridboard{1}{2}{3}{4}{\blank}{5}{7}{8}{6}
+};
+
+\draw[edge, dashed, draw=gray!65] (sR) -- node[elabel, text=gray!70!black, pos=0.48] {LEFT} (sRL);
+\draw[edge] (sR) -- node[elabel, pos=0.55] {UP} (sRU);
+\draw[edge, draw=green!60!black, line width=1.1pt] (sR) -- node[elabel, text=green!55!black, pos=0.52] {DOWN} (sRD);
+
+% ── Right: Agent-Environment Interaction Loop ──────────────────
+\begin{scope}[xshift=10.4cm, yshift=-1.9cm]
+  \node[font=\small\bfseries\sffamily] at (0, 3.25) {(b) Agent--Environment Loop};
+
+  \node[box, minimum width=4.0cm, minimum height=1.35cm] (env) at (0, 1.8) {
+    \textbf{Environment (3$\times$3 Grid)}\\
+    \scriptsize Holds current board state $s_t$\\
+    \scriptsize Applies legal move $s_{t+1} = T(s_t, a_t)$
+  };
+
+  \node[box, fill=green!6!white, draw=green!55!black, minimum width=4.0cm, minimum height=1.65cm] (agent) at (0, -1.35) {
+    \textbf{Search Agent}\\
+    \scriptsize 1. Check format \& parity\\
+    \scriptsize 2. Test goal: $s_t = s^*$\\
+    \scriptsize 3. Pick action $a_t \in \{\text{U, D, L, R}\}$
+  };
+
+  \draw[->, line width=1.0pt, draw=blue!70!black] (env.west) -- ++(-0.7, 0) |- node[elabel, right, pos=0.25, align=left] {Percept:\\full state $s_t$} (agent.west);
+  \draw[->, line width=1.0pt, draw=green!55!black] (agent.east) -- ++(0.7, 0) |- node[elabel, right, pos=0.25, text=green!55!black, align=left] {Action $a_t$\\(unit cost $c=1$)} (env.east);
+\end{scope}
+
+\end{tikzpicture}
+\end{document}
