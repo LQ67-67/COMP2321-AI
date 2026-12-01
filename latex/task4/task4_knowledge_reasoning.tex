@@ -41,7 +41,7 @@
 \maketitle
 
 \section{Knowledge Representation}
-How does a program decide its next move in a sliding-tile puzzle? A human glances at the $3\times 3$ tray and slides a tile by intuition. A computer needs those instincts written as explicit facts and rules.
+How does a program decide its next move in a sliding-tile puzzle? A human observes at the $3\times 3$ tray and slides a tile by intuition. A computer needs those instincts written as codes and rules.
 
 In \texttt{agent.py}, the solver reads the $3\times 3$ board row by row, like lines on a page or a phone keypad. It packs the nine squares into a tuple $s=(s_0,\ldots,s_8)$, where \textbf{$0$ marks the empty slot}. Row $r$ and column $c$ ($r,c\in\{0,1,2\}$) map to index $3r+c$. The target is $s^*=(1,2,3,4,5,6,7,8,0)$. Table~\ref{tab:knowledge} lists these six knowledge components.
 

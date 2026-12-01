@@ -1,111 +1,109 @@
 \documentclass[sigconf,nonacm]{acmart}
 
-\usepackage{amsmath}
 \usepackage{booktabs}
-\usepackage{enumitem}
-\usepackage{graphicx}
-
-\settopmatter{printacmref=false}
-\setlist{itemsep=2pt,topsep=3pt,leftmargin=1.4em}
 \emergencystretch 2em
 
 \acmConference[COMP2321]{COMP2321 Artificial Intelligence (UOSM)}{Task 5}{Evaluation and Ethical Reflection}
 
 \title{Task 5: Evaluation and Ethical Reflection}
-\subtitle{How the Solver Holds Up, Where Tests Fall Short, and Responsible AI Lessons}
+\subtitle{Testing, Limitations, and Ethics of the 8-Puzzle Solver}
 \author{Qi Liu}
-\affiliation{
-  \institution{University of Southampton}
-  \country{}
-}
+\affiliation{\institution{University of Southampton}\country{}}
 
 \begin{document}
 \maketitle
 
-\section{Results Summary and Test Coverage (Task 5.1)}
-How well does our solver hold up when puzzles get tough? We tested all five setups on boards \texttt{C1} to \texttt{C9} using Python~3.13.5 on an Apple M1 Pro (five runs per board). Every run used a $50{,}000$-node cap ($E_{\max}$) and a $10.0\,\text{s}$ time cap ($T_{\max}$). We recorded five core metrics: solvable success rate ($SR$), move count ($L$), expanded nodes ($N_{\text{exp}}$), generated nodes ($N_{\text{gen}}$), and mean runtime ($\bar{t}$). To compare efficiency without hardware bias, we also computed the \textbf{effective branching factor $b^*$} from $N_{\text{exp}} = b^* + (b^*)^2 + \cdots + (b^*)^{d^*}$~\cite{russell2021}. Think of $b^*$ as how wide the maze splits at each step: a score near $1.2$ means the solver walks almost straight toward the exit.
+\section{Are the Tests Sufficient?}
+In Task~3, solution length, node counts, and runtime were measured, and every returned path was verified automatically. However, memory usage was not recorded, even though space is a standard criterion for evaluating search algorithms~\cite{russell2021}. The 87.5\% success rate of BFS and A* ($h_1$) also reflects the 50,000-node limit, since both methods solve C8 once that cap is removed. In addition, the Task~3 setup used only one goal state and one move order, while timing variation, invalid inputs, and user comprehension of the search trace were not tested.
 
-Table~\ref{tab:eval_summary} and Figure~\ref{fig:eval_charts} highlight two clear failure patterns on hard boards:
-\begin{itemize}
-  \item \textbf{Running out of budget:} on the 31-move board \texttt{C8}, BFS and $A^*(h_1)$ hit the $E_{\max}=50{,}000$ ceiling before finishing (without a cap, they need $181{,}347$ and $121{,}528$ expansions).
-  \item \textbf{Taking long detours:} $\text{GBFS}(h_1)$ and $\text{GBFS}(h_2)$ sprint to an answer in under $2.4\,\text{ms}$, like a driver following only the nearest exit sign. That shortcut stretches \texttt{C7} ($d^*=18$) to $58$ and $46$ moves, and \texttt{C8} to $63$ and $47$ moves.
-  \item \textbf{Balancing speed and optimality:} only \textbf{$A^*(h_2)$} solves every board in the shortest path ($SR = 100\%$, $b^* = 1.263$ on \texttt{C8}, $6{,}744$ expansions, $56.76\,\text{ms}$), while the parity check rejects \texttt{C9} in $0.005\,\text{ms}$.
-\end{itemize}
+Board difficulty creates a larger gap. Across all 181,440 solvable boards, the average shortest solution takes 22 moves. Table~\ref{tab:depth} shows that six of the eight solvable Task~3 cases require at most 12 moves, a group that represents only 1.0\% of all solvable boards. None of the cases require 19 to 30 moves, even though 85.2\% of boards lie in that range. Therefore, the Task~3 benchmark can compare the five methods on these specific boards, but it cannot show how they perform in general. To support broader conclusions~\cite{johnson2002}, 1,000 random boards were evaluated using a fixed seed.
 
-\begin{table*}[htbp]
-\centering
-\caption{Summary of solver metrics on hard and unsolvable boards (from Task~3, 5 runs each).}
-\label{tab:eval_summary}
+\begin{table}[h]
+\caption{Task~3 solvable cases compared with all solvable boards.}
+\label{tab:depth}
 \small
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}llccccc@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcr@{}}
 \toprule
-\textbf{Method} & \textbf{Solvable $SR$} & \textbf{C7 Moves ($N_{\text{exp}}$, $\bar{t}$)} & \textbf{C8 Moves ($N_{\text{exp}}$, $\bar{t}$)} & \textbf{C7 $b^*$} & \textbf{C8 $b^*$} & \textbf{C9 Unsolv ($\bar{t}$)} \\
+\textbf{Moves needed} & \textbf{Task 3 cases} & \textbf{All boards} \\
 \midrule
-BFS             & 87.5\% & 18 (13,164, 35.51 ms) & Limit ($50{,}000^\dagger$, 142.6 ms) & 1.604 & 1.421$^\dagger$ & Unsolv (0.006 ms) \\
-$\text{GBFS}(h_1)$ & 100\%  & 58 (492, 3.29 ms)     & 63 (353, 2.39 ms)          & --    & --    & Unsolv (0.006 ms) \\
-$\text{GBFS}(h_2)$ & 100\%  & 46 (274, 2.19 ms)     & 47 (104, 0.90 ms)          & --    & --    & Unsolv (0.005 ms) \\
-$A^*(h_1)$      & 87.5\% & 18 (840, 5.65 ms)     & Limit ($50{,}000^\ddagger$, 376.8 ms) & 1.349 & 1.401$^\ddagger$ & Unsolv (0.005 ms) \\
-$\mathbf{A^*(h_2)}$ & \textbf{100\%} & \textbf{18 (252, 2.11 ms)} & \textbf{31 (6,744, 56.76 ms)} & \textbf{1.243} & \textbf{1.263} & \textbf{Unsolv (0.005 ms)} \\
+0--12 & 6 (C1--C6) & 1.0\% \\
+13--18 & 1 (C7) & 13.8\% \\
+19--30 & 0 & 85.2\% \\
+31 & 1 (C8) & $<$0.01\% \\
 \bottomrule
-\end{tabular}%
-}\\[3pt]
-{\footnotesize $^\dagger$Unbounded BFS on C8: $181{,}347$ expanded ($542.6\,\text{ms}$). $^\ddagger$Unbounded $A^*(h_1)$ on C8: $121{,}528$ expanded ($928.2\,\text{ms}$).}
-\end{table*}
+\end{tabular}
+\end{table}
 
-\begin{figure*}[htbp]
-  \centering
-  \includegraphics[width=0.90\textwidth,keepaspectratio]{eval_charts.png}
-  \caption{(a) Node expansions on a log scale across depth $d^*$; (b) move counts comparing optimal $A^*(h_2)$ against Greedy search on C7 and C8.}
-  \Description{Two-panel quantitative chart comparing node expansions across depth and move counts on hard benchmarks.}
-  \label{fig:eval_charts}
-\end{figure*}
+\section{Strengths and Limitations}
+The evaluation data identify A* ($h_2$) as the strongest of the five tested methods. In Task~3, A* ($h_2$) solved C7 in 252 expansions, whereas BFS required 13,164, and the parity check rejected C9 with zero expansions. Across the 1,000 random boards, A* ($h_2$) also found a shortest path for every case within the 50,000-node limit (Table~\ref{tab:random}). Even so, C8 is not its hardest board: one random board required 10,957 expansions, compared with 6,744 for C8.
 
-\subsection{What Our Tests Did Not Cover}
-Our test suite verifies correctness across the five setups, yet four blind spots remain:
-\begin{enumerate}
-  \item \textbf{One board per depth:} cases \texttt{C1} to \texttt{C8} sample a single board at each depth $d^*$, so node-count spread across random puzzles of equal difficulty is untested.
-  \item \textbf{Estimated memory:} we inferred memory load from generated nodes $N_{\text{gen}}$ instead of measuring live RAM bytes with Python's \texttt{tracemalloc}.
-  \item \textbf{Omitted edge checks:} bad-input traps in \texttt{validate\_state()} and tie-breaking modes (FIFO versus LIFO) passed in code, yet do not appear in Table~\ref{tab:eval_summary}.
-  \item \textbf{Fixed $3\times 3$ grid:} every run assumes unit move costs and nine tiles, leaving larger grids such as the $4\times 4$ 15-Puzzle untested.
-\end{enumerate}
+In contrast, the random sample shows clear weaknesses in Greedy search and BFS (Table~\ref{tab:random}). Greedy ($h_2$) found a shortest path on 75\% of the solvable Task~3 cases, but on only 5.2\% of the random boards, where its paths averaged 21.5 moves longer than optimal. Under the 50,000-node limit, BFS completion fell from 87.5\% to 35.7\%.
 
-\section{Discussion, Limits, and Ethical Reflection (Task 5.2--5.4)}
-Our benchmark data puts the trade-off between speed and path quality in plain view. Pairing a fast parity check with $A^*(h_2)$ gives dependable results: impossible boards like \texttt{C9} exit in $0.005\,\text{ms}$ with zero memory waste, and every solvable board up to the 31-move worst case (\texttt{C8}) solves optimally in $56.76\,\text{ms}$.
+\begin{table}[h]
+\caption{Task~3 (C1--C8) compared with 1,000 random boards. The random test used the 50,000-node limit without a time limit. ``Shortest'' is the share of solved paths. Median nodes are expanded nodes with no limit.}
+\label{tab:random}
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{\textbf{Solved (\%)}} & \multicolumn{2}{c}{\textbf{Shortest (\%)}} & \textbf{Median} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+\textbf{Method} & \textbf{Task 3} & \textbf{Random} & \textbf{Task 3} & \textbf{Random} & \textbf{nodes} \\
+\midrule
+BFS & 87.5 & 35.7 & 100 & 100 & 70,631 \\
+Greedy ($h_1$) & 100 & 100 & 75 & 2.4 & 716 \\
+Greedy ($h_2$) & 100 & 100 & 75 & 5.2 & 335 \\
+A* ($h_1$) & 87.5 & 97.2 & 100 & 100 & 6,746 \\
+A* ($h_2$) & 100 & 100 & 100 & 100 & 484 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-Looking inside \texttt{agent.py}, however, reveals three practical bottlenecks:
-\begin{itemize}
-  \item \textbf{Stale heap entries:} Python's \texttt{heapq} cannot edit an item's priority in place. Finding a shorter route adds a fresh note to the heap while older, slower copies wait to be skipped later.
-  \item \textbf{Silent log cutoff:} \texttt{\_search()} stops recording GUI trace events after \texttt{trace\_limit = 8\_000} to keep the window responsive. Like a dashcam whose card stops saving mid-trip without a warning light, $A^*(h_2)$ on \texttt{C8} creates $10{,}396$ nodes and drops the final $2{,}396$ steps silently.
-  \item \textbf{Memory wall:} storing every visited board in \texttt{best\_cost} and \texttt{closed\_cost} fits the $181{,}440$ states of an 8-Puzzle, yet would quickly exhaust RAM on the $1.04 \times 10^{13}$ states of a 15-Puzzle.
-\end{itemize}
+The results also show that performance shifts when experimental conditions change. When the move order was varied on C8, Greedy ($h_1$) used between 57 and 63 moves. Similarly, the 10-second limit may stop searches earlier on slower hardware. Memory creates another practical constraint: without the node cap, BFS consumed 64.1\,MB of traced memory on C8. That memory demand would grow further on the untested 15-puzzle, which also requires a different solvability check.
 
-Three targeted upgrades remove these limits. First, swapping closed-set $A^*$ for Iterative Deepening $A^*$ ($\text{IDA}^*$)~\cite{korf1985} with compact integer board packing lifts the RAM ceiling on larger grids without sacrificing optimal paths. Second, adding linear-conflict penalties or pattern databases to Manhattan Distance tightens distance guesses when tiles block one another, cutting the $6{,}744$ expansions on \texttt{C8}. Third, supporting custom step weights and raising a clear alert whenever \texttt{len(trace) == trace\_limit} keeps the solver flexible and honest about partial logs.
+\section{Improvements}
+These findings point to three practical improvements. First, boards should be sampled across every difficulty level, and memory usage should be recorded alongside node counts and runtime. Second, $h_2$ can be extended by adding moves when tiles lie in their goal row or column but in reversed order~\cite{hansson1992}.
 
-An 8-Puzzle touches no personal data, yet its failure modes mirror real risks when search algorithms steer hospital scheduling, delivery routing, or public-service triage~\cite{unesco2021,acm2018,euaiact2024}:
-\begin{itemize}
-  \item \textbf{Hard caps penalize edge cases:} under $E_{\max} = 50{,}000$, BFS and $A^*(h_1)$ clear easy and medium boards (\texttt{C1} to \texttt{C7}) and fail only on \texttt{C8}. In public tools, rigid step limits drop complex cases first unless a fallback exists.
-  \item \textbf{One-metric bias hides real costs:} just as Greedy search watches only $h(n)$ and makes $47$ to $63$-move detours, planners tuned to a single short-term score can overlook safety, fairness, or total downstream cost.
-  \item \textbf{Truncated logs weaken accountability:} silent cutoffs at \texttt{trace\_limit = 8\_000} hide how a decision was reached, whereas ACM Principle~2.5~\cite{acm2018}, UNESCO~\cite{unesco2021}, and the EU AI Act~\cite{euaiact2024} require auditable records and human oversight.
-\end{itemize}
-Recording every $(g, h, f)$ step in \texttt{SearchEvent} and reporting explicit \texttt{failure\_reason} messages keeps the solver transparent. Users and auditors can then trace why a path was chosen or why a run stopped before hitting a limit.
+\section{Ethical Reflection}
+The Task~3 boards made Greedy search appear much more reliable than it is on typical puzzles because most of the test cases were unusually shallow. Across all 181,440 solvable 8-puzzle boards, the average shortest solution takes 22 moves and 85.2\% require 19 to 30 moves, yet Task~3 included no boards in that range. Six of its eight solvable cases (C1 to C6) need at most 12 moves, a group that accounts for only 1.0\% of all solvable boards. On such shallow boards, tiles already sit close to their target positions, so picking moves using only the heuristic $h(n)$ usually follows the shortest path. Deeper puzzles often require moving tiles away from their targets temporarily to make room, and ignoring the backward cost $g(n)$ leads Greedy search into long detours. Solving those six easy boards optimally gave both Greedy ($h_1$) and Greedy ($h_2$) a 75\% shortest-path rate in Task~3. On the 1,000 random boards (Table~\ref{tab:random}), that rate dropped to 2.4\% for Greedy ($h_1$) and 5.2\% for Greedy ($h_2$), with Greedy ($h_2$) averaging 21.5 extra moves.
+
+Transparency in the current outputs also remains incomplete. Although the solver separates ``unsolvable'' from ``limit\_reached'', several other outputs can mislead users (Table~\ref{tab:ethics}). For instance, a user may assume a board is already solved when the search has actually reached a limit. If a similar planner controlled a robot, a task could stop without explanation, while a long Greedy path labelled ``success'' could waste energy.
+
+\begin{table}[h]
+\caption{Transparency problems found in \texttt{agent.py}.}
+\label{tab:ethics}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{4.7cm}p{3.1cm}@{}}
+\toprule
+\textbf{Problem} & \textbf{Fix} \\
+\midrule
+\texttt{agent()} returns \texttt{None} for solved, unsolvable, node limit, and time limit & Return the status as well \\
+\addlinespace
+The saved trace stops at 8,000 events without warning, so C8 loses its goal event & Add a warning flag \\
+\addlinespace
+The BFS trace shows $h$ and $f$, but BFS does not use them & Show only values that are used \\
+\addlinespace
+``success'' does not say whether the path is shortest & State whether it is guaranteed \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Conclusion}
+This report shows that strong results on a small set of boards are not enough to evaluate an AI search system. When search algorithms are applied in practice, the method should match the guarantee required by the task, tests should cover both typical and extreme cases, and outputs should state clearly what each result means.
 
 \begin{thebibliography}{9}
 \small
 \bibitem{russell2021}
 S.~Russell and P.~Norvig, \textit{Artificial Intelligence: A Modern Approach}, 4th ed., Pearson, 2021.
 
-\bibitem{korf1985}
-R.~E.~Korf, ``Depth-first iterative-deepening: An optimal admissible tree search,'' \textit{Artificial Intelligence}, vol.~27, no.~1, pp.~97--109, 1985.
+\bibitem{johnson2002}
+D.~S.~Johnson, ``A theoretician's guide to the experimental analysis of algorithms,'' in \textit{Data Structures, Near Neighbor Searches, and Methodology: Fifth and Sixth DIMACS Implementation Challenges}, American Mathematical Society, 2002.
 
-\bibitem{unesco2021}
-UNESCO, \textit{Recommendation on the Ethics of Artificial Intelligence}, Nov. 2021. \url{https://www.unesco.org/en/legal-affairs/recommendation-ethics-artificial-intelligence}
+\bibitem{hansson1992}
+O.~Hansson, A.~Mayer, and M.~Yung, ``Criticizing solutions to relaxed models yields powerful admissible heuristics,'' \textit{Information Sciences}, vol.~63, no.~3, pp.~207--227, 1992.
 
-\bibitem{acm2018}
-ACM, \textit{ACM Code of Ethics and Professional Conduct}, June 2018. \url{https://www.acm.org/code-of-ethics}
-
-\bibitem{euaiact2024}
-European Parliament, \textit{Regulation (EU) 2024/1689 (Artificial Intelligence Act)}, OJ L 2024/1689, July 2024. \url{https://eur-lex.europa.eu/eli/reg/2024/1689/oj/eng}
 \end{thebibliography}
 
 \end{document}
