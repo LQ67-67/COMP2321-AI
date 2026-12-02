@@ -133,11 +133,11 @@ Class acmart Warning: No city present for an affiliation.
 (/usr/local/texlive/2026/texmf-dist/tex/latex/microtype/mt-msa.cfg)
 (/usr/local/texlive/2026/texmf-dist/tex/latex/microtype/mt-msb.cfg)
 (/usr/local/texlive/2026/texmf-dist/tex/latex/inconsolata/t1zi4.fd)
-Underfull \hbox (badness 2189) in paragraph at lines 80--81
+Underfull \hbox (badness 2189) in paragraph at lines 109--110
 \T1/LinuxLibertineT-TLF/m/n/9 (+20) Figure []1[] shows two views of the prob-le
 m. Part (a) traces
 
-Underfull \hbox (badness 1024) in paragraph at lines 80--81
+Underfull \hbox (badness 1024) in paragraph at lines 109--110
 \T1/LinuxLibertineT-TLF/m/n/9 (+20) a small search tree start-ing from the Easy
  test board $\OML/nxlmi/m/it/9 s[] \U/ntxmia/m/it/9 =
 [1.1{/usr/local/texlive/2026/texmf-var/fonts/map/pdftex/updmap/pdftex.map}{/usr
@@ -147,10 +147,22 @@ ocal/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_nh77jq.enc}{/usr/lo
 cal/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_oexx6f.enc}{/usr/loc
 al/texlive/2026/texmf-dist/fonts/enc/dvips/inconsolata/i4-t1-4.enc}{/usr/local/
 texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_ncsllp.enc}{/usr/local/t
-exlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_7grukw.enc}] [2.2]
+exlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_7grukw.enc}]
+
+Package balance Warning: You have called \balance in second column
+(balance)                Columns might not be balanced.
+
+[2.2 <./state_space_diagram.pdf>]
 (/usr/local/texlive/2026/texmf-dist/tex/generic/stringenc/se-pdfdoc.def)
-(/usr/local/texlive/2026/texmf-dist/tex/generic/stringenc/se-utf8.def) [3.3 <./
-state_space_diagram.png (PNG copy)>] (./task1_problem_definition.aux) )
+(/usr/local/texlive/2026/texmf-dist/tex/generic/stringenc/se-utf8.def) [3.2]
+(./task1_problem_definition.aux)
+
+LaTeX Warning: Label(s) may have changed. Rerun to get cross-references right.
+
+
+LaTeX Warning: Temporary extra page added at the end. Rerun to get it removed.
+
+ )
 (see the transcript file for additional information)</usr/local/texlive/2026/te
 xmf-dist/fonts/type1/public/inconsolata/Inconsolata-zi4r.pfb></usr/local/texliv
 e/2026/texmf-dist/fonts/type1/public/newtx/LibertineMathMI.pfb></usr/local/texl
@@ -163,11 +175,25 @@ sr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinLibertineT.pfb
 B.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinLiber
 tineTI.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/NewTXMI
 .pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/NewTXMI7.pfb>
-</usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txexs.pfb></usr/lo
-cal/texlive/2026/texmf-dist/fonts/type1/public/newtx/txmiaX.pfb></usr/local/tex
-live/2026/texmf-dist/fonts/type1/public/newtx/txsym.pfb></usr/local/texlive/202
-6/texmf-dist/fonts/type1/public/newtx/txsys.pfb>
-Output written on task1_problem_definition.pdf (3 pages, 616936 bytes).
+</usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx5.pfb></
+usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx7.pfb></us
+r/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx8.pfb></usr/
+local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx9.pfb></usr/lo
+cal/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi5.pfb></usr/loca
+l/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi7.pfb></usr/local/
+texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi9.pfb></usr/local/te
+xlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmr5.pfb></usr/local/texli
+ve/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmr7.pfb></usr/local/texlive/
+2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmr8.pfb></usr/local/texlive/202
+6/texmf-dist/fonts/type1/public/amsfonts/cm/cmr9.pfb></usr/local/texlive/2026/t
+exmf-dist/fonts/type1/public/amsfonts/cm/cmsy5.pfb></usr/local/texlive/2026/tex
+mf-dist/fonts/type1/public/amsfonts/cm/cmsy7.pfb></usr/local/texlive/2026/texmf
+-dist/fonts/type1/public/amsfonts/cm/cmsy8.pfb></usr/local/texlive/2026/texmf-d
+ist/fonts/type1/public/newtx/txexs.pfb></usr/local/texlive/2026/texmf-dist/font
+s/type1/public/newtx/txmiaX.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1
+/public/newtx/txsym.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/
+newtx/txsys.pfb>
+Output written on task1_problem_definition.pdf (3 pages, 589522 bytes).
 Transcript written on task1_problem_definition.log.
 This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex)
  restricted \write18 enabled.
@@ -304,11 +330,11 @@ Class acmart Warning: No city present for an affiliation.
 (/usr/local/texlive/2026/texmf-dist/tex/latex/microtype/mt-msa.cfg)
 (/usr/local/texlive/2026/texmf-dist/tex/latex/microtype/mt-msb.cfg)
 (/usr/local/texlive/2026/texmf-dist/tex/latex/inconsolata/t1zi4.fd)
-Underfull \hbox (badness 2189) in paragraph at lines 80--81
+Underfull \hbox (badness 2189) in paragraph at lines 109--110
 \T1/LinuxLibertineT-TLF/m/n/9 (+20) Figure []1[] shows two views of the prob-le
 m. Part (a) traces
 
-Underfull \hbox (badness 1024) in paragraph at lines 80--81
+Underfull \hbox (badness 1024) in paragraph at lines 109--110
 \T1/LinuxLibertineT-TLF/m/n/9 (+20) a small search tree start-ing from the Easy
  test board $\OML/nxlmi/m/it/9 s[] \U/ntxmia/m/it/9 =
 [1.1{/usr/local/texlive/2026/texmf-var/fonts/map/pdftex/updmap/pdftex.map}{/usr
@@ -318,10 +344,14 @@ ocal/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_nh77jq.enc}{/usr/lo
 cal/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_oexx6f.enc}{/usr/loc
 al/texlive/2026/texmf-dist/fonts/enc/dvips/inconsolata/i4-t1-4.enc}{/usr/local/
 texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_ncsllp.enc}{/usr/local/t
-exlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_7grukw.enc}] [2.2]
+exlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_7grukw.enc}]
+
+Package balance Warning: You have called \balance in second column
+(balance)                Columns might not be balanced.
+
 (/usr/local/texlive/2026/texmf-dist/tex/generic/stringenc/se-pdfdoc.def)
-(/usr/local/texlive/2026/texmf-dist/tex/generic/stringenc/se-utf8.def) [3.3 <./
-state_space_diagram.png (PNG copy)>] (./task1_problem_definition.aux) )
+(/usr/local/texlive/2026/texmf-dist/tex/generic/stringenc/se-utf8.def) [2.2 <./
+state_space_diagram.pdf>] (./task1_problem_definition.aux) )
 (see the transcript file for additional information)</usr/local/texlive/2026/te
 xmf-dist/fonts/type1/public/inconsolata/Inconsolata-zi4r.pfb></usr/local/texliv
 e/2026/texmf-dist/fonts/type1/public/newtx/LibertineMathMI.pfb></usr/local/texl
@@ -334,9 +364,23 @@ sr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinLibertineT.pfb
 B.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinLiber
 tineTI.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/NewTXMI
 .pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/NewTXMI7.pfb>
-</usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txexs.pfb></usr/lo
-cal/texlive/2026/texmf-dist/fonts/type1/public/newtx/txmiaX.pfb></usr/local/tex
-live/2026/texmf-dist/fonts/type1/public/newtx/txsym.pfb></usr/local/texlive/202
-6/texmf-dist/fonts/type1/public/newtx/txsys.pfb>
-Output written on task1_problem_definition.pdf (3 pages, 616936 bytes).
+</usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx5.pfb></
+usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx7.pfb></us
+r/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx8.pfb></usr/
+local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx9.pfb></usr/lo
+cal/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi5.pfb></usr/loca
+l/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi7.pfb></usr/local/
+texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi9.pfb></usr/local/te
+xlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmr5.pfb></usr/local/texli
+ve/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmr7.pfb></usr/local/texlive/
+2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmr8.pfb></usr/local/texlive/202
+6/texmf-dist/fonts/type1/public/amsfonts/cm/cmr9.pfb></usr/local/texlive/2026/t
+exmf-dist/fonts/type1/public/amsfonts/cm/cmsy5.pfb></usr/local/texlive/2026/tex
+mf-dist/fonts/type1/public/amsfonts/cm/cmsy7.pfb></usr/local/texlive/2026/texmf
+-dist/fonts/type1/public/amsfonts/cm/cmsy8.pfb></usr/local/texlive/2026/texmf-d
+ist/fonts/type1/public/newtx/txexs.pfb></usr/local/texlive/2026/texmf-dist/font
+s/type1/public/newtx/txmiaX.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1
+/public/newtx/txsym.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/
+newtx/txsys.pfb>
+Output written on task1_problem_definition.pdf (2 pages, 588139 bytes).
 Transcript written on task1_problem_definition.log.

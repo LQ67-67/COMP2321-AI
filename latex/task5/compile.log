@@ -100,8 +100,7 @@ Excluding comment 'comment') Excluding comment 'CCSXML'
 (/usr/local/texlive/2026/texmf-dist/tex/latex/fancyhdr/fancyhdr.sty)
 Special comment 'acks'
 (/usr/local/texlive/2026/texmf-dist/tex/latex/libertine/T1LinuxLibertineT-TLF.f
-d)) (/usr/local/texlive/2026/texmf-dist/tex/latex/enumitem/enumitem.sty)
-(/usr/local/texlive/2026/texmf-dist/tex/latex/preprint/balance.sty)
+d)) (/usr/local/texlive/2026/texmf-dist/tex/latex/preprint/balance.sty)
 Excluding comment 'screenonly' Include comment 'printonly'
 Include comment 'anonsuppress'
 (/usr/local/texlive/2026/texmf-dist/tex/latex/l3backend/l3backend-pdftex.def)
@@ -130,41 +129,41 @@ fd)<<ot1.cmap>><<oml.cmap>>
 
 Class acmart Warning: No city present for an affiliation.
 
-(/usr/local/texlive/2026/texmf-dist/tex/latex/inconsolata/t1zi4.fd)
 (/usr/local/texlive/2026/texmf-dist/tex/latex/microtype/mt-msa.cfg)
 (/usr/local/texlive/2026/texmf-dist/tex/latex/microtype/mt-msb.cfg)
-Underfull \hbox (badness 1024) in paragraph at lines 91--92
-\T1/LinuxLibertineT-TLF/m/n/9 (+20) Recording ev-ery $\LMS/ntxsy/m/n/9 ¹\OML/nx
-lmi/m/it/9 g; h; f\LMS/ntxsy/m/n/9 º$ \T1/LinuxLibertineT-TLF/m/n/9 (+20) step 
-in \T1/zi4/m/n/9 SearchEvent \T1/LinuxLibertineT-TLF/m/n/9 (+20) and re-port-in
-g
 
-Underfull \vbox (badness 10000) has occurred while \output is active [1.1{/usr/
-local/texlive/2026/texmf-var/fonts/map/pdftex/updmap/pdftex.map}{/usr/local/tex
-live/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_25tcsq.enc}{/usr/local/texl
-ive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_76gpa5.enc}{/usr/local/texli
-ve/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_nh77jq.enc}{/usr/local/texliv
-e/2026/texmf-dist/fonts/enc/dvips/inconsolata/i4-t1-4.enc}{/usr/local/texlive/2
-026/texmf-dist/fonts/enc/dvips/libertine/lbtn_oexx6f.enc}{/usr/local/texlive/20
-26/texmf-dist/fonts/enc/dvips/libertine/lbtn_7grukw.enc}]
-Overfull \vbox (1.444pt too high) has occurred while \output is active
+LaTeX Warning: `h' float specifier changed to `ht'.
+
+(/usr/local/texlive/2026/texmf-dist/tex/latex/inconsolata/t1zi4.fd)
+
+LaTeX Warning: `h' float specifier changed to `ht'.
+
+
+Underfull \vbox (badness 1762) has occurred while \output is active [1.1{/usr/l
+ocal/texlive/2026/texmf-var/fonts/map/pdftex/updmap/pdftex.map}{/usr/local/texl
+ive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_25tcsq.enc}{/usr/local/texli
+ve/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_76gpa5.enc}{/usr/local/texliv
+e/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_nh77jq.enc}{/usr/local/texlive
+/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_oexx6f.enc}{/usr/local/texlive/
+2026/texmf-dist/fonts/enc/dvips/inconsolata/i4-t1-4.enc}]
 (/usr/local/texlive/2026/texmf-dist/tex/generic/stringenc/se-pdfdoc.def)
 (/usr/local/texlive/2026/texmf-dist/tex/generic/stringenc/se-utf8.def) [2.2{/us
-r/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_fygcup.enc} <./e
-val_charts.png>] (./task5_evaluation_ethics.aux) )
+r/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_7grukw.enc}]
+(./task5_evaluation_ethics.aux) )
 (see the transcript file for additional information)</usr/local/texlive/2026/te
-xmf-dist/fonts/type1/public/inconsolata/Inconsolata-zi4r.pfb></usr/local/texliv
-e/2026/texmf-dist/fonts/type1/public/newtx/LibertineMathMI.pfb></usr/local/texl
-ive/2026/texmf-dist/fonts/type1/public/newtx/LibertineMathMI7.pfb></usr/local/t
-exlive/2026/texmf-dist/fonts/type1/public/libertine/LinBiolinumT.pfb></usr/loca
-l/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinBiolinumTB.pfb></usr/
-local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinLibertineT.pfb></
-usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinLibertineTB.p
+xmf-dist/fonts/type1/public/inconsolata/Inconsolata-zi4b.pfb></usr/local/texliv
+e/2026/texmf-dist/fonts/type1/public/inconsolata/Inconsolata-zi4r.pfb></usr/loc
+al/texlive/2026/texmf-dist/fonts/type1/public/newtx/LibertineMathMI.pfb></usr/l
+ocal/texlive/2026/texmf-dist/fonts/type1/public/newtx/LibertineMathMI7.pfb></us
+r/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinBiolinumT.pfb><
+/usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinBiolinumTB.p
 fb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinLibertin
-eTI.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinLib
-ertineTZ.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txmia
-X.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txsys.pfb>
-Output written on task5_evaluation_ethics.pdf (2 pages, 811417 bytes).
+eT.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinLibe
+rtineTB.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/Li
+nLibertineTI.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/N
+ewTXMI7.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txsys.
+pfb>
+Output written on task5_evaluation_ethics.pdf (2 pages, 414792 bytes).
 Transcript written on task5_evaluation_ethics.log.
 This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex)
  restricted \write18 enabled.
@@ -268,8 +267,7 @@ Excluding comment 'comment') Excluding comment 'CCSXML'
 (/usr/local/texlive/2026/texmf-dist/tex/latex/fancyhdr/fancyhdr.sty)
 Special comment 'acks'
 (/usr/local/texlive/2026/texmf-dist/tex/latex/libertine/T1LinuxLibertineT-TLF.f
-d)) (/usr/local/texlive/2026/texmf-dist/tex/latex/enumitem/enumitem.sty)
-(/usr/local/texlive/2026/texmf-dist/tex/latex/preprint/balance.sty)
+d)) (/usr/local/texlive/2026/texmf-dist/tex/latex/preprint/balance.sty)
 Excluding comment 'screenonly' Include comment 'printonly'
 Include comment 'anonsuppress'
 (/usr/local/texlive/2026/texmf-dist/tex/latex/l3backend/l3backend-pdftex.def)
@@ -298,39 +296,39 @@ fd)<<ot1.cmap>><<oml.cmap>>
 
 Class acmart Warning: No city present for an affiliation.
 
-(/usr/local/texlive/2026/texmf-dist/tex/latex/inconsolata/t1zi4.fd)
 (/usr/local/texlive/2026/texmf-dist/tex/latex/microtype/mt-msa.cfg)
 (/usr/local/texlive/2026/texmf-dist/tex/latex/microtype/mt-msb.cfg)
-Underfull \hbox (badness 1024) in paragraph at lines 91--92
-\T1/LinuxLibertineT-TLF/m/n/9 (+20) Recording ev-ery $\LMS/ntxsy/m/n/9 ¹\OML/nx
-lmi/m/it/9 g; h; f\LMS/ntxsy/m/n/9 º$ \T1/LinuxLibertineT-TLF/m/n/9 (+20) step 
-in \T1/zi4/m/n/9 SearchEvent \T1/LinuxLibertineT-TLF/m/n/9 (+20) and re-port-in
-g
 
-Underfull \vbox (badness 10000) has occurred while \output is active [1.1{/usr/
-local/texlive/2026/texmf-var/fonts/map/pdftex/updmap/pdftex.map}{/usr/local/tex
-live/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_25tcsq.enc}{/usr/local/texl
-ive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_76gpa5.enc}{/usr/local/texli
-ve/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_nh77jq.enc}{/usr/local/texliv
-e/2026/texmf-dist/fonts/enc/dvips/inconsolata/i4-t1-4.enc}{/usr/local/texlive/2
-026/texmf-dist/fonts/enc/dvips/libertine/lbtn_oexx6f.enc}{/usr/local/texlive/20
-26/texmf-dist/fonts/enc/dvips/libertine/lbtn_7grukw.enc}]
-Overfull \vbox (1.444pt too high) has occurred while \output is active
+LaTeX Warning: `h' float specifier changed to `ht'.
+
+(/usr/local/texlive/2026/texmf-dist/tex/latex/inconsolata/t1zi4.fd)
+
+LaTeX Warning: `h' float specifier changed to `ht'.
+
+
+Underfull \vbox (badness 1762) has occurred while \output is active [1.1{/usr/l
+ocal/texlive/2026/texmf-var/fonts/map/pdftex/updmap/pdftex.map}{/usr/local/texl
+ive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_25tcsq.enc}{/usr/local/texli
+ve/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_76gpa5.enc}{/usr/local/texliv
+e/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_nh77jq.enc}{/usr/local/texlive
+/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_oexx6f.enc}{/usr/local/texlive/
+2026/texmf-dist/fonts/enc/dvips/inconsolata/i4-t1-4.enc}]
 (/usr/local/texlive/2026/texmf-dist/tex/generic/stringenc/se-pdfdoc.def)
 (/usr/local/texlive/2026/texmf-dist/tex/generic/stringenc/se-utf8.def) [2.2{/us
-r/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_fygcup.enc} <./e
-val_charts.png>] (./task5_evaluation_ethics.aux) )
+r/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_7grukw.enc}]
+(./task5_evaluation_ethics.aux) )
 (see the transcript file for additional information)</usr/local/texlive/2026/te
-xmf-dist/fonts/type1/public/inconsolata/Inconsolata-zi4r.pfb></usr/local/texliv
-e/2026/texmf-dist/fonts/type1/public/newtx/LibertineMathMI.pfb></usr/local/texl
-ive/2026/texmf-dist/fonts/type1/public/newtx/LibertineMathMI7.pfb></usr/local/t
-exlive/2026/texmf-dist/fonts/type1/public/libertine/LinBiolinumT.pfb></usr/loca
-l/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinBiolinumTB.pfb></usr/
-local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinLibertineT.pfb></
-usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinLibertineTB.p
+xmf-dist/fonts/type1/public/inconsolata/Inconsolata-zi4b.pfb></usr/local/texliv
+e/2026/texmf-dist/fonts/type1/public/inconsolata/Inconsolata-zi4r.pfb></usr/loc
+al/texlive/2026/texmf-dist/fonts/type1/public/newtx/LibertineMathMI.pfb></usr/l
+ocal/texlive/2026/texmf-dist/fonts/type1/public/newtx/LibertineMathMI7.pfb></us
+r/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinBiolinumT.pfb><
+/usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinBiolinumTB.p
 fb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinLibertin
-eTI.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinLib
-ertineTZ.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txmia
-X.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txsys.pfb>
-Output written on task5_evaluation_ethics.pdf (2 pages, 811417 bytes).
+eT.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinLibe
+rtineTB.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/Li
+nLibertineTI.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/N
+ewTXMI7.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txsys.
+pfb>
+Output written on task5_evaluation_ethics.pdf (2 pages, 414792 bytes).
 Transcript written on task5_evaluation_ethics.log.

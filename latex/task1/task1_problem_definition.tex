@@ -7,6 +7,10 @@
 
 \settopmatter{printacmref=false}
 \setlist{itemsep=2pt,topsep=3pt,leftmargin=1.4em}
+\setlength{\dblfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
+\renewcommand{\dbltopfraction}{0.75}
+\renewcommand{\textfraction}{0.15}
 \emergencystretch 2em
 
 \acmConference[COMP2321]{COMP2321 Artificial Intelligence (UOSM)}{Task 1}{Problem Definition}
@@ -73,24 +77,15 @@ Every legal board and transition must obey five rules:
   \item \textbf{Matching parity:} Only boards with even inversion parity ($\mathrm{inv}(s) \equiv 0 \pmod 2$) can reach $s^*$. Odd-parity boards are rejected before search starts.
 \end{enumerate}
 
-\section{Environment Characterisation}
-Using the standard task-environment categories from Russell and Norvig~\cite{russell2021}, the 8-Puzzle sits in a simple, predictable setting. First, it is \emph{fully observable} and \emph{known}, because the agent sees all nine cells clearly at every step and knows all movement rules from the start. Second, it is \emph{deterministic}, meaning a legal move always produces one exact next board with no randomness. Third, it is \emph{discrete}, since there is a finite number of board states and at most four actions per step. Finally, it is \emph{static} and \emph{sequential},because no other player changes the board, nothing shifts while the agent is thinking, and each move shapes which boards can be reached next.
-
-\section{State-Space and Agent--Environment Diagram}
-Figure~\ref{fig:statespace} shows two views of the problem. Part~(a) traces a small search tree starting from the Easy test board $s_0 = (1,2,3,4,0,5,7,8,6)$, where the blank begins in the center $(1,1)$. Expanding all four moves at depth~1 produces four boards; from the \texttt{RIGHT} child, moving \texttt{DOWN} reaches the goal $s^*$ at depth~2, while moving \texttt{LEFT} returns to $s_0$ and can be pruned as a repeat. Part~(b) shows the interaction loop between the agent and the grid environment.
-
-\begin{figure*}[htbp]
+\begin{figure*}[t]
   \centering
-  \includegraphics[width=0.90\textwidth,keepaspectratio]{state_space_diagram.png}
-  \caption{(a) Partial state-space search tree from $s_0 = (1,2,3,4,0,5,7,8,6)$ showing legal blank moves and reaching $s^*$ at depth $d=2$; (b) closed-loop interaction between the search agent and the $3\times 3$ environment.}
-  \Description{State-space search tree from depth 0 to 2 and closed-loop agent-environment diagram.}
+  \includegraphics[width=0.90\textwidth,keepaspectratio]{state_space_diagram.pdf}
+  \caption{(a) Partial state-space search tree from $s_0 = (1,2,3,4,0,5,7,8,6)$ showing legal blank moves, moved tiles (5, then 6), repeat pruning, and reaching $s^*$ at depth $d=2$; (b) closed-loop interaction between the search agent and the $3\times 3$ environment.}
+  \Description{Two-panel vector diagram: Panel a shows the state-space search tree from depth 0 to 2 with square 3x3 boards; Panel b shows the observe-and-act loop between the 3x3 grid environment and the search agent.}
   \label{fig:statespace}
 \end{figure*}
 
-\section{Test Instances and Assumptions}
-To test our solver across easy, medium, worst-case, and impossible boards, Table~\ref{tab:benchmarks} defines four core test cases targeting the goal state in Eq.~\eqref{eq:goal}. Task~3 later expands this set to nine configurations by adding intermediate presets from the interactive visualizer.
-
-\begin{table*}[htbp]
+\begin{table*}[t]
 \centering
 \caption{Core benchmark test instances targeting $s^* = (1,2,3,4,5,6,7,8,0)$.}
 \label{tab:benchmarks}
@@ -107,9 +102,18 @@ Unsolvable & $(1, 2, 3, 4, 5, 6, 8, 7, 0)$ & -- & 1  & No  \\
 \end{tabular}
 \end{table*}
 
-The Hard instance has an optimal solution length of $d^* = 31$, which is the longest shortest path possible in the entire 8-Puzzle~\cite{reinefeld1993}. Including it tests whether uninformed search runs into memory limits while heuristic search keeps the search focused. The Unsolvable instance tests whether the parity pre-check catches impossible boards before wasting time on graph expansion.
+\section{Environment Characterisation}
+According to the task-environment categories in Russell and Norvig~\cite{russell2021}, the 8-Puzzle has a simple and predictable environment. Because the agent can see all nine cells at every step and knows all movement rules from the start. Any legal move always leads to a single next board with no randomness. Besides, the puzzle is also discrete, since it has a finite number of board states and allows at most four actions per step. At the same time, no other player changes the board and nothing shifts while the agent is thinking, which makes the environment static. The environment is sequential as well, because each move determines which boards can be reached next.
 
-Four main assumptions and limits apply throughout the project. First, the goal board is fixed to $s^*$ in Eq.~\eqref{eq:goal} with unit move cost $c=1$, so minimizing cost is the same as minimizing move count. Second, the solver runs an inversion-parity check before search begins and stops immediately on odd-parity inputs. Third, the problem stays fixed at the $3 \times 3$ grid; because the $181{,}440$ reachable states fit comfortably in memory, we can run graph search in RAM rather than scaling to $15$-Puzzle disk or iterative-deepening methods~\cite{korf1985}. Fourth, tie-breaking and defensive search limits ($E_{\max} = 50{,}000$ expansions and $T_{\max} = 10.0\,\text{s}$ in benchmarks) keep experiments deterministic and prevent uninformed search from hanging on hard boards.
+\section{State-Space and Agent--Environment Diagram}
+Figure~\ref{fig:statespace} shows two views of the problem. Part~(a) traces a small search tree starting from the Easy test board $s_0 = (1,2,3,4,0,5,7,8,6)$, where the blank begins in the center $(1,1)$. Expanding all four moves at depth~1 produces four boards; from the \texttt{RIGHT} child, moving \texttt{DOWN} reaches the goal $s^*$ at depth~2, while moving \texttt{LEFT} returns to $s_0$ and can be pruned as a repeat. Part~(b) shows the interaction loop between the agent and the grid environment.
+
+\section{Test Instances and Assumptions}
+To test our solver across easy, medium, worst-case, and impossible boards, Table~\ref{tab:benchmarks} defines four core test cases targeting the goal state in Eq.~\eqref{eq:goal}. Task~3 later expands this set to nine configurations by adding intermediate presets from the interactive visualizer.
+
+The Hard instance takes $d^* = 31$ moves to solve, which is the longest optimal path in the 8-Puzzle~\cite{reinefeld1993}. This case tests whether uninformed search runs out of memory when the path is long, while heuristic search explores fewer states. The Unsolvable instance checks whether the solver catches an impossible board once parity is tested, so that no time is spent on graph expansion.
+
+Four assumptions and limits apply to this project. The goal board is fixed to $s^*$ in Eq.~\eqref{eq:goal} with a step cost of $c=1$. This means finding the lowest cost is the same as finding the fewest moves. When an input board has odd inversion parity, the solver detects it before search starts and stops immediately. Because the problem stays on a $3 \times 3$ grid, all $181{,}440$ reachable states fit in memory. Graph search can then run in RAM without the disk or iterative-deepening methods used for the $15$-Puzzle~\cite{korf1985}. In benchmarks, tie-breaking gives the same result on every run. Limits of $E_{\max} = 50{,}000$ expansions and $T_{\max} = 10.0\,\text{s}$ are also set so that uninformed search does not get stuck on hard boards.
 
 \begin{thebibliography}{9}
 \small

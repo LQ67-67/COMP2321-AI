@@ -264,21 +264,21 @@ Underfull \hbox (badness 10000) in paragraph at lines 61--62
 /local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_25tcsq.enc}{/usr/
 local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_76gpa5.enc}{/usr/l
 ocal/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_nh77jq.enc}{/usr/lo
-cal/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_oexx6f.enc}{/usr/loc
-al/texlive/2026/texmf-dist/fonts/enc/dvips/inconsolata/i4-t1-4.enc}{/usr/local/
+cal/texlive/2026/texmf-dist/fonts/enc/dvips/inconsolata/i4-t1-4.enc}{/usr/local
+/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_oexx6f.enc}{/usr/local/
 texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_7grukw.enc}]
-Underfull \hbox (badness 2150) in paragraph at lines 152--154
+Underfull \hbox (badness 2150) in paragraph at lines 147--149
 \T1/LinuxLibertineT-TLF/m/n/9 (+20) Adding or sub-tract-ing $\OT1/LinuxLibertin
 eT-TLF/m/n/9 (+20) 2$ \T1/LinuxLibertineT-TLF/m/n/9 (+20) never flips even to o
 dd, so \T1/LinuxLibertineT-TLF/b/n/9 (+20) a le-
 
-Underfull \hbox (badness 1342) in paragraph at lines 202--203
+Underfull \hbox (badness 1342) in paragraph at lines 197--198
 []\T1/LinuxLibertineT-TLF/m/n/8 (+20) Follow par-ent links back: \T1/LinuxLiber
 tineT-TLF/b/n/8 (+20) Left,
 (/usr/local/texlive/2026/texmf-dist/tex/latex/listings/lstlang1.sty)
 
 LaTeX Font Warning: Font shape `T1/zi4/m/it' undefined
-(Font)              using `T1/zi4/m/n' instead on input line 261.
+(Font)              using `T1/zi4/m/n' instead on input line 256.
 
 
 LaTeX Warning: `h' float specifier changed to `ht'.
@@ -310,7 +310,7 @@ LinLibertineTI.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx
 /NewTXMI.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txexs
 .pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txmiaX.pfb></
 usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txsys.pfb>
-Output written on task4_knowledge_reasoning.pdf (3 pages, 470198 bytes).
+Output written on task4_knowledge_reasoning.pdf (3 pages, 470280 bytes).
 Transcript written on task4_knowledge_reasoning.log.
 This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex)
  restricted \write18 enabled.
@@ -578,21 +578,21 @@ Underfull \hbox (badness 10000) in paragraph at lines 61--62
 /local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_25tcsq.enc}{/usr/
 local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_76gpa5.enc}{/usr/l
 ocal/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_nh77jq.enc}{/usr/lo
-cal/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_oexx6f.enc}{/usr/loc
-al/texlive/2026/texmf-dist/fonts/enc/dvips/inconsolata/i4-t1-4.enc}{/usr/local/
+cal/texlive/2026/texmf-dist/fonts/enc/dvips/inconsolata/i4-t1-4.enc}{/usr/local
+/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_oexx6f.enc}{/usr/local/
 texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_7grukw.enc}]
-Underfull \hbox (badness 2150) in paragraph at lines 152--154
+Underfull \hbox (badness 2150) in paragraph at lines 147--149
 \T1/LinuxLibertineT-TLF/m/n/9 (+20) Adding or sub-tract-ing $\OT1/LinuxLibertin
 eT-TLF/m/n/9 (+20) 2$ \T1/LinuxLibertineT-TLF/m/n/9 (+20) never flips even to o
 dd, so \T1/LinuxLibertineT-TLF/b/n/9 (+20) a le-
 
-Underfull \hbox (badness 1342) in paragraph at lines 202--203
+Underfull \hbox (badness 1342) in paragraph at lines 197--198
 []\T1/LinuxLibertineT-TLF/m/n/8 (+20) Follow par-ent links back: \T1/LinuxLiber
 tineT-TLF/b/n/8 (+20) Left,
 (/usr/local/texlive/2026/texmf-dist/tex/latex/listings/lstlang1.sty)
 
 LaTeX Font Warning: Font shape `T1/zi4/m/it' undefined
-(Font)              using `T1/zi4/m/n' instead on input line 261.
+(Font)              using `T1/zi4/m/n' instead on input line 256.
 
 
 LaTeX Warning: `h' float specifier changed to `ht'.
@@ -624,5 +624,5 @@ LinLibertineTI.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx
 /NewTXMI.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txexs
 .pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txmiaX.pfb></
 usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txsys.pfb>
-Output written on task4_knowledge_reasoning.pdf (3 pages, 470198 bytes).
+Output written on task4_knowledge_reasoning.pdf (3 pages, 470280 bytes).
 Transcript written on task4_knowledge_reasoning.log.

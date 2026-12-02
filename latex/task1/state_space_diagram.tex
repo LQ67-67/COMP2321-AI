@@ -1,91 +1,168 @@
-\documentclass[tikz,border=10pt]{standalone}
+\documentclass[tikz,border=4pt]{standalone}
 \usepackage{tikz}
-\usepackage{amsmath,amssymb}
-\usetikzlibrary{arrows.meta, positioning, fit, backgrounds}
+\usepackage{amsmath}
+\usetikzlibrary{arrows.meta, positioning, calc}
 
-\newcommand{\gridboard}[9]{%
-  \begin{tabular}{|@{\hspace{2.5pt}}c@{\hspace{2.5pt}}|@{\hspace{2.5pt}}c@{\hspace{2.5pt}}|@{\hspace{2.5pt}}c@{\hspace{2.5pt}}|}
-    \hline
-    #1 & #2 & #3 \\ \hline
-    #4 & #5 & #6 \\ \hline
-    #7 & #8 & #9 \\ \hline
-  \end{tabular}%
+% Draw a crisp square 3x3 8-puzzle board centered at (#1, #2)
+% #3: 9 tile values (0 = blank)
+% #4: tile number to highlight in soft orange (-1 = none)
+% #5: outer frame style (e.g., draw=black!75, line width=0.75pt)
+% #6: default tile fill (e.g., white or green!7)
+\newcommand{\drawboardat}[6]{%
+  \begin{scope}[shift={(#1,#2)}]
+    \begin{scope}[shift={(-0.75,-0.75)}]
+      \draw[#5, rounded corners=2.5pt, fill=white]
+        (-0.08, -0.08) rectangle (1.58, 1.58);
+      \foreach \val [count=\idx from 0] in {#3} {
+        \pgfmathtruncatemacro{\r}{int(\idx / 3)}
+        \pgfmathtruncatemacro{\c}{mod(\idx, 3)}
+        \pgfmathsetmacro{\tx}{\c * 0.51}
+        \pgfmathsetmacro{\ty}{(2 - \r) * 0.51}
+        \ifnum\val=0
+          \draw[draw=black!35, densely dashed, line width=0.45pt, rounded corners=1.4pt, fill=gray!15]
+            (\tx, \ty) rectangle (\tx+0.46, \ty+0.46);
+        \else
+          \ifnum\val=#4
+            \draw[draw=orange!75!black, line width=0.75pt, rounded corners=1.4pt, fill=orange!15]
+              (\tx, \ty) rectangle (\tx+0.46, \ty+0.46);
+            \node[font=\scriptsize\bfseries, text=black!90] at (\tx+0.23, \ty+0.23) {\val};
+          \else
+            \draw[draw=black!45, line width=0.45pt, rounded corners=1.4pt, fill=#6]
+              (\tx, \ty) rectangle (\tx+0.46, \ty+0.46);
+            \node[font=\scriptsize\bfseries, text=black!85] at (\tx+0.23, \ty+0.23) {\val};
+          \fi
+        \fi
+      }
+    \end{scope}
+  \end{scope}
 }
-\newcommand{\blank}{\colorbox{gray!25}{\makebox[0.55em][c]{\rule{0pt}{0.65em}}}}
 
 \begin{document}
 \begin{tikzpicture}[
-  >=Stealth,
-  font=\footnotesize\sffamily,
-  board/.style={
-    rectangle, rounded corners=3pt, draw=gray!70!black, fill=white,
-    inner sep=3pt, line width=0.8pt
+  font=\footnotesize,
+  >={Stealth[length=2.0mm, width=1.5mm]},
+  paneltitle/.style={font=\small\bfseries, text=black!90, anchor=west, inner sep=0pt},
+  depthlbl/.style={font=\scriptsize\bfseries, text=black!50, anchor=west, inner sep=0pt},
+  edge/.style={->, line width=0.7pt, draw=black!65},
+  optedge/.style={->, line width=0.95pt, draw=blue!65!black},
+  goaledge/.style={->, line width=0.95pt, draw=green!50!black},
+  pruneedge/.style={->, line width=0.7pt, densely dashed, draw=orange!75!black},
+  elabel/.style={font=\tiny\bfseries, fill=white, inner sep=1.4pt, text=black!75},
+  envbox/.style={
+    draw=black!80, rounded corners=2.5pt, fill=blue!6,
+    line width=0.68pt, align=center, inner sep=5.5pt
   },
-  goalboard/.style={
-    rectangle, rounded corners=3pt, draw=green!60!black, fill=green!8!white,
-    inner sep=3pt, line width=1.4pt, double, double distance=1.2pt
+  agentbox/.style={
+    draw=black!80, rounded corners=2.5pt, fill=gray!8,
+    line width=0.68pt, align=center, inner sep=5.5pt
   },
-  pruneboard/.style={
-    rectangle, rounded corners=3pt, draw=gray!50, fill=gray!8!white,
-    inner sep=3pt, line width=0.7pt, dashed
-  },
-  edge/.style={->, line width=0.85pt, draw=blue!70!black},
-  elabel/.style={font=\scriptsize\bfseries\sffamily, fill=white, inner sep=1.5pt, text=blue!75!black},
-  box/.style={
-    rectangle, rounded corners=4pt, draw=blue!65!black, fill=blue!5!white,
-    inner sep=6pt, line width=0.9pt, align=center
-  }
+  looparrow/.style={->, line width=0.78pt, draw=black!80},
+  looplbl/.style={font=\scriptsize, align=center, fill=white, inner sep=1.8pt, text=black!85}
 ]
 
-% ── Left: State-Space Search Tree ──────────────────────────────
-\node[font=\small\bfseries\sffamily] at (0, 1.35) {(a) Partial State-Space Tree (d = 0 to d = 2)};
+% ══════════════════════════════════════════════════════════════════
+% PANEL A: PARTIAL STATE-SPACE SEARCH TREE (d = 0 to d = 2)
+% ══════════════════════════════════════════════════════════════════
+\node[paneltitle] at (-4.95, 1.55) {\textbf{a}\quad State-space search tree ($d = 0$ to $d = 2$)};
 
-\node[board, label={[font=\scriptsize\bfseries]above:Initial state $s_0$ ($d=0$)}] (root) at (0, 0) {
-  \gridboard{1}{2}{3}{4}{\blank}{5}{7}{8}{6}
-};
+% Subtle depth markers on the left margin
+\node[depthlbl] at (-4.95, 0.00) {$d = 0$};
+\node[depthlbl] at (-4.95, -2.55) {$d = 1$};
+\node[depthlbl] at (-4.95, -5.15) {$d = 2$};
 
-\node[board] (sU) at (-4.3, -2.35) {\gridboard{1}{\blank}{3}{4}{2}{5}{7}{8}{6}};
-\node[board] (sD) at (-1.45, -2.35) {\gridboard{1}{2}{3}{4}{8}{5}{7}{\blank}{6}};
-\node[board] (sL) at (1.45, -2.35) {\gridboard{1}{2}{3}{\blank}{4}{5}{7}{8}{6}};
-\node[board, draw=blue!75!black, line width=1.1pt] (sR) at (4.3, -2.35) {\gridboard{1}{2}{3}{4}{5}{\blank}{7}{8}{6}};
+% Depth 0: Start s0
+\node[font=\scriptsize\bfseries, text=black!85] at (0.00, 1.05) {Start ($s_0$)};
+\drawboardat{0.00}{0.00}{1,2,3,4,0,5,7,8,6}{-1}{draw=black!75, line width=0.75pt}{white}
 
-\draw[edge] (root) -- node[elabel, pos=0.55] {UP} (sU);
-\draw[edge] (root) -- node[elabel, pos=0.55] {DOWN} (sD);
-\draw[edge] (root) -- node[elabel, pos=0.55] {LEFT} (sL);
-\draw[edge] (root) -- node[elabel, pos=0.55] {RIGHT} (sR);
+% Invisible anchor boxes for clean arrow attachment
+\node[minimum size=1.66cm, inner sep=0pt] (root) at (0.00, 0.00) {};
 
-% Depth 2 from sR (non-reversing)
-\node[board] (sRU) at (2.1, -4.85) {\gridboard{1}{2}{\blank}{4}{5}{3}{7}{8}{6}};
-\node[goalboard, label={[font=\scriptsize\bfseries, text=green!55!black]below:Goal state $s^*$ ($d=2$)}] (sRD) at (5.0, -4.85) {
-  \gridboard{1}{2}{3}{4}{5}{6}{7}{8}{\blank}
-};
-\node[pruneboard, label={[font=\scriptsize, text=gray!70!black]below:Repeated $s_0$ (pruned)}] (sRL) at (-0.8, -4.85) {
-  \gridboard{1}{2}{3}{4}{\blank}{5}{7}{8}{6}
-};
+% Depth 1: 4 legal blank moves (evenly spaced across x = -3.30, -1.10, +1.10, +3.30)
+\drawboardat{-3.30}{-2.55}{1,0,3,4,2,5,7,8,6}{-1}{draw=black!65, line width=0.68pt}{white}
+\node[minimum size=1.66cm, inner sep=0pt] (sU) at (-3.30, -2.55) {};
 
-\draw[edge, dashed, draw=gray!65] (sR) -- node[elabel, text=gray!70!black, pos=0.48] {LEFT} (sRL);
-\draw[edge] (sR) -- node[elabel, pos=0.55] {UP} (sRU);
-\draw[edge, draw=green!60!black, line width=1.1pt] (sR) -- node[elabel, text=green!55!black, pos=0.52] {DOWN} (sRD);
+\drawboardat{-1.10}{-2.55}{1,2,3,4,8,5,7,0,6}{-1}{draw=black!65, line width=0.68pt}{white}
+\node[minimum size=1.66cm, inner sep=0pt] (sD) at (-1.10, -2.55) {};
 
-% ── Right: Agent-Environment Interaction Loop ──────────────────
-\begin{scope}[xshift=10.4cm, yshift=-1.9cm]
-  \node[font=\small\bfseries\sffamily] at (0, 3.25) {(b) Agent--Environment Loop};
+\drawboardat{1.10}{-2.55}{1,2,3,0,4,5,7,8,6}{-1}{draw=black!65, line width=0.68pt}{white}
+\node[minimum size=1.66cm, inner sep=0pt] (sL) at (1.10, -2.55) {};
 
-  \node[box, minimum width=4.0cm, minimum height=1.35cm] (env) at (0, 1.8) {
-    \textbf{Environment (3$\times$3 Grid)}\\
-    \scriptsize Holds current board state $s_t$\\
-    \scriptsize Applies legal move $s_{t+1} = T(s_t, a_t)$
+\drawboardat{3.30}{-2.55}{1,2,3,4,5,0,7,8,6}{5}{draw=blue!70!black, line width=0.95pt}{white}
+\node[minimum size=1.66cm, inner sep=0pt] (sR) at (3.30, -2.55) {};
+\node[font=\scriptsize\bfseries, text=blue!65!black, anchor=west] at (4.22, -2.55) {$s_1$};
+
+% Edges Depth 0 -> Depth 1
+\draw[edge] (root.south west) -- node[elabel, pos=0.50] {UP} (sU.north);
+\draw[edge] ([xshift=-0.25cm]root.south) -- node[elabel, pos=0.50] {DOWN} (sD.north);
+\draw[edge] ([xshift=0.25cm]root.south) -- node[elabel, pos=0.50] {LEFT} (sL.north);
+\draw[optedge] (root.south east) -- node[elabel, text=blue!65!black, pos=0.50] {RIGHT} (sR.north);
+
+% Depth 2: 3 legal moves from s1 (LEFT pruned, UP, DOWN goal)
+\drawboardat{0.10}{-5.15}{1,2,3,4,0,5,7,8,6}{-1}{draw=orange!75!black, densely dashed, line width=0.75pt}{orange!6}
+\node[minimum size=1.66cm, inner sep=0pt] (sRL) at (0.10, -5.15) {};
+\node[font=\scriptsize, text=orange!70!black] at (0.10, -6.22) {Repeat $s_0$ (pruned)};
+
+\drawboardat{2.45}{-5.15}{1,2,0,4,5,3,7,8,6}{-1}{draw=black!65, line width=0.68pt}{white}
+\node[minimum size=1.66cm, inner sep=0pt] (sRU) at (2.45, -5.15) {};
+
+\drawboardat{4.80}{-5.15}{1,2,3,4,5,6,7,8,0}{6}{draw=green!50!black, line width=0.95pt}{green!7}
+\node[minimum size=1.66cm, inner sep=0pt] (sRD) at (4.80, -5.15) {};
+\node[font=\scriptsize\bfseries, text=green!45!black] at (4.80, -6.22) {Goal $s^*$ (solved)};
+
+% Edges Depth 1 -> Depth 2
+\draw[pruneedge] (sR.south west) -- node[elabel, text=orange!75!black, pos=0.48] {LEFT} (sRL.north);
+\draw[edge] ([xshift=-0.15cm]sR.south) -- node[elabel, pos=0.52] {UP} (sRU.north);
+\draw[goaledge] (sR.south east) -- node[elabel, text=green!45!black, pos=0.50] {DOWN} (sRD.north);
+
+% Mini legend below Panel A
+\begin{scope}[shift={(-4.35, -6.85)}]
+  \draw[draw=orange!75!black, line width=0.65pt, rounded corners=1pt, fill=orange!15] (0, 0) rectangle (0.22, 0.22);
+  \node[font=\scriptsize, text=black!75, anchor=west] at (0.29, 0.11) {Moved tile (5, then 6)};
+  \draw[draw=black!35, densely dashed, line width=0.45pt, rounded corners=1pt, fill=gray!15] (3.70, 0) rectangle (3.92, 0.22);
+  \node[font=\scriptsize, text=black!75, anchor=west] at (3.99, 0.11) {Blank space};
+  \draw[draw=orange!75!black, densely dashed, line width=0.65pt, rounded corners=1pt, fill=orange!6] (6.15, 0) rectangle (6.37, 0.22);
+  \node[font=\scriptsize, text=black!75, anchor=west] at (6.44, 0.11) {Pruned repeat};
+\end{scope}
+
+% Subtle vertical separator between Panel A and Panel B
+\draw[draw=black!18, line width=0.55pt] (6.20, 1.55) -- (6.20, -6.85);
+
+% ══════════════════════════════════════════════════════════════════
+% PANEL B: AGENT-ENVIRONMENT INTERACTION LOOP
+% ══════════════════════════════════════════════════════════════════
+\begin{scope}[shift={(10.35, 0)}]
+  \node[paneltitle] at (-3.45, 1.55) {\textbf{b}\quad Agent--environment loop};
+
+  \node[envbox, minimum width=4.65cm] (env) at (0, -0.55) {%
+    \textbf{Environment ($3\times 3$ Grid)}\\[2pt]
+    \scriptsize Holds current board $s_t$\\[1pt]
+    \scriptsize Applies legal slide $s_{t+1} = T(s_t, a_t)$%
   };
 
-  \node[box, fill=green!6!white, draw=green!55!black, minimum width=4.0cm, minimum height=1.65cm] (agent) at (0, -1.35) {
-    \textbf{Search Agent}\\
-    \scriptsize 1. Check format \& parity\\
-    \scriptsize 2. Test goal: $s_t = s^*$\\
-    \scriptsize 3. Pick action $a_t \in \{\text{U, D, L, R}\}$
+  \node[agentbox, minimum width=4.65cm] (agent) at (0, -4.35) {%
+    \textbf{Search Agent}\\[2pt]
+    \scriptsize 1. Check valid board \& parity\\[1pt]
+    \scriptsize 2. Test if goal reached ($s_t = s^*$)\\[1pt]
+    \scriptsize 3. Pick next slide $a_t \in \{\text{U, D, L, R}\}$%
   };
 
-  \draw[->, line width=1.0pt, draw=blue!70!black] (env.west) -- ++(-0.7, 0) |- node[elabel, right, pos=0.25, align=left] {Percept:\\full state $s_t$} (agent.west);
-  \draw[->, line width=1.0pt, draw=green!55!black] (agent.east) -- ++(0.7, 0) |- node[elabel, right, pos=0.25, text=green!55!black, align=left] {Action $a_t$\\(unit cost $c=1$)} (env.east);
+  % Left downward loop: Observe
+  \draw[looparrow] (env.west) -- ++(-0.75, 0) coordinate (obs_x) |- (agent.west);
+  \node[looplbl] at ($(obs_x |- env.south)!0.50!(obs_x |- agent.north)$) {%
+    \textbf{Observe}\\[-1pt]full board $s_t$%
+  };
+
+  % Right upward loop: Act
+  \draw[looparrow] (agent.east) -- ++(0.75, 0) coordinate (act_x) |- (env.east);
+  \node[looplbl] at ($(act_x |- env.south)!0.50!(act_x |- agent.north)$) {%
+    \textbf{Act}\\[-1pt]slide $a_t$ (cost $= 1$)%
+  };
+
+  % Concise bottom note summarizing environment traits
+  \node[font=\scriptsize, text=black!65, align=center] at (0, -6.22) {%
+    Fully observable $\cdot$ Deterministic\\[-1pt]
+    Discrete $\cdot$ Static $\cdot$ Single-agent%
+  };
 \end{scope}
 
 \end{tikzpicture}

@@ -130,32 +130,30 @@ fd)<<ot1.cmap>><<oml.cmap>>
 
 Class acmart Warning: No city present for an affiliation.
 
-(/usr/local/texlive/2026/texmf-dist/tex/latex/inconsolata/t1zi4.fd)
 (/usr/local/texlive/2026/texmf-dist/tex/latex/microtype/mt-msa.cfg)
 (/usr/local/texlive/2026/texmf-dist/tex/latex/microtype/mt-msb.cfg)
-Underfull \hbox (badness 1383) in paragraph at lines 66--67
-\T1/LinuxLibertineT-TLF/m/n/9 (+20) ber of moves), ex-panded nodes $\OML/nxlmi/
-m/it/9 N[]$\T1/LinuxLibertineT-TLF/m/n/9 (+20) , gen-er-ated nodes $\OML/nxlmi/
-m/it/9 N[]$\T1/LinuxLibertineT-TLF/m/n/9 (+20) ,
-[1.1{/usr/local/texlive/2026/texmf-var/fonts/map/pdftex/updmap/pdftex.map}{/usr
-/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_25tcsq.enc}{/usr/
-local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_76gpa5.enc}{/usr/l
-ocal/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_nh77jq.enc}{/usr/lo
-cal/texlive/2026/texmf-dist/fonts/enc/dvips/inconsolata/i4-t1-4.enc}{/usr/local
-/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_oexx6f.enc} <./system_a
-rchitecture.png>]
-Underfull \hbox (badness 1859) in paragraph at lines 114--115
-\T1/LinuxLibertineT-TLF/m/n/9 (+20) Four prac-ti-cal is-sues came up while writ
--ing \T1/zi4/m/n/9 agent.py \T1/LinuxLibertineT-TLF/m/n/9 (+20) and
-
+(/usr/local/texlive/2026/texmf-dist/tex/latex/inconsolata/t1zi4.fd)
+Underfull \vbox (badness 1253) has occurred while \output is active [1.1{/usr/l
+ocal/texlive/2026/texmf-var/fonts/map/pdftex/updmap/pdftex.map}{/usr/local/texl
+ive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_25tcsq.enc}{/usr/local/texli
+ve/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_76gpa5.enc}{/usr/local/texliv
+e/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_nh77jq.enc}{/usr/local/texlive
+/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_oexx6f.enc}{/usr/local/texlive/
+2026/texmf-dist/fonts/enc/dvips/inconsolata/i4-t1-4.enc} <./system_architecture
+.pdf>]
 Underfull \vbox (badness 10000) has occurred while \output is active
-Underfull \vbox (badness 10000) has occurred while \output is active [2.2 <./vi
-sual_output.png>]
+Underfull \vbox (badness 10000) has occurred while \output is active [2.2{/usr/
+local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_ki75ao.enc} <./vis
+ual_output.pdf>]
 Overfull \vbox (1.672pt too high) has occurred while \output is active
 (/usr/local/texlive/2026/texmf-dist/tex/generic/stringenc/se-pdfdoc.def)
 (/usr/local/texlive/2026/texmf-dist/tex/generic/stringenc/se-utf8.def) [3.3{/us
 r/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_7grukw.enc}]
-(./task3_implementation_results.aux) )
+(./task3_implementation_results.aux)
+
+LaTeX Warning: Label(s) may have changed. Rerun to get cross-references right.
+
+ )
 (see the transcript file for additional information)</usr/local/texlive/2026/te
 xmf-dist/fonts/type1/public/inconsolata/Inconsolata-zi4b.pfb></usr/local/texliv
 e/2026/texmf-dist/fonts/type1/public/inconsolata/Inconsolata-zi4r.pfb></usr/loc
@@ -166,10 +164,27 @@ r/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinBiolinumT.pfb><
 fb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinLibertin
 eT.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinLibe
 rtineTB.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/Li
-nLibertineTI.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/t
-xmiaX.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txsys.pf
-b>
-Output written on task3_implementation_results.pdf (3 pages, 911121 bytes).
+nLibertineTBI.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/libert
+ine/LinLibertineTI.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/a
+msfonts/cm/cmbx5.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/ams
+fonts/cm/cmbx7.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfo
+nts/cm/cmbx8.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfont
+s/cm/cmbx9.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/
+cm/cmmi7.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm
+/cmmi9.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/c
+mr5.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmr6
+.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmr7.pf
+b></usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmr8.pfb><
+/usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmr9.pfb></us
+r/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy5.pfb></usr/
+local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy6.pfb></usr/lo
+cal/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy7.pfb></usr/loca
+l/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmti7.pfb></usr/local/
+texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmtt8.pfb></usr/local/te
+xlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmtt9.pfb></usr/local/texl
+ive/2026/texmf-dist/fonts/type1/public/newtx/txmiaX.pfb></usr/local/texlive/202
+6/texmf-dist/fonts/type1/public/newtx/txsys.pfb>
+Output written on task3_implementation_results.pdf (3 pages, 651407 bytes).
 Transcript written on task3_implementation_results.log.
 This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex)
  restricted \write18 enabled.
@@ -303,27 +318,21 @@ fd)<<ot1.cmap>><<oml.cmap>>
 
 Class acmart Warning: No city present for an affiliation.
 
-(/usr/local/texlive/2026/texmf-dist/tex/latex/inconsolata/t1zi4.fd)
 (/usr/local/texlive/2026/texmf-dist/tex/latex/microtype/mt-msa.cfg)
 (/usr/local/texlive/2026/texmf-dist/tex/latex/microtype/mt-msb.cfg)
-Underfull \hbox (badness 1383) in paragraph at lines 66--67
-\T1/LinuxLibertineT-TLF/m/n/9 (+20) ber of moves), ex-panded nodes $\OML/nxlmi/
-m/it/9 N[]$\T1/LinuxLibertineT-TLF/m/n/9 (+20) , gen-er-ated nodes $\OML/nxlmi/
-m/it/9 N[]$\T1/LinuxLibertineT-TLF/m/n/9 (+20) ,
-[1.1{/usr/local/texlive/2026/texmf-var/fonts/map/pdftex/updmap/pdftex.map}{/usr
-/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_25tcsq.enc}{/usr/
-local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_76gpa5.enc}{/usr/l
-ocal/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_nh77jq.enc}{/usr/lo
-cal/texlive/2026/texmf-dist/fonts/enc/dvips/inconsolata/i4-t1-4.enc}{/usr/local
-/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_oexx6f.enc} <./system_a
-rchitecture.png>]
-Underfull \hbox (badness 1859) in paragraph at lines 114--115
-\T1/LinuxLibertineT-TLF/m/n/9 (+20) Four prac-ti-cal is-sues came up while writ
--ing \T1/zi4/m/n/9 agent.py \T1/LinuxLibertineT-TLF/m/n/9 (+20) and
-
+(/usr/local/texlive/2026/texmf-dist/tex/latex/inconsolata/t1zi4.fd)
+Underfull \vbox (badness 1253) has occurred while \output is active [1.1{/usr/l
+ocal/texlive/2026/texmf-var/fonts/map/pdftex/updmap/pdftex.map}{/usr/local/texl
+ive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_25tcsq.enc}{/usr/local/texli
+ve/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_76gpa5.enc}{/usr/local/texliv
+e/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_nh77jq.enc}{/usr/local/texlive
+/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_oexx6f.enc}{/usr/local/texlive/
+2026/texmf-dist/fonts/enc/dvips/inconsolata/i4-t1-4.enc} <./system_architecture
+.pdf>]
 Underfull \vbox (badness 10000) has occurred while \output is active
-Underfull \vbox (badness 10000) has occurred while \output is active [2.2 <./vi
-sual_output.png>]
+Underfull \vbox (badness 10000) has occurred while \output is active [2.2{/usr/
+local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_ki75ao.enc} <./vis
+ual_output.pdf>]
 Overfull \vbox (1.672pt too high) has occurred while \output is active
 (/usr/local/texlive/2026/texmf-dist/tex/generic/stringenc/se-pdfdoc.def)
 (/usr/local/texlive/2026/texmf-dist/tex/generic/stringenc/se-utf8.def) [3.3{/us
@@ -339,8 +348,25 @@ r/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinBiolinumT.pfb><
 fb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinLibertin
 eT.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinLibe
 rtineTB.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/Li
-nLibertineTI.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/t
-xmiaX.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txsys.pf
-b>
-Output written on task3_implementation_results.pdf (3 pages, 911121 bytes).
+nLibertineTBI.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/libert
+ine/LinLibertineTI.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/a
+msfonts/cm/cmbx5.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/ams
+fonts/cm/cmbx7.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfo
+nts/cm/cmbx8.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfont
+s/cm/cmbx9.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/
+cm/cmmi7.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm
+/cmmi9.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/c
+mr5.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmr6
+.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmr7.pf
+b></usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmr8.pfb><
+/usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmr9.pfb></us
+r/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy5.pfb></usr/
+local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy6.pfb></usr/lo
+cal/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy7.pfb></usr/loca
+l/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmti7.pfb></usr/local/
+texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmtt8.pfb></usr/local/te
+xlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmtt9.pfb></usr/local/texl
+ive/2026/texmf-dist/fonts/type1/public/newtx/txmiaX.pfb></usr/local/texlive/202
+6/texmf-dist/fonts/type1/public/newtx/txsys.pfb>
+Output written on task3_implementation_results.pdf (3 pages, 651407 bytes).
 Transcript written on task3_implementation_results.log.

@@ -1,5 +1,6 @@
 # Fdb version 4
-["pdflatex"] 1796045453.38134 "task2_algorithm_design.tex" "task2_algorithm_design.pdf" "task2_algorithm_design" 1796045454.60792 0
+["pdflatex"] 1796133812.84256 "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task2/task2_algorithm_design.tex" "task2_algorithm_design.pdf" "task2_algorithm_design" 1796133814.0327 0
+  "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task2/task2_algorithm_design.tex" 1796133812.65985 14450 eebfe9b06987e14d5e65bd948d851cbe ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/inconsolata/i4-t1-4.enc" 1558214095 7693 0f2dce6d313c82989ec3a67fc24df2a0 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_25tcsq.enc" 1490131464 2921 8ca0eb0831f9bc5da080d3697cfe67bf ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_76gpa5.enc" 1490131464 2933 9ad527ce78d7c5fa0a642dead095f172 ""
@@ -201,10 +202,10 @@
   "/usr/local/texlive/2026/texmf-var/fonts/map/pdftex/updmap/pdftex.map" 1785245453 5573038 b99aad5e4898a9034e953632f940512b ""
   "/usr/local/texlive/2026/texmf-var/web2c/pdftex/pdflatex.fmt" 1785245338 3636777 fff3ce0786bc8be53c2a1e2fe2f6b94f ""
   "/usr/local/texlive/2026/texmf.cnf" 1774209515 577 648cd9f92f9c0eac486f4c71c85cfbbe ""
-  "astar_flowchart.pdf" 1796045452.72691 45077 7ee94dce72a359d56b11db8362d282c9 ""
-  "task2_algorithm_design.aux" 1796045454.42813 3467 f9762d25f75ec955e63f7ec9272c6032 "pdflatex"
-  "task2_algorithm_design.out" 1796045454.42871 2414 ef0ab177c7e8a8f0d1bb21c896bfed9e "pdflatex"
-  "task2_algorithm_design.tex" 1796045204.30146 13867 56bbb19717de16aa5cae82d00a9c3e40 ""
+  "astar_flowchart.pdf" 1796045837.1053 45077 c54d5e6195725b3c24e0acb1120c9be8 ""
+  "task2_algorithm_design.aux" 1796133813.8554 3467 f876a37eeac1ecf8d14845333a954faa "pdflatex"
+  "task2_algorithm_design.out" 1796133813.85604 2414 ef0ab177c7e8a8f0d1bb21c896bfed9e "pdflatex"
+  "task2_algorithm_design.tex" 1796133812.65985 14450 eebfe9b06987e14d5e65bd948d851cbe ""
   (generated)
   "task2_algorithm_design.aux"
   "task2_algorithm_design.log"

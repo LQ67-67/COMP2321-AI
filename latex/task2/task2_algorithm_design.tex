@@ -42,7 +42,9 @@
 \maketitle
 
 \section{Algorithm Selection and Justification}
-From Task~1, the 8-Puzzle is a fully observable, deterministic problem with $181{,}440$ reachable states per parity class and unit move costs ($c = 1$). Because every action leads to a known next board and we want the shortest sequence of moves, we need a graph search algorithm that tracks visited states to avoid endless back-and-forth loops.
+An 8-Puzzle solver must search up to $181{,}440$ reachable boards without getting stuck in loops or running out of time. This report compares candidate search methods, explains why $A^*$ with Manhattan Distance is our main solver, and sets the safety rules that keep every run predictable.
+
+From Task~1, every move is fully visible, produces one exact next board, and costs $1$ step. Because legal slides preserve inversion parity, only half of all $362{,}880$ tile arrangements ($181{,}440$ states) can reach the goal from a given parity class. Since moves are reversible, the solver must track visited boards so it never slides back and forth in circles.
 
 \begin{table*}[htbp]
 \centering
@@ -61,9 +63,15 @@ $A^*$       & Yes & Yes         & $\mathcal{O}(b^{d^*})$ & \textbf{Best choice: 
 \end{tabular}
 \end{table*}
 
-Table~\ref{tab:paradigms} compares the main algorithm. Breadth-First Search (BFS) checks boards layer by layer using a first-in, first-out queue, so it always finds a shortest path when every step costs $1$. However, its memory and runtime grow rapidly with depth, making it impractical on 31-move boards. Depth-First Search (DFS) uses very little memory, but without careful cycle checks or depth limits it can wander down deep wrong branches and miss the shortest path. Greedy Best-First Search (GBFS) uses a heuristic $h(n)$ to chase boards that look close to the goal, which makes it very fast, yet ignoring past steps $g(n)$ causes it to take unnecessary detours. Constraint Satisfaction (CSP) suits static assignment problems like Sudoku rather than finding a minimum-length sequence of moves.
+Table~\ref{tab:paradigms} summarizes the four main options:
+\begin{itemize}
+  \item \textbf{Breadth-First Search (BFS)} checks boards layer by layer in a first-in, first-out queue. It guarantees a shortest path when every step costs $1$, yet its memory and runtime grow too fast on deep 31-move puzzles.
+  \item \textbf{Depth-First Search (DFS)} uses little memory, but tends to dive down long wrong branches and miss the shortest route.
+  \item \textbf{Greedy Best-First Search (GBFS)} follows a distance estimate $h(n)$ toward the goal. It finishes quickly, yet ignoring past steps $g(n)$ leads to unnecessary detours.
+  \item \textbf{Constraint Satisfaction (CSP)} suits static puzzles like Sudoku where values fill fixed slots, rather than finding a shortest sequence of moves.
+\end{itemize}
 
-For these reasons, $A^*$ graph search is our primary solver~\cite{hart1968}. It ranks states by $f(n) = g(n) + h(n)$, balancing the exact moves taken so far ($g$) with an underestimate of the moves left ($h$). Because the entire 8-Puzzle state space fits in under $25\,\text{MB}$ of RAM, graph-search $A^*$ with a closed table avoids re-expanding duplicate states and runs faster here than tree-based IDA*~\cite{korf1985}. To give a clear instruction in Task~3, our code implements all three graph-search strategies: BFS, GBFS, and $A^*$.
+For these reasons, $A^*$ graph search is our primary solver~\cite{hart1968}. It ranks boards by $f(n) = g(n) + h(n)$, combining exact steps taken so far ($g$) with an underestimate of steps left ($h$). Because the $181{,}440$ reachable 8-Puzzle states fit comfortably in desktop RAM using a Python dictionary, graph-search $A^*$ avoids re-expanding duplicate boards directly and runs faster here than low-memory iterative-deepening search ($\text{IDA}^*$)~\cite{korf1985}. To establish a clear baseline for Task~3, our code implements all three graph-search strategies: BFS, GBFS, and $A^*$.
 
 \section{Algorithm Design and Pseudocode}
 All three solvers share the same input validation, inversion-parity pre-check, and move generator (which tests \texttt{UP}, \texttt{DOWN}, \texttt{LEFT}, and \texttt{RIGHT} in that fixed order via \texttt{ACTION\_DELTAS}). Using a fixed move order ensures every run behaves deterministically.
@@ -129,13 +137,13 @@ function Greedy_Solve(s0, s_star, h, E_max, T_max):
 \end{lstlisting}
 
 \subsection{\texorpdfstring{$A^*$}{A*} Graph Search and Control Flow}
-Figure~\ref{fig:flowchart} shows the complete control flow of our main $A^*$ solver. First, it checks input format and inversion parity so invalid or unsolvable boards stop right away. Next, it loops over the min-heap and pops the board $u$ with the smallest $f(u) = g(u) + h(u)$. Unlike BFS, $A^*$ tests for the goal only when a board is popped from the heap (Listing~\ref{alg:astar}). Doing the check at pop time guarantees that no cheaper path to the goal is still waiting in the queue.
+Figure~\ref{fig:flowchart} maps the control flow of our main $A^*$ solver. It validates the input format and inversion parity up front, then pops the waiting board $u$ with the smallest $f(u) = g(u) + h(u)$ from the min-heap. Unlike BFS, $A^*$ tests for the goal only when a board is popped (Listing~\ref{alg:astar}), because a cheaper route to a queued board could still appear before it reaches the front.
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.96\columnwidth,height=0.58\textheight,keepaspectratio]{astar_flowchart.pdf}
   \caption{Control flow of the $A^*$ graph search solver, showing input checks, parity filtering, priority queue expansion, pruning, and goal testing.}
-  \Description{Flowchart of A* graph search showing format check, parity check, initialization, frontier check, limit check, heap pop, closed check, goal test, successor expansion, relaxation check, and update.}
+  \Description{Flowchart of A* graph search showing format check, parity check, initialization, frontier check, limit check, heap pop, closed check, goal test, shorter-path check, and update.}
   \label{fig:flowchart}
 \end{figure}
 
@@ -184,25 +192,26 @@ The Manhattan Distance heuristic $h_2(s)$ adds up how many row and column steps 
 \begin{equation}
   h_2(s) = \sum_{i=1}^8 \left( |r(s, i) - r^*(i)| + |c(s, i) - c^*(i)| \right).
 \end{equation}
-Think of $h_2(s)$ as counting the steps each tile would need if tiles could slide straight through one another without blocking. Since real tiles cannot overlap, the true path takes at least $h_2(s)$ moves, meaning $h_2$ is admissible. Moreover, one legal move changes the position of a single tile by $1$, so $|h_2(n) - h_2(n')| \le 1$. Rearranging gives $h_2(n) \le 1 + h_2(n') = c(n,a,n') + h_2(n')$, proving that $h_2$ is also consistent.
+Think of $h_2(s)$ as counting the steps each tile would need if tiles could slide straight through one another without blocking. Since real tiles cannot overlap, the true path takes at least $h_2(s)$ moves, meaning $h_2$ is admissible. One legal move also changes the position of a single tile by $1$, so $|h_2(n) - h_2(n')| \le 1$. Rearranging gives $h_2(n) \le 1 + h_2(n') = c(n,a,n') + h_2(n')$, proving that $h_2$ is also consistent.
 
 \subsection{Dominance, Completeness, and Optimality}
-If tile $i$ sits in its goal cell, it adds $0$ to both $h_1$ and $h_2$. If it is out of place, it adds $1$ to $h_1$ and at least $1$ to $h_2$. Therefore $h_2(s) \ge h_1(s)$ for every board $s$. By Pearl's dominance result~\cite{pearl1984}, $A^*(h_2)$ expands a subset of the nodes expanded by $A^*(h_1)$ (aside from possible ties on $f(n) = C^*$), giving much stronger pruning.
+If tile $i$ sits in its goal cell, it adds $0$ to both $h_1$ and $h_2$. If it is out of place, it adds $1$ to $h_1$ and at least $1$ to $h_2$, so $h_2(s) \ge h_1(s)$ for every board $s$. Because $h_2$ never scores lower than $h_1$, $A^*(h_2)$ spots dead-end detours earlier. By Pearl's dominance theorem~\cite{pearl1984}, $A^*(h_2)$ expands a subset of the boards expanded by $A^*(h_1)$, except when multiple boards tie at the exact optimal path cost $C^*$ and get popped in a different order.
 
-All three solvers are complete on solvable 8-Puzzle boards because the reachable graph is finite ($181{,}440$ states), step costs are positive ($c=1$), and \texttt{Discovered} or \texttt{ClosedCost} prevents cycles. Under $A^*$ with consistent $h_2$ (or $h_1$), $f$-values never decrease along a path:
+All three solvers are complete on solvable 8-Puzzle boards because the reachable graph is finite ($181{,}440$ states), each move costs $1$, and \texttt{Discovered} or \texttt{ClosedCost} prevents loops. Under $A^*$ with consistent $h_2$ (or $h_1$), $f$-values never drop along any path:
 \begin{equation}
   f(n') = g(n) + 1 + h(n') \ge g(n) + h(n) = f(n).
 \end{equation}
-This guarantees that the first time $s^*$ is popped from the heap, its path cost $g(s^*)$ is the true minimum $d^*$~\cite{dechter1985,russell2021}.
+That property guarantees that the first time $s^*$ is popped from the heap, its cost $g(s^*)$ equals the true shortest length $d^*$~\cite{dechter1985,russell2021}.
 
 \section{Parameters, Error Handling, and Tie-Breaking}
-To handle bad inputs, the solver enforces three design choices.
+To handle bad inputs and keep runs reproducible, the solver enforces three safeguards:
+\begin{itemize}
+  \item \textbf{Input and parity gates:} every input must contain the integers $0$ through $8$ once, raising a clear \texttt{ValueError} otherwise. Valid boards then pass \texttt{inv(s0) \% 2 == inv(s\_star) \% 2} so unsolvable boards exit immediately instead of exploring $181{,}440$ dead-end states.
+  \item \textbf{Deterministic tie-breaking:} when two boards share the same $f(n)$, Python's \texttt{heapq} compares $(f(n), h(n), \texttt{seq}(n))$. Smaller $h(n)$ breaks ties in favor of boards closer to the goal (larger $g(n)$), and an increasing counter \texttt{seq} enforces FIFO order without comparing raw board tuples.
+  \item \textbf{Compute caps:} benchmarks enforce $E_{\max} = 50{,}000$ expansions (roughly $28\%$ of the $181{,}440$ reachable states) and $T_{\max} = 10.0\,\text{s}$. This ceiling gives informed search ample headroom even on 31-move boards, while stopping uninformed search before memory or runtime explodes. The desktop GUI (\texttt{visualizer.py}) raises these caps to $100{,}000$ expansions and $20.0\,\text{s}$ so interactive runs remain responsive.
+\end{itemize}
 
-First, it checks that every board is a tuple or list of nine integers containing $0$ through $8$ exactly once, raising a clear \texttt{ValueError} otherwise. Valid boards immediately go through the parity test \texttt{inv(s0) \% 2 == inv(s\_star) \% 2}, so unsolvable boards exit in constant time instead of searching $181{,}440$ dead-end states.
-
-Second, when two boards have the same $f(n)$, Python's \texttt{heapq} compares the tuple $(f(n), h(n), \texttt{seq}(n))$. It breaks ties using a smaller $h(n)$ to favor boards closer to the goal (larger $g(n)$), and relies on an increasing counter \texttt{seq} for FIFO ordering without comparing board tuples.
-
-Third, our tests set two safety limits: an expansion cap $E_{\max} = 50{,}000$ and a timeout $T_{\max} = 10.0\,\text{s}$. Because $\text{A}^*(h_2)$ needs under $10{,}000$ expansions even on the worst-case 31-step board ($6{,}744$ in Task~3), this cap gives $\text{A}^*(h_2)$ ample headroom while stopping BFS and $\text{A}^*(h_1)$ before excessive memory usage. In the desktop GUI (\texttt{visualizer.py}), these limits increase to $100{,}000$ expansions and $20.0\,\text{s}$ to support larger interactive runs without freezing the UI.
+\textbf{Conclusion.} Combining an early parity filter with consistent $A^*(h_2)$ search, deterministic tie-breaking, and explicit safety limits yields a solver that guarantees optimal paths on every solvable 8-Puzzle while failing fast on invalid or impossible boards.
 
 \begin{thebibliography}{9}
 \small

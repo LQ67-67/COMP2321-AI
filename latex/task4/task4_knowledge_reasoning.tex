@@ -41,9 +41,9 @@
 \maketitle
 
 \section{Knowledge Representation}
-How does a program decide its next move in a sliding-tile puzzle? A human observes at the $3\times 3$ tray and slides a tile by intuition. A computer needs those instincts written as codes and rules.
+To solve the 8-Puzzle reliably, the solver replaces human trial-and-error with explicit rules: what makes a board valid, which slides stay on the grid, and how to judge progress. This report formalizes those rules in logic, traces how they steer $A^*$, and notes where the representation stops.
 
-In \texttt{agent.py}, the solver reads the $3\times 3$ board row by row, like lines on a page or a phone keypad. It packs the nine squares into a tuple $s=(s_0,\ldots,s_8)$, where \textbf{$0$ marks the empty slot}. Row $r$ and column $c$ ($r,c\in\{0,1,2\}$) map to index $3r+c$. The target is $s^*=(1,2,3,4,5,6,7,8,0)$. Table~\ref{tab:knowledge} lists these six knowledge components.
+In \texttt{agent.py}, the solver reads the $3\times 3$ board row by row and stores the nine squares as a tuple $s=(s_0,\ldots,s_8)$, where \textbf{$0$ marks the blank slot}. Row $r$ and column $c$ ($r,c\in\{0,1,2\}$) map to slot index $3r+c$, and the target board is $s^*=(1,2,3,4,5,6,7,8,0)$. Table~\ref{tab:knowledge} lists these six knowledge components.
 
 \begin{table}[h]
 \caption{Knowledge components and their code in \texttt{agent.py}.}
@@ -75,7 +75,7 @@ Why does this matter? Because \textbf{an odd total can never turn into an even t
 \end{equation}
 
 \subsection{Movement Rules in First-Order Logic}
-To stop tiles from sliding off the edge, we encode the grid limits in first-order logic. Move $a$ shifts the blank by $(\Delta r_a,\Delta c_a)$ on valid boards $s,s'$. $\mathrm{In}(r,c)$ means $0\le r,c\le2$, and $\mathrm{Swapped}(s,s',i,j)$ swaps slots $i$ and $j$ while leaving other slots unchanged.
+To stop tiles from sliding off the edge, we encode the grid limits in first-order logic. Move $a$ shifts the blank by $(\Delta r_a,\Delta c_a)$ on valid boards $s,s'$. $\mathrm{In}(r,c)$ checks $0\le r,c\le2$, $3r+c$ converts $(r,c)$ to its 1D tuple index, and $\mathrm{Swapped}(s,s',i,j)$ exchanges slots $i$ and $j$ while leaving other slots unchanged.
 
 \begin{itemize}
   \item \textbf{Legal move:} the blank stays inside the $3\times 3$ frame:
@@ -92,17 +92,12 @@ To stop tiles from sliding off the edge, we encode the grid limits in first-orde
 \end{itemize}
 
 \subsection{Heuristic Knowledge}
-Blind search checks moves in every direction equally, much like wandering a building floor by floor without a map. A \emph{heuristic} gives the solver a quick sense of direction by estimating how many moves remain. Let $(r_v,c_v)$ and $(r_v^*,c_v^*)$ mark the current and target spots of tile $v$, ignoring the blank:
+Uninformed search explores every direction equally. A \emph{heuristic} gives the solver direction by estimating how many moves remain. Let $(r_v,c_v)$ and $(r_v^*,c_v^*)$ mark the current and target spots of tile $v$, ignoring the blank:
 \begin{align}
 h_1(s)&=|\{v\in\{1,\ldots,8\}:(r_v,c_v)\ne(r_v^*,c_v^*)\}|,\\
 h_2(s)&=\sum_{v=1}^{8}\big(|r_v-r_v^*|+|c_v-c_v^*|\big).
 \end{align}
-Think of the difference with an everyday example:
-\begin{itemize}
-  \item \textbf{$h_1$ (Misplaced tiles)} counts how many guests are sitting in the wrong chairs. It flags that a tile is out of place, but ignores how far away it sits.
-  \item \textbf{$h_2$ (Manhattan distance)} measures how many city blocks each tile must walk along grid streets, with no diagonal shortcuts, to reach home.
-\end{itemize}
-One slide moves only a single numbered tile by one square. Neither score can ever drop by more than $1$ per move, so both estimates are \emph{consistent}, never overestimate the true cost, and always satisfy $h_1\le h_2$~\cite{russell2021}.
+Here $h_1$ (Misplaced tiles) counts how many tiles sit away from their home cells without considering distance, whereas $h_2$ (Manhattan distance) adds the city-block walking steps each tile needs along grid streets with no diagonal shortcuts. One slide moves a single tile by one square, so neither score can drop by more than $1$ per step. Both estimates are therefore \emph{consistent}, never overestimate the true cost, and satisfy $h_1\le h_2$~\cite{russell2021}.
 
 \subsection{Production Rules}
 Listing~\ref{lst:rules} turns all six pieces of knowledge into ten ordered IF--THEN rules (R1--R10) for Greedy search and A*. Here $g$ counts the steps taken so far along the best known route, and $h$ is the chosen distance estimate.
@@ -292,11 +287,7 @@ while heap:
                               next(sequence), child))
 \end{lstlisting}
 
-\textbf{Two kinds of skipping.} Treat \texttt{best\_cost} as a logbook of shortest routes found so far, and the heap as an inbox of sticky notes:
-\begin{itemize}
-  \item \textbf{R9 blocks weak notes at the door:} before queueing a child, R9 drops any route no shorter than a logged one, including immediate undos.
-  \item \textbf{R6 discards stale notes at the desk:} if a shorter route appears later, the older note stays in the heap. Once a board expands at its best cost, R6 skips leftover copies (while still allowing re-expansion if a strictly cheaper route arrives). R6 never fires on C3.
-\end{itemize}
+\textbf{Two kinds of skipping.} Both R9 and R6 prune redundant work at different points in the loop: R9 runs \emph{before} queueing a child and drops any route no shorter than a logged cost in \texttt{best\_cost} (including immediate undos), whereas R6 runs \emph{after} popping from the heap and discards stale entries for boards already expanded at their best cost (while allowing re-expansion if a strictly cheaper path arrives). R6 never triggers on C3.
 
 \subsection{Effect on Search}
 BFS shares the parity and move rules, yet searches blind with a FIFO queue and visited set (Table~\ref{tab:results}).
@@ -328,7 +319,7 @@ On C7, A* with $h_2$ cuts expansions by \textbf{70\%} vs.\ $h_1$ (252 vs.\ 840) 
   \item \textbf{Early rejection:} parity catches impossible $3\times3$ boards before expanding a node.
   \item \textbf{No wasted loops:} cost memory stops cycling and prunes slower routes.
   \item \textbf{Swappable heuristics:} replacing $h_1$ with $h_2$ leaves move rules and search intact.
-  \item \textbf{Compact storage:} a nine-integer tuple serves directly as a hashable dictionary key ($O(1)$ lookup), unlike SAT encodings needing new variables per step~\cite{russell2021}.
+  \item \textbf{Compact storage:} a nine-integer tuple serves directly as a hashable dictionary key ($O(1)$ lookup), avoiding logical encodings that require fresh variables for every time step~\cite{russell2021}.
 \end{itemize}
 
 \subsection{Where It Stops}

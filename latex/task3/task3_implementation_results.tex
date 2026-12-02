@@ -23,13 +23,15 @@
 \maketitle
 
 \section{Code Implementation Summary}
-The 8-Puzzle solver is implemented in Python~3.13 using only the standard library so it runs without external packages. The code is split across three files: \texttt{agent.py} handles state validation, heuristics, graph search, and command-line benchmarking, \texttt{visualizer.py} provides a GUI desktop interface, and \texttt{main.py} launches the system. Figure~\ref{fig:arch} illustrates the four-stage pipeline from input validation to solution playback, and Table~\ref{tab:code_summary} lists the main components in \texttt{agent.py}.
+To verify our search design in practice, we built a self-contained 8-Puzzle solver and benchmarked five algorithm setups across nine difficulty levels. Across all solvable boards, only $A^*$ with Manhattan Distance ($h_2$) reaches a $100\%$ completion rate while guaranteeing shortest paths.
+
+The solver runs in Python~3.13 using only the standard library so it needs no third-party packages. Three files separate the logic from the interface: \texttt{agent.py} handles input checks, search, and CLI benchmarking; \texttt{visualizer.py} provides the desktop GUI; and \texttt{main.py} launches the application. Figure~\ref{fig:arch} maps how these three modules interact, showing how board requests travel from the GUI into the solver engine and return as solutions and step traces. Table~\ref{tab:code_summary} lists the main components in \texttt{agent.py} across data structures, validation/parity checks, search execution, and public entry points.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.96\columnwidth,height=0.56\textheight,keepaspectratio]{system_architecture.pdf}
-  \caption{Control and execution flow of the 8-Puzzle solver from validation and parity filtering to heuristic search and path reconstruction.}
-  \Description{Flowchart of the 8-Puzzle solver showing input check, parity check, heap initialization, search loop, and solution output.}
+  \includegraphics[width=0.94\columnwidth,height=0.52\textheight,keepaspectratio]{system_architecture.pdf}
+  \caption{Software architecture and module data flow of the 8-Puzzle application: \texttt{main.py} opens the desktop GUI (\texttt{visualizer.py}), which sends board requests to \texttt{agent.py} and receives \texttt{SearchResult} solutions and \texttt{SearchEvent} traces for playback.}
+  \Description{Three-tier architecture diagram: main.py launches visualizer.py (Controls & Board, Playback & Charts), which sends solve requests to agent.py (Check & Filter, Search Engine, Build Output) and receives SearchResult replies with early-stop handling for invalid or unsolvable boards.}
   \label{fig:arch}
 \end{figure}
 
@@ -97,21 +99,29 @@ C9 & $(1,2,3,4,5,6,8,7,0)$ (--, 1)  & Unsolv & Unsolv & Unsolv & Unsolv & \textb
 
 \begin{figure*}[htbp]
   \centering
-  \includegraphics[width=0.92\textwidth,keepaspectratio]{visual_output.png}
-  \caption{Solver output on the Easy benchmark ($d^*=2$): (a) board states along the optimal solution path; (b) search event trace showing $(g, h, f)$ values, frontier size, and pruning of the repeated state $s_0$.}
-  \Description{Board trajectory and SearchEvent trace table for the Easy 8-puzzle instance.}
+  \includegraphics[width=0.95\textwidth,keepaspectratio]{visual_output.pdf}
+  \caption{Solver output on the Easy benchmark (C2, $d^*=2$) under $A^*(h_2)$: (a) optimal board states, highlighting moved tiles (5, then 6) and the gray blank space; (b) the 10 recorded \texttt{SearchEvent} steps in \texttt{agent.py} plus the unrecorded cycle pruning (\textit{SKIP}) when \texttt{LEFT} returns to $s_0$.}
+  \Description{Two-panel vector diagram: Panel a shows three square 3x3 boards for Start, Step 1, and Goal with moved tiles highlighted; Panel b shows the exact 10 SearchEvent rows and the pruned LEFT cycle back to s0.}
   \label{fig:visual}
 \end{figure*}
 
 \subsection{Performance Analysis}
-On simple boards up to depth $d^*=4$, all five methods finish in under $0.06\,\text{ms}$ and return the shortest path. However, as depth grows, the gap in search effort widens quickly. For C7 ($d^*=18$), BFS expands $13{,}164$ states ($35.51\,\text{ms}$), while $A^*(h_2)$ needs only $252$ expansions ($2.11\,\text{ms}$), cutting work by $98.1\%$. On the worst-case 31-move board C8, switching the heuristic from Misplaced Tiles ($h_1$) to Manhattan Distance ($h_2$) decides whether the search hits the $E_{\max}=50{,}000$ cutoff or solves the board cleanly. Here, $A^*(h_2)$ finds the optimal 31-move path in $6{,}744$ expansions ($56.76\,\text{ms}$), while BFS and $A^*(h_1)$ both stop at $50{,}000$ expansions. Without the expansion limit, BFS needs $181{,}347$ expansions ($542.6\,\text{ms}$) and $A^*(h_1)$ needs $121{,}528$ expansions ($928.2\,\text{ms}$). This matches Pearl's dominance result: a tighter admissible heuristic prunes far more states.
+On shallow boards up to depth $d^*=4$, all five setups finish in under $0.06\,\text{ms}$ and return the shortest path. As depth increases, however, search effort diverges sharply. From C6 ($d^*=12$) to C7 ($d^*=18$) and C8 ($d^*=31$), blind BFS jumps nearly 186-fold from $977$ to $13{,}164$ and then $181{,}347$ expansions when uncapped ($542.6\,\text{ms}$). Under the same progression, $A^*(h_2)$ grows from $12$ to $252$ and $6{,}744$ expansions ($56.76\,\text{ms}$), cutting work on C7 by $98.1\%$ vs.\ BFS and solving C8 in nearly $27\times$ fewer expansions than uncapped BFS.
 
-Greedy Best-First Search shows the opposite trade-off because it drops the backward cost $g(n)$ from its priority key. On C8, $\text{GBFS}(h_2)$ finishes in $104$ expansions ($0.90\,\text{ms}$), roughly $63$ times faster than $A^*(h_2)$. Still, it wanders into local heuristic traps and returns a 47-move path instead of 31 moves. It also returns 46 moves instead of 18 on C7, and under $h_1$ those path lengths worsen to 58 and 63 moves. For the unsolvable board C9, the parity gate rejects the input in $0.005$ to $0.006\,\text{ms}$ with zero expansions across every setup. Overall, $A^*(h_2)$ is the only setup that reaches $100\%$ completion across C1 to C8 while keeping every solution strictly shortest.
+Under the $E_{\max}=50{,}000$ cap, choosing Manhattan Distance ($h_2$) over Misplaced Tiles ($h_1$) separates success from failure on C8: $A^*(h_2)$ solves the 31-move board cleanly in $6{,}744$ expansions, whereas BFS and $A^*(h_1)$ both stop at the $50{,}000$-node limit (needing $181{,}347$ and $121{,}528$ expansions without a cap, taking $542.6\,\text{ms}$ and $928.2\,\text{ms}$). This matches Pearl's dominance result~\cite{pearl1984}: a tighter admissible estimate prunes far more dead ends.
+
+Greedy Best-First Search shows the opposite trade-off because it drops backward cost $g(n)$ from its ranking. On C8, $\text{GBFS}(h_2)$ finishes in $104$ expansions ($0.90\,\text{ms}$), roughly $63$ times faster than $A^*(h_2)$. That speed comes at a heavy cost in path quality: it stretches C7 from $18$ to $46$ moves ($58$ under $h_1$) and C8 from $31$ to $47$ moves ($63$ under $h_1$). For unsolvable board C9, the parity check stops every setup in $0.005$ to $0.006\,\text{ms}$ with zero expansions.
 
 \section{Implementation Challenges and Fixes}
-Four practical issues came up while writing \texttt{agent.py} and \texttt{visualizer.py}. First, sliding moves are reversible, so a naive tree search gets stuck bouncing between two states or looping through 4-cycles; encoding boards as immutable 9-tuples and tracking \texttt{BestCost} and \texttt{ClosedCost} in dictionaries keeps duplicate checks $\mathcal{O}(1)$. Second, Python's \texttt{heapq} has no decrease-key operation to update a board already inside the priority queue when a shorter path appears. Rather than rebuilding the heap on every relaxation, we push the improved tuple as a new entry and skip stale duplicates upon pop whenever \texttt{ClosedCost.get(u,\allowbreak{} inf) <= g\_u}.
+Four practical engineering issues surfaced while building \texttt{agent.py} and \texttt{visualizer.py}:
+\begin{itemize}
+  \item \textbf{Preventing reversible move loops:} sliding tiles back and forth creates endless 2-step and 4-step cycles. Storing each board as an immutable 9-element tuple lets Python's \texttt{BestCost} and \texttt{ClosedCost} dictionaries check duplicates in $\mathcal{O}(1)$ average time.
+  \item \textbf{Updating queued priorities without rebuilding the heap:} Python's \texttt{heapq} cannot update an item's priority once pushed. Rather than rebuilding the queue whenever a shorter route appears, we push the improved route as a new entry and skip outdated copies upon pop when \texttt{ClosedCost.get(u,\allowbreak{} inf) <= g\_u}.
+  \item \textbf{Stopping impossible boards early:} odd-parity inputs like C9 would otherwise force blind search to visit all $181{,}440$ reachable boards before failing. Running \texttt{is\_solvable()} before initializing any frontier catches them in constant time.
+  \item \textbf{Breaking $f$-score ties safely:} when queued boards tie on $f(n)$, Python would compare raw 9-tuples and break ties by tile values. Structuring heap keys as \texttt{(priority, h, seq, state)} breaks ties toward smaller $h$ (closer to the goal) and uses an increasing counter \texttt{seq} to keep equal items in strict first-in, first-out order.
+\end{itemize}
 
-Third, odd-parity boards like C9 cannot reach the goal, so a standard search would explore all $181{,}440$ reachable states before giving up; checking inversion parity upfront via \texttt{is\_solvable()} prevents wasted work. Fourth, when frontier boards tie on $f(n)$, Python would compare the board tuples directly unless stopped, causing arbitrary ordering. Structuring heap keys as \texttt{(priority, h, seq, state)} breaks $f$-ties in favour of smaller $h$ (deeper progress) and uses a monotonic counter \texttt{seq} for deterministic FIFO tie-breaking.
+\textbf{Conclusion.} Our implementation confirms the theoretical trade-offs of Task~2 across all nine benchmark cases: an upfront parity check eliminates impossible boards with zero search, while $A^*(h_2)$ is the only tested configuration that solves $100\%$ of solvable boards (C1--C8) within budget and in strictly optimal move counts.
 
 \begin{thebibliography}{9}
 \small

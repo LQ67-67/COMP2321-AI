@@ -2,20 +2,21 @@
 \providecommand\hyper@newdestlabel[2]{}
 \providecommand\HyField@AuxAddToFields[1]{}
 \providecommand\HyField@AuxAddToCoFields[2]{}
+\citation{pearl1984}
 \@writefile{toc}{\contentsline {section}{\numberline {1}Code Implementation Summary}{1}{section.1}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Control and execution flow of the 8-Puzzle solver from validation and parity filtering to heuristic search and path reconstruction.}}{1}{figure.caption.1}\protected@file@percent }
-\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
-\newlabel{fig:arch}{{1}{1}{Control and execution flow of the 8-Puzzle solver from validation and parity filtering to heuristic search and path reconstruction}{figure.caption.1}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {2}Experimental Setup and Verification}{1}{section.2}\protected@file@percent }
 \@writefile{toc}{\contentsline {section}{\numberline {3}Experimental Results and Visual Output}{1}{section.3}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Performance Analysis}{1}{subsection.3.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {4}Implementation Challenges and Fixes}{1}{section.4}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Software architecture and module data flow of the 8-Puzzle application: \texttt  {main.py} opens the desktop GUI (\texttt  {visualizer.py}), which sends board requests to \texttt  {agent.py} and receives \texttt  {SearchResult} solutions and \texttt  {SearchEvent} traces for playback.}}{1}{figure.caption.1}\protected@file@percent }
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{fig:arch}{{1}{1}{Software architecture and module data flow of the 8-Puzzle application: \texttt {main.py} opens the desktop GUI (\texttt {visualizer.py}), which sends board requests to \texttt {agent.py} and receives \texttt {SearchResult} solutions and \texttt {SearchEvent} traces for playback}{figure.caption.1}{}}
 \@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Main functions, data structures, and entry points in \texttt  {agent.py}.}}{2}{table.caption.2}\protected@file@percent }
 \newlabel{tab:code_summary}{{1}{2}{Main functions, data structures, and entry points in \texttt {agent.py}}{table.caption.2}{}}
 \@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Experimental results across 9 benchmark boards ($E_{\max }=50{,}000$, $T_{\max }=10.0\,\text  {s}$; runtime averaged over 5 runs).}}{2}{table.caption.3}\protected@file@percent }
 \newlabel{tab:benchmarks}{{2}{2}{Experimental results across 9 benchmark boards ($E_{\max }=50{,}000$, $T_{\max }=10.0\,\text {s}$; runtime averaged over 5 runs)}{table.caption.3}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Solver output on the Easy benchmark ($d^*=2$): (a) board states along the optimal solution path; (b) search event trace showing $(g, h, f)$ values, frontier size, and pruning of the repeated state $s_0$.}}{2}{figure.caption.4}\protected@file@percent }
-\newlabel{fig:visual}{{2}{2}{Solver output on the Easy benchmark ($d^*=2$): (a) board states along the optimal solution path; (b) search event trace showing $(g, h, f)$ values, frontier size, and pruning of the repeated state $s_0$}{figure.caption.4}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Solver output on the Easy benchmark (C2, $d^*=2$) under $A^*(h_2)$: (a) optimal board states, highlighting moved tiles (5, then 6) and the gray blank space; (b) the 10 recorded \texttt  {SearchEvent} steps in \texttt  {agent.py} plus the unrecorded cycle pruning (\textit  {SKIP}) when \texttt  {LEFT} returns to $s_0$.}}{2}{figure.caption.4}\protected@file@percent }
+\newlabel{fig:visual}{{2}{2}{Solver output on the Easy benchmark (C2, $d^*=2$) under $A^*(h_2)$: (a) optimal board states, highlighting moved tiles (5, then 6) and the gray blank space; (b) the 10 recorded \texttt {SearchEvent} steps in \texttt {agent.py} plus the unrecorded cycle pruning (\textit {SKIP}) when \texttt {LEFT} returns to $s_0$}{figure.caption.4}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {4}Implementation Challenges and Fixes}{2}{section.4}\protected@file@percent }
 \bibcite{pearl1984}{{1}{}{{}}{{}}}
 \newlabel{tocindent-1}{0pt}
 \newlabel{tocindent0}{0pt}
