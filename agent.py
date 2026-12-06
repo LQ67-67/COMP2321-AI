@@ -11,9 +11,13 @@ Public API:
 from __future__ import annotations
 
 import argparse
+import functools
 import heapq
 import itertools
+import random
+import statistics
 import time
+import tracemalloc
 from collections import deque
 from dataclasses import dataclass
 from typing import Callable, Optional, Sequence, TypeAlias
@@ -437,6 +441,84 @@ def format_comparison(rows: Sequence[ComparisonRow]) -> str:
     return "\n".join(lines)
 
 
+@functools.lru_cache(maxsize=2)
+def _all_solvable_boards(target_parity: int) -> tuple[PuzzleState, ...]:
+    return tuple(
+        perm for perm in itertools.permutations(range(9))
+        if count_inversions(perm) % 2 == target_parity
+    )
+
+
+def run_random_benchmark(
+    sample_size: int = 1000,
+    seed: int = 2321,
+    max_expansions: Optional[int] = 50_000,
+    goal: Sequence[int] = GOAL_STATE,
+    include_unbounded_median: bool = False,
+) -> dict[str, dict[str, float]]:
+    """Evaluate all five configurations on reproducible random solvable boards."""
+    if sample_size < 1:
+        raise ValueError("sample_size must be at least 1")
+    target = validate_state(goal)
+    all_solvable = _all_solvable_boards(count_inversions(target) % 2)
+    if sample_size > len(all_solvable):
+        raise ValueError(f"sample_size cannot exceed {len(all_solvable)}")
+
+    rng = random.Random(seed)
+    boards = rng.sample(all_solvable, sample_size)
+    optimal_depths = {
+        board: solve(board, algorithm="astar", heuristic="manhattan", goal=target).solution_length or 0
+        for board in boards
+    }
+
+    summary: dict[str, dict[str, float]] = {}
+    for algorithm, heuristic, label in ALGORITHM_CONFIGS:
+        solved = 0
+        shortest = 0
+        extra_moves_total = 0
+        expansions: list[int] = []
+        for board in boards:
+            res = solve(
+                board,
+                algorithm=algorithm,
+                heuristic=heuristic or "manhattan",
+                goal=target,
+                max_expansions=max_expansions,
+            )
+            if res.success and res.solution_length is not None:
+                solved += 1
+                if res.solution_length == optimal_depths[board]:
+                    shortest += 1
+                extra_moves_total += res.solution_length - optimal_depths[board]
+            if include_unbounded_median and not res.success:
+                unbounded = solve(board, algorithm=algorithm, heuristic=heuristic or "manhattan", goal=target)
+                expansions.append(unbounded.expanded_nodes)
+            else:
+                expansions.append(res.expanded_nodes)
+
+        summary[label] = {
+            "solved_pct": round(100.0 * solved / sample_size, 1),
+            "shortest_pct": round(100.0 * shortest / solved, 1) if solved else 0.0,
+            "mean_extra_moves": round(extra_moves_total / solved, 1) if solved else 0.0,
+            "median_expanded": float(statistics.median(expansions)),
+            "max_expanded": float(max(expansions)),
+        }
+    return summary
+
+
+def format_random_benchmark(summary: dict[str, dict[str, float]], sample_size: int, seed: int) -> str:
+    """Format random-sample summary statistics for CLI inspection."""
+    title = f"Random Solvable Benchmark (n={sample_size}, seed={seed})"
+    header = f"{'Method':<20} {'Solved %':>9} {'Shortest %':>11} {'Extra Moves':>12} {'Median Exp':>12} {'Max Exp':>10}"
+    lines = [title, header, "-" * len(header)]
+    for label, stats in summary.items():
+        lines.append(
+            f"{label:<20} {stats['solved_pct']:>8.1f}% {stats['shortest_pct']:>10.1f}% "
+            f"{stats['mean_extra_moves']:>12.1f} {stats['median_expanded']:>12,.0f} {stats['max_expanded']:>10,.0f}"
+        )
+    return "\n".join(lines)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Solve a standard 8-Puzzle board")
     parser.add_argument("state", nargs="?", type=_parse_board, help="Nine tiles, row-major; use 0 for blank")
@@ -446,8 +528,17 @@ def main() -> None:
     parser.add_argument("--timeout", type=float, default=None, help="Optional search time limit in seconds")
     parser.add_argument("--compare", action="store_true", help="Compare all 5 algorithm/heuristic configurations")
     parser.add_argument("--suite", action="store_true", help="Run all 5 configurations across the 9 benchmark cases")
+    parser.add_argument("--random-benchmark", type=int, default=None, metavar="N", help="Evaluate N random solvable boards")
+    parser.add_argument("--seed", type=int, default=2321, help="Random seed for --random-benchmark (default: 2321)")
+    parser.add_argument("--track-memory", action="store_true", help="Report peak traced Python memory for single-board runs")
     parser.add_argument("--runs", type=int, default=1, help="Repetitions per configuration for timing averages")
     args = parser.parse_args()
+
+    if args.random_benchmark is not None:
+        max_exp = 50_000 if args.max_expansions is None else args.max_expansions
+        summary = run_random_benchmark(sample_size=args.random_benchmark, seed=args.seed, max_expansions=max_exp)
+        print(format_random_benchmark(summary, sample_size=args.random_benchmark, seed=args.seed))
+        return
 
     if args.suite:
         max_exp = 50_000 if args.max_expansions is None else args.max_expansions
@@ -459,7 +550,7 @@ def main() -> None:
         return
 
     if args.state is None:
-        parser.error("state is required unless --suite is specified")
+        parser.error("state is required unless --suite or --random-benchmark is specified")
 
     if args.compare:
         max_exp = 50_000 if args.max_expansions is None else args.max_expansions
@@ -470,6 +561,8 @@ def main() -> None:
         print(format_comparison(rows))
         return
 
+    if args.track_memory:
+        tracemalloc.start()
     result = solve(
         args.state,
         args.algorithm,
@@ -477,6 +570,10 @@ def main() -> None:
         max_expansions=args.max_expansions,
         timeout_sec=args.timeout,
     )
+    peak_bytes = 0
+    if args.track_memory:
+        _, peak_bytes = tracemalloc.get_traced_memory()
+        tracemalloc.stop()
     print(format_board(args.state))
     if result.success:
         print("Actions:", " ".join(result.actions) if result.actions else "(already solved)")
@@ -486,6 +583,8 @@ def main() -> None:
     print("Expanded:", result.expanded_nodes)
     print("Generated:", result.generated_nodes)
     print(f"Runtime: {result.execution_time_sec:.6f} s")
+    if args.track_memory:
+        print(f"Peak traced memory: {peak_bytes / (1024 * 1024):.2f} MiB")
 
 
 if __name__ == "__main__":

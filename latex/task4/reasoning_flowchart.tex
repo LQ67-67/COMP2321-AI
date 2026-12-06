@@ -1,183 +1,161 @@
-\documentclass[tikz,border=10pt]{standalone}
+\documentclass[tikz,border=6pt]{standalone}
 \usepackage{tikz}
-\usepackage{amsmath,amssymb}
-\usepackage{sansmath}
-\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc, fit, backgrounds}
+\usepackage{amsmath}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc}
+
+\definecolor{ink}{HTML}{1E293B}
+\definecolor{muted}{HTML}{475569}
+\definecolor{blueborder}{HTML}{2563EB}
+\definecolor{bluefill}{HTML}{EFF6FF}
+\definecolor{amberborder}{HTML}{D97706}
+\definecolor{amberfill}{HTML}{FFFBEB}
+\definecolor{slateborder}{HTML}{475569}
+\definecolor{slatefill}{HTML}{F8FAFC}
+\definecolor{redborder}{HTML}{DC2626}
+\definecolor{redfill}{HTML}{FEF2F2}
+\definecolor{greenborder}{HTML}{16A34A}
+\definecolor{greenfill}{HTML}{F0FDF4}
 
 \begin{document}
-\sansmath
 \begin{tikzpicture}[
-    >=Stealth,
-    font=\small\sffamily,
-    terminal/.style={
-        rectangle, rounded corners=8pt, line width=1.0pt,
-        align=center, inner sep=4.5pt, font=\small\bfseries\sffamily
-    },
-    startterm/.style={
-        terminal, draw=blue!75!black, fill=blue!12!white,
-        minimum height=0.72cm, minimum width=3.2cm
-    },
-    successterm/.style={
-        terminal, draw=green!65!black, fill=green!12!white,
-        minimum height=0.76cm, minimum width=3.2cm
-    },
-    errorterm/.style={
-        terminal, draw=red!70!black, fill=red!8!white,
-        font=\footnotesize\bfseries\sffamily,
-        minimum height=0.68cm, minimum width=2.5cm
-    },
-    process/.style={
-        rectangle, rounded corners=4pt,
-        draw=blue!75!black, line width=0.9pt,
-        fill=blue!3!white,
-        inner sep=5pt, minimum height=0.82cm, minimum width=4.3cm,
-        align=center
-    },
-    decision/.style={
-        diamond, aspect=2.3,
-        draw=amber!90!black, line width=0.95pt,
-        fill=amber!10!white,
-        inner sep=2pt, minimum height=0.88cm, minimum width=4.1cm,
-        align=center, font=\small\sffamily
-    },
-    flowline/.style={
-        ->, line width=0.95pt, draw=gray!80!black
-    },
-    returnline/.style={
-        ->, line width=1.0pt, draw=blue!75!black
-    },
-    pruneline/.style={
-        ->, line width=0.95pt, draw=amber!85!black
-    },
-    labelnode/.style={
-        font=\scriptsize\bfseries\sffamily, fill=white, inner sep=1.5pt, text=gray!90!black
-    },
-    phasebanner/.style={
-        rectangle, rounded corners=4pt,
-        fill=blue!8!white, draw=blue!35!white, line width=0.8pt,
-        inner sep=4pt, font=\footnotesize\bfseries\sffamily, text=blue!80!black,
-        minimum width=4.5cm, align=center
-    }
+  font=\sffamily\footnotesize,
+  >={Stealth[length=2.1mm, width=1.55mm]},
+  stepbox/.style={
+    rectangle, rounded corners=3.5pt,
+    draw=slateborder, fill=slatefill, line width=0.85pt,
+    text=ink, align=flush center, text width=4.25cm,
+    inner xsep=6pt, inner ysep=4.5pt,
+    minimum height=0.76cm
+  },
+  initbox/.style={
+    stepbox, draw=blueborder, fill=bluefill
+  },
+  check/.style={
+    diamond, aspect=2.55,
+    draw=amberborder, fill=amberfill, line width=0.85pt,
+    text=ink, align=flush center, inner xsep=2pt, inner ysep=1.2pt,
+    minimum width=4.60cm, minimum height=1.02cm
+  },
+  goalcheck/.style={
+    check, draw=greenborder, fill=greenfill
+  },
+  stopbad/.style={
+    rectangle, rounded corners=6pt,
+    draw=redborder, fill=redfill, line width=0.85pt,
+    text=redborder!80!black, align=flush center, inner xsep=5.5pt, inner ysep=4pt,
+    minimum width=2.45cm, minimum height=0.70cm
+  },
+  stopgood/.style={
+    rectangle, rounded corners=6pt,
+    draw=greenborder, fill=greenfill, line width=0.95pt,
+    text=greenborder!75!black, align=flush center, inner xsep=5.5pt, inner ysep=4.5pt,
+    minimum width=2.45cm, minimum height=0.74cm
+  },
+  arrow/.style={->, line width=0.85pt, draw=ink!85},
+  looparrow/.style={->, line width=0.92pt, draw=blueborder!90!black},
+  skiparrow/.style={-, line width=0.88pt, draw=blueborder!90!black, densely dashed},
+  yn/.style={font=\sffamily\scriptsize\bfseries, text=muted, fill=white, inner sep=1.4pt}
 ]
 
-\definecolor{amber}{RGB}{217, 131, 36}
-
-% PANEL A: AXIOMATIC & PARITY DEDUCTION
-\node[phasebanner] (p1_head) at (0, 1.0) {STAGE I: AXIOMATIC \& PARITY DEDUCTION};
-
-\node[startterm, below=0.4cm of p1_head] (start) {\textbf{Input State Fact} $\mathrm{State}(s_0), \mathrm{Goal}(s^*)$};
-
-\node[decision, below=0.58cm of start] (d_wf) {
-    \textbf{Rule R1: Well-Formed?}\\
-    \scriptsize $|s_0|=9 \land \mathrm{set}(s_0)=\{0..8\}$
+% ── Straight central spine (x = 0) matching Rules R1-R10 ────────────────────
+\node[check] (r1) at (0, 0) {%
+  \textbf{R1: Valid boards?}\\[-1pt]
+  {\scriptsize Tiles $0$ to $8$ once}%
 };
 
-\node[errorterm, left=0.55cm of d_wf] (err_wf) {
-    \textbf{Reject State}\\
-    \scriptsize $\neg\mathrm{WellFormed}(s_0)$
+\node[goalcheck, below=0.42cm of r1] (r2) {%
+  \textbf{R2: Already solved?}\\[-1pt]
+  {\scriptsize $s_0 = s^*$}%
 };
 
-\node[decision, below=0.58cm of d_wf] (d_par) {
-    \textbf{Rule R2: Solvable Parity?}\\
-    \scriptsize $\mathrm{inv}(s_0) \equiv \mathrm{inv}(s^*) \pmod 2$
+\node[check, below=0.42cm of r2] (r3) {%
+  \textbf{R3: Equal parity?}\\[-1pt]
+  {\scriptsize $\mathrm{inv}(s_0) \equiv \mathrm{inv}(s^*) \pmod 2$}%
 };
 
-\node[errorterm, left=0.55cm of d_par] (err_par) {
-    \textbf{Prune Space}\\
-    \scriptsize $\neg\mathrm{Solvable}(s_0, s^*)$
+\node[initbox, below=0.42cm of r3] (r4) {%
+  \textbf{R4: Initialise Queue $Q$}\\[-1pt]
+  {\scriptsize Set $\mathrm{best}[s_0]=0$, push $s_0$}%
 };
 
-\node[process, below=0.58cm of d_par] (r3_act) {
-    \textbf{Rule R3--R4: Action \& Transition Deduction}\\
-    \scriptsize Locate $\mathrm{BlankAt}(s, r, c)$; filter $\mathrm{Applicable}(a, s)$\\
-    \scriptsize Derive $\mathrm{Successor}(s, a, s')$ via tile-blank swap
+\node[check, below=0.46cm of r4] (qopen) {%
+  \textbf{Queue open \& in limits?}\\[-1pt]
+  {\scriptsize $Q \neq \emptyset$, $< E_{\max},\; T_{\max}$}%
 };
 
-\node[decision, below=0.58cm of r3_act] (d_bound) {
-    \textbf{Boundary \& Adjacency Hold?}\\
-    \scriptsize $(r',c') \in \{0,1,2\}^2 \land |r-r'|+|c-c'|=1$
+\node[stepbox, below=0.42cm of qopen] (r5) {%
+  \textbf{R5: Pop Best Board $u$}\\[-1pt]
+  {\scriptsize Smallest $(\text{priority}, h, \text{seq})$}%
 };
 
-\node[errorterm, left=0.55cm of d_bound] (err_bound) {
-    \textbf{Discard Action}\\
-    \scriptsize $\neg\mathrm{Applicable}(a,s)$
+\node[check, below=0.42cm of r5] (r6) {%
+  \textbf{R6: Stale entry?}\\[-1pt]
+  {\scriptsize $\mathrm{closed}[u] \le \mathrm{best}[u]$}%
 };
 
-% PANEL B: HEURISTIC & GRAPH PRUNING INFERENCE
-\node[phasebanner] (p2_head) at (7.3, 1.0) {STAGE II: GRAPH PRUNING \& PRIORITY INFERENCE};
-
-\node[decision, below=0.4cm of p2_head] (d_closed) {
-    \textbf{Rule R5: Closed-Set / Cost Prune?}\\
-    \scriptsize $g(s') \ge \mathrm{BestCost}[s'] \;\lor\; \mathrm{Closed}[s'] \le g(s')$
+\node[goalcheck, below=0.42cm of r6] (r7) {%
+  \textbf{R7: Goal reached?}\\[-1pt]
+  {\scriptsize $u = s^*$}%
 };
 
-\node[errorterm, right=0.55cm of d_closed] (err_dup) {
-    \textbf{Prune Cycle}\\
-    \scriptsize $\mathrm{Redundant}(s')$
+\node[stepbox, below=0.42cm of r7] (r8_10) {%
+  \textbf{Rules R8 to R10: Expand}\\[-1pt]
+  {\scriptsize \textbf{R8} close $u$, slide blank to children $v$;}\\[-1pt]
+  {\scriptsize \textbf{R9} skip slower; \textbf{R10} push shorter $v$}%
 };
 
-\node[process, below=0.58cm of d_closed] (r6_eval) {
-    \textbf{Rule R6: Heuristic \& Tie-Break Inference}\\
-    \scriptsize Relax $\mathrm{BestCost}[s'] \leftarrow g(s)+1$, $\mathrm{Parent}[s'] \leftarrow (s,a)$\\
-    \scriptsize Compute $h_2(s') = \sum |r_i - r_i^*| + |c_i - c_i^*|$, $f(s') = g(s')+h_2(s')$\\
-    \scriptsize Enqueue key $\mathrm{Priority}(s') = \big(f(s'), h_2(s'), \mathrm{seq}(s')\big)$
+% ── Left-aligned terminal outcomes (x = -4.60) ──────────────────────────────
+\node[stopbad] (err1) at (-4.60, 0 |- r1) {%
+  \textbf{ValueError}\\[-1pt]
+  {\scriptsize Invalid format}%
 };
 
-\node[process, below=0.58cm of r6_eval] (pop_min) {
-    \textbf{Rule R7: Pop Minimal-$f$ Frontier State $u$}\\
-    \scriptsize Extract $u = \arg\min_{n \in \mathcal{Q}} \big(f(n), h(n), \mathrm{seq}(n)\big)$
+\node[stopgood] (ok0) at (-4.60, 0 |- r2) {%
+  \textbf{Solved}\\[-1pt]
+  {\scriptsize $0$ moves}%
 };
 
-\node[decision, below=0.58cm of pop_min] (d_goal) {
-    \textbf{Rule R8: Goal Entailment?}\\
-    \scriptsize $\mathrm{Goal}(u) \iff u = s^*$
+\node[stopbad] (err3) at (-4.60, 0 |- r3) {%
+  \textbf{Unsolvable}\\[-1pt]
+  {\scriptsize $0$ expansions}%
 };
 
-\node[successterm, right=0.55cm of d_goal] (goal_ok) {
-    \textbf{Optimal Plan $\pi^*$}\\
-    \scriptsize Reconstruct $(a_1,\dots,a_{d^*})$
+\node[stopbad] (errq) at (-4.60, 0 |- qopen) {%
+  \textbf{Stop Search}\\[-1pt]
+  {\scriptsize Cap or empty}%
 };
 
-% Connections Panel A
-\draw[flowline] (start) -- (d_wf);
-\draw[flowline] (d_wf) -- node[labelnode, above] {No} (err_wf);
-\draw[flowline] (d_wf) -- node[labelnode, right] {Yes} (d_par);
-\draw[flowline] (d_par) -- node[labelnode, above] {No} (err_par);
-\draw[flowline] (d_par) -- node[labelnode, right] {Yes} (r3_act);
-\draw[flowline] (r3_act) -- (d_bound);
-\draw[flowline] (d_bound) -- node[labelnode, above] {No} (err_bound);
+\node[stopgood] (ok_path) at (-4.60, 0 |- r7) {%
+  \textbf{Optimal Path}\\[-1pt]
+  {\scriptsize Trace parents}%
+};
 
-% Panel A -> Panel B
-\draw[returnline] (d_bound.east) -- node[labelnode, above, pos=0.45] {Admit $s'$} ++(1.15, 0) coordinate (mid_turn) -- (mid_turn |- d_closed.west) -- (d_closed.west);
+% ── Vertical spine transitions ──────────────────────────────────────────────
+\draw[arrow] (r1) -- node[yn, right=2pt] {Yes} (r2);
+\draw[arrow] (r2) -- node[yn, right=2pt] {No} (r3);
+\draw[arrow] (r3) -- node[yn, right=2pt] {Yes} (r4);
+\draw[arrow] (r4) -- (qopen);
+\draw[arrow] (qopen) -- node[yn, right=2pt] {Yes} (r5);
+\draw[arrow] (r5) -- (r6);
+\draw[arrow] (r6) -- node[yn, right=2pt] {No} (r7);
+\draw[arrow] (r7) -- node[yn, right=2pt] {No} (r8_10);
 
-% Connections Panel B
-\draw[flowline] (d_closed) -- node[labelnode, above] {Yes} (err_dup);
-\draw[flowline] (d_closed) -- node[labelnode, right] {No (Relax)} (r6_eval);
-\draw[flowline] (r6_eval) -- (pop_min);
-\draw[flowline] (pop_min) -- (d_goal);
-\draw[flowline] (d_goal) -- node[labelnode, above] {Yes} (goal_ok);
+% ── Horizontal left exits ───────────────────────────────────────────────────
+\draw[arrow] (r1.west) -- node[yn, above=1.5pt] {No} (err1.east);
+\draw[arrow] (r2.west) -- node[yn, above=1.5pt] {Yes} (ok0.east);
+\draw[arrow] (r3.west) -- node[yn, above=1.5pt] {No} (err3.east);
+\draw[arrow] (qopen.west) -- node[yn, above=1.5pt] {No} (errq.east);
+\draw[arrow] (r7.west) -- node[yn, above=1.5pt] {Yes} (ok_path.east);
 
-% Loop back from d_goal (No) to r3_act
-\draw[pruneline] (d_goal.south) -- ++(0, -0.45) coordinate (b_loop) -- (b_loop -| r3_act.south) node[labelnode, above, pos=0.5] {No: Expand $u$ as next current state $s$} -- (r3_act.south);
+% ── Right-side return channel (R8-R10 loop + R6 skip branch) ────────────────
+\coordinate (loop_x) at (3.05, 0);
+\draw[looparrow, rounded corners=4pt]
+  (r8_10.east) -- (loop_x |- r8_10.east)
+  -- node[yn, text=blueborder!90!black, right=2pt, pos=0.68] {Next step}
+  (loop_x |- qopen.east) -- (qopen.east);
 
-\begin{scope}[on background layer]
-    \node[
-        draw=blue!40!black, line width=0.75pt, dashed,
-        fill=blue!2!white, rounded corners=8pt,
-        fit={(p1_head) (err_wf) (err_par) (err_bound) (d_bound) (start)},
-        inner xsep=8pt, inner ysep=8pt
-    ] (box_a) {};
-
-    \node[
-        draw=gray!50!black, line width=0.75pt, dashed,
-        fill=gray!2!white, rounded corners=8pt,
-        fit={(p2_head) (err_dup) (goal_ok) (d_goal) (d_closed) (b_loop)},
-        inner xsep=8pt, inner ysep=8pt
-    ] (box_b) {};
-\end{scope}
-
-\node[anchor=north west, font=\normalsize\bfseries\sffamily, text=blue!85!black] at ($(box_a.north west)+(0.2,-0.2)$) {a};
-\node[anchor=north west, font=\normalsize\bfseries\sffamily, text=gray!85!black] at ($(box_b.north west)+(0.2,-0.2)$) {b};
+\draw[skiparrow] (r6.east) -- node[yn, text=blueborder!90!black, above=1.5pt] {Yes} (loop_x |- r6.east);
+\fill[blueborder!90!black] (loop_x |- r6.east) circle (1.6pt);
 
 \end{tikzpicture}
 \end{document}

@@ -7,12 +7,13 @@ import random
 import sys
 import threading
 import tkinter as tk
-from tkinter import messagebox, ttk
-from typing import Optional
+from tkinter import font as tkfont, messagebox, ttk
+from typing import Optional, Sequence
 
 from agent import (
     ComparisonRow,
     GOAL_STATE,
+    PuzzleState,
     SearchEvent,
     SearchResult,
     compare_algorithms,
@@ -44,18 +45,41 @@ COLORS = {
     "blank": "#e7ebf1",
 }
 
+PREFERRED_FONTS: tuple[str, ...] = ("SF Pro Text", "Segoe UI", "Helvetica Neue", "Arial")
 FONT = "SF Pro Text"
 
-PRESETS = {
-    "Solved · 0 moves": (1, 2, 3, 4, 5, 6, 7, 8, 0),
-    "Easy · 1 move": (1, 2, 3, 4, 5, 6, 7, 0, 8),
-    "Easy · 2 moves": (1, 2, 3, 4, 5, 6, 0, 7, 8),
-    "Easy · 4 moves": (1, 2, 3, 5, 0, 6, 4, 7, 8),
-    "Medium · 8-step scramble": (0, 2, 3, 1, 7, 6, 5, 4, 8),
-    "Medium · 14-step scramble": (0, 1, 5, 8, 3, 2, 4, 7, 6),
-    "Hard · 20-step scramble": (3, 1, 6, 5, 2, 7, 0, 4, 8),
-    "Unsolvable example": (1, 2, 3, 4, 5, 6, 8, 7, 0),
+PRESETS: dict[str, PuzzleState] = {
+    "C1 · Solved (0 moves)": (1, 2, 3, 4, 5, 6, 7, 8, 0),
+    "C2 · Easy (2 moves)": (1, 2, 3, 4, 0, 5, 7, 8, 6),
+    "C3 · Easy (4 moves)": (1, 2, 3, 5, 0, 6, 4, 7, 8),
+    "C4 · Medium (8 moves)": (0, 2, 3, 1, 7, 6, 5, 4, 8),
+    "C5 · Medium (9 moves)": (1, 8, 2, 0, 4, 3, 7, 6, 5),
+    "C6 · Medium (12 moves)": (0, 1, 5, 8, 3, 2, 4, 7, 6),
+    "C7 · Hard (18 moves)": (3, 1, 6, 5, 2, 7, 0, 4, 8),
+    "C8 · Hard (31 moves)": (8, 6, 7, 2, 5, 4, 3, 0, 1),
+    "C9 · Unsolvable (odd parity)": (1, 2, 3, 4, 5, 6, 8, 7, 0),
 }
+
+
+def pick_ui_font(available: Optional[Sequence[str]] = None) -> str:
+    """Return the first available UI font across macOS, Windows, and Linux."""
+    families = set(available) if available is not None else set(tkfont.families())
+    for candidate in PREFERRED_FONTS:
+        if candidate in families:
+            return candidate
+    return "TkDefaultFont"
+
+
+def parse_board_input(text: str) -> PuzzleState:
+    """Parse nine space- or comma-separated integers into a validated board tuple."""
+    tokens = text.replace(",", " ").replace("(", " ").replace(")", " ").split()
+    if len(tokens) != 9:
+        raise ValueError("Enter nine integers from 0 to 8 (use 0 for the blank)")
+    try:
+        values = [int(token) for token in tokens]
+    except ValueError as exc:
+        raise ValueError("Board entries must be integers from 0 to 8") from exc
+    return validate_state(values)
 
 
 def _rounded_rect(canvas: tk.Canvas, x1: float, y1: float, x2: float, y2: float, radius: float, **options: object) -> int:
@@ -75,7 +99,9 @@ class PuzzleVisualizer:
         self.root.geometry("1480x920")
         self.root.minsize(1050, 680)
         self.root.configure(bg=COLORS["page"])
-        self.state = PRESETS["Easy · 4 moves"]
+        global FONT
+        FONT = pick_ui_font()
+        self.state = PRESETS["C3 · Easy (4 moves)"]
         self.path: tuple[tuple[int, ...], ...] = ()
         self.actions: tuple[str, ...] = ()
         self.trace: tuple[SearchEvent, ...] = ()
@@ -266,8 +292,8 @@ class PuzzleVisualizer:
         self.stop_button = ttk.Button(search_actions, text="Stop", command=self._stop_search, state="disabled")
         self.stop_button.pack(side="left")
 
-        setup = self._card(self.left, "Board setup", "Choose a sample or make a solvable shuffle.")
-        self.preset_var = tk.StringVar(value="Easy · 4 moves")
+        setup = self._card(self.left, "Board setup", "Choose a benchmark preset, type custom tiles, or shuffle.")
+        self.preset_var = tk.StringVar(value="C3 · Easy (4 moves)")
         preset_row = ttk.Frame(setup, style="Card.TFrame")
         preset_row.pack(fill="x", pady=(3, 7))
         ttk.Label(preset_row, text="Sample board", style="Card.TLabel").pack(side="left")
@@ -288,6 +314,14 @@ class PuzzleVisualizer:
         self.shuffle_button.pack(side="left", fill="x", expand=True, padx=(0, 5))
         self.reset_button = ttk.Button(action_row, text="Reset", command=self._reset_board)
         self.reset_button.pack(side="left", fill="x", expand=True, padx=(5, 0))
+        custom_row = ttk.Frame(setup, style="Card.TFrame")
+        custom_row.pack(fill="x", pady=(9, 0))
+        self.custom_var = tk.StringVar(value=" ".join(str(t) for t in self.state))
+        self.custom_entry = ttk.Entry(custom_row, textvariable=self.custom_var, width=19)
+        self.custom_entry.pack(side="left", fill="x", expand=True, padx=(0, 6))
+        self.custom_entry.bind("<Return>", self._apply_custom_board)
+        self.apply_button = ttk.Button(custom_row, text="Load", command=self._apply_custom_board)
+        self.apply_button.pack(side="right")
 
         search_card = self._card(self.left, "Search strategy", "A* with an admissible heuristic finds a shortest path.")
         self.algorithm_var = tk.StringVar(value="A*")
@@ -509,10 +543,16 @@ class PuzzleVisualizer:
                 tk.Frame(shell, bg=COLORS["line"], width=1).grid(row=0, column=separator, sticky="ns", pady=9)
 
     def _algorithm_changed(self, _event: object = None) -> None:
-        if self.algorithm_var.get() == "Breadth-first search":
+        algo = self.algorithm_var.get()
+        if algo == "Breadth-first search":
             self.heuristic_box.configure(state="disabled")
+            self.solve_button.configure(text="Find shortest path")
+        elif algo == "Greedy best-first":
+            self.heuristic_box.configure(state="readonly")
+            self.solve_button.configure(text="Solve board")
         else:
             self.heuristic_box.configure(state="readonly")
+            self.solve_button.configure(text="Find shortest path")
 
     def _render_board(self) -> None:
         canvas = self.board_canvas
@@ -562,6 +602,8 @@ class PuzzleVisualizer:
         else:
             self.manual_count = 0
         self.move_var.set(f"Manual moves  ·  {self.manual_count}")
+        if hasattr(self, "custom_var"):
+            self.custom_var.set(" ".join(str(t) for t in state))
         self.path = ()
         self.actions = ()
         self.step = 0
@@ -608,9 +650,22 @@ class PuzzleVisualizer:
 
     def _reset_board(self) -> None:
         self._stop_playback()
-        self.preset_var.set("Solved · 0 moves")
+        self.preset_var.set("C1 · Solved (0 moves)")
         self._set_state(GOAL_STATE)
         self.status_var.set("Goal state loaded")
+
+    def _apply_custom_board(self, _event: object = None) -> None:
+        if self.busy:
+            return
+        self._stop_playback()
+        try:
+            board = parse_board_input(self.custom_var.get())
+        except ValueError as exc:
+            messagebox.showerror("Invalid board", str(exc), parent=self.root)
+            return
+        self._set_state(board)
+        self.preset_var.set("Custom board")
+        self.status_var.set("Custom board loaded · ready to search")
 
     def _explain_solvability(self) -> None:
         from agent import count_inversions
@@ -689,6 +744,8 @@ class PuzzleVisualizer:
         self.scramble_box.configure(state="disabled" if busy else "normal")
         self.shuffle_button.configure(state="disabled" if busy else "normal")
         self.reset_button.configure(state="disabled" if busy else "normal")
+        self.custom_entry.configure(state="disabled" if busy else "normal")
+        self.apply_button.configure(state="disabled" if busy else "normal")
         self.algorithm_box.configure(state="disabled" if busy else "readonly")
         self.heuristic_box.configure(state="disabled" if busy or self.algorithm_var.get() == "Breadth-first search" else "readonly")
         self._render_board()

@@ -4,10 +4,20 @@
 \usepackage{booktabs}
 \usepackage{enumitem}
 \usepackage{graphicx}
+\usepackage{balance}
 
 \settopmatter{printacmref=false}
 \setlist{itemsep=2pt,topsep=3pt,leftmargin=1.4em}
+\setlength{\dblfloatsep}{5pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{7pt plus 2pt minus 2pt}
+\setlength{\floatsep}{5pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{7pt plus 2pt minus 2pt}
+\renewcommand{\dbltopfraction}{0.88}
+\renewcommand{\topfraction}{0.88}
+\renewcommand{\textfraction}{0.08}
+\setcounter{dbltopnumber}{3}
 \emergencystretch 2em
+\raggedbottom
 
 \acmConference[COMP2321]{COMP2321 Artificial Intelligence (UOSM)}{Task 3}{Implementation and Results}
 
@@ -23,24 +33,23 @@
 \maketitle
 
 \section{Code Implementation Summary}
-To verify our search design in practice, we built a self-contained 8-Puzzle solver and benchmarked five algorithm setups across nine difficulty levels. Across all solvable boards, only $A^*$ with Manhattan Distance ($h_2$) reaches a $100\%$ completion rate while guaranteeing shortest paths.
+To test our search design in practice, we built a self-contained 8-Puzzle solver in Python using only the standard library. Three modules separate search logic from the user interface: \texttt{agent.py} handles board validation, search, and CLI benchmarking; \texttt{visualizer.py} provides the Tkinter desktop GUI; and \texttt{main.py} launches the window. Figure~\ref{fig:arch} maps how board requests pass from the GUI into the solver engine and return as solutions and step traces, while Table~\ref{tab:code_summary} lists the core components in \texttt{agent.py}.
 
-The solver runs in Python~3.13 using only the standard library so it needs no third-party packages. Three files separate the logic from the interface: \texttt{agent.py} handles input checks, search, and CLI benchmarking; \texttt{visualizer.py} provides the desktop GUI; and \texttt{main.py} launches the application. Figure~\ref{fig:arch} maps how these three modules interact, showing how board requests travel from the GUI into the solver engine and return as solutions and step traces. Table~\ref{tab:code_summary} lists the main components in \texttt{agent.py} across data structures, validation/parity checks, search execution, and public entry points.
-
-\begin{figure}[htbp]
+\begin{figure}[!t]
   \centering
-  \includegraphics[width=0.94\columnwidth,height=0.52\textheight,keepaspectratio]{system_architecture.pdf}
-  \caption{Software architecture and module data flow of the 8-Puzzle application: \texttt{main.py} opens the desktop GUI (\texttt{visualizer.py}), which sends board requests to \texttt{agent.py} and receives \texttt{SearchResult} solutions and \texttt{SearchEvent} traces for playback.}
+  \includegraphics[width=0.92\columnwidth,height=0.46\textheight,keepaspectratio]{system_architecture.pdf}
+  \caption{Module architecture and data flow: \texttt{main.py} opens \texttt{visualizer.py}, which calls \texttt{agent.py} and renders returned \texttt{SearchResult} paths and \texttt{SearchEvent} traces.}
   \Description{Three-tier architecture diagram: main.py launches visualizer.py (Controls & Board, Playback & Charts), which sends solve requests to agent.py (Check & Filter, Search Engine, Build Output) and receives SearchResult replies with early-stop handling for invalid or unsolvable boards.}
   \label{fig:arch}
 \end{figure}
 
-\begin{table*}[htbp]
+\begin{table*}[!t]
 \centering
 \caption{Main functions, data structures, and entry points in \texttt{agent.py}.}
 \label{tab:code_summary}
-\small
-\begin{tabular}{@{}llp{11.0cm}@{}}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}llp{11.6cm}@{}}
 \toprule
 \textbf{Identifier} & \textbf{Kind} & \textbf{Role in the Solver} \\
 \midrule
@@ -48,27 +57,21 @@ The solver runs in Python~3.13 using only the standard library so it needs no th
 \texttt{SearchEvent} & Dataclass & Stores one generated or expanded step ($g, h, f$, action, frontier size). \\
 \texttt{SearchResult} & Dataclass & Packages success status, move list, node counts, runtime, and trace. \\
 \texttt{validate\_state} & Function & Checks that the input has nine unique integers from $0$ to $8$. \\
-\texttt{count\_inversions} & Function & Counts out-of-order tile pairs among tiles $1$ to $8$ (ignoring $0$). \\
-\texttt{is\_solvable} & Function & Rejects odd-parity boards before search allocates any frontier. \\
+\texttt{count\_inversions} / \texttt{is\_solvable} & Functions & Counts out-of-order tile pairs (ignoring $0$) and rejects odd-parity boards up front. \\
 \texttt{get\_successors} & Function & Generates up to four legal blank moves in fixed order (U, D, L, R). \\
-\texttt{HEURISTICS} & Dict & Maps \texttt{"manhattan"} ($h_2$) and \texttt{"misplaced"} ($h_1$). \\
-\texttt{\_search} & Function & Shared graph-search loop supporting BFS, Greedy, and $A^*$. \\
-\texttt{\_reconstruct} & Function & Walks parent links backward from the goal to build the move list. \\
-\texttt{compare\_algorithms} & Function & Runs all five setups on one board and computes mean runtime. \\
-\texttt{solve} / \texttt{agent} & Public API & Entry points for CLI benchmarks and the GUI (\texttt{visualizer.py}). \\
+\texttt{HEURISTICS} & Dict & Maps \texttt{"manhattan"} ($h_2$) and \texttt{"misplaced"} ($h_1$) evaluation functions. \\
+\texttt{\_search} / \texttt{\_reconstruct} & Functions & Shared graph-search loop (BFS, Greedy, $A^*$) and parent-link path builder. \\
+\texttt{solve} / \texttt{agent} / \texttt{compare\_algorithms} & Public API & Entry points for single solves, next-action selection, and multi-run benchmarks. \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
 \section{Experimental Setup and Verification}
-We tested all five search setups (BFS, Greedy with $h_1$ and $h_2$, and $A^*$ with $h_1$ and $h_2$) on nine boards (\texttt{C1} to \texttt{C9}) to see how they scale as difficulty increases. All tests used \texttt{python agent.py --suite --runs 5} on an Apple M1 Pro (macOS, Python~3.13.5). Boards \texttt{C2}, \texttt{C5}, \texttt{C8}, and \texttt{C9} come from Task~1 (\texttt{d* = 2, 9, 31} and an unsolvable case), and \texttt{C1}, \texttt{C3}, \texttt{C4}, \texttt{C6}, and \texttt{C7} come from the presets in \texttt{visualizer.py}. Every run used the same safety limits: $E_{\max} = 50{,}000$ expansions and $T_{\max} = 10.0\,\text{s}$.
+We tested five configurations (BFS, Greedy with $h_1$ and $h_2$, and $A^*$ with $h_1$ and $h_2$) across nine benchmark boards (\texttt{C1} to \texttt{C9}) using \texttt{python3 agent.py --suite --runs 5} on an Apple M1 Pro (macOS). Cases \texttt{C2}, \texttt{C5}, \texttt{C8}, and \texttt{C9} come from Task~1 ($d^* = 2, 9, 31$ plus an unsolvable board), while \texttt{C1}, \texttt{C3}, \texttt{C4}, \texttt{C6}, and \texttt{C7} add intermediate depths; all nine boards are included in \texttt{visualizer.py} presets. Every run enforced $E_{\max} = 50{,}000$ expansions and $T_{\max} = 10.0\,\text{s}$.
 
-For each run, we recorded four metrics: solution length $L$ (number of moves), expanded nodes $N_{\text{exp}}$, generated nodes $N_{\text{gen}}$, and mean runtime $\bar{t}$ in milliseconds over five repeats timed with \texttt{time.perf\_counter()}. An automated check also verified every returned solution. It confirmed that each move slides only one adjacent tile into the blank space, every intermediate board stays a valid permutation with even parity, and the final state equals $(1,2,3,4,5,6,7,8,0)$.
+For each run, we recorded solution length $L$, expanded nodes $N_{\text{exp}}$, generated nodes $N_{\text{gen}}$, and mean runtime $\bar{t}$ over five repeats timed with \texttt{time.perf\_counter()}. An automated test suite also verified every returned path, checking that each step swaps the blank with one adjacent tile, intermediate states keep even parity, and the final state equals $(1,2,3,4,5,6,7,8,0)$.
 
-\section{Experimental Results and Visual Output}
-Table~\ref{tab:benchmarks} reports the full results across all nine boards, and Figure~\ref{fig:visual} shows the step-by-step path and event trace on the Easy benchmark ($d^*=2$).
-
-\begin{table*}[htbp]
+\begin{table*}[!t]
 \centering
 \caption{Experimental results across 9 benchmark boards ($E_{\max}=50{,}000$, $T_{\max}=10.0\,\text{s}$; runtime averaged over 5 runs).}
 \label{tab:benchmarks}
@@ -81,47 +84,37 @@ Table~\ref{tab:benchmarks} reports the full results across all nine boards, and 
 \cmidrule(lr){3-7} \cmidrule(lr){8-12} \cmidrule(l){13-17}
 \textbf{ID} & \textbf{Initial State ($d^*$, $\mathrm{inv}$)} & \textbf{BFS} & \textbf{G($h_1$)} & \textbf{G($h_2$)} & \textbf{$A^*(h_1)$} & \textbf{$A^*(h_2)$} & \textbf{BFS} & \textbf{G($h_1$)} & \textbf{G($h_2$)} & \textbf{$A^*(h_1)$} & \textbf{$A^*(h_2)$} & \textbf{BFS} & \textbf{G($h_1$)} & \textbf{G($h_2$)} & \textbf{$A^*(h_1)$} & \textbf{$A^*(h_2)$} \\
 \midrule
-C1 & $(1,2,3,4,5,6,7,8,0)$ ($0, 0$)   & 0 & 0 & 0 & 0 & \textbf{0}   & 0 (1) & 0 (1) & 0 (1) & 0 (1) & \textbf{0 (1)} & 0.002 & 0.001 & 0.001 & 0.001 & \textbf{0.001} \\
-C2 & $(1,2,3,4,0,5,7,8,6)$ ($2, 2$)   & 2 & 2 & 2 & 2 & \textbf{2}   & 5 (13) & 2 (7) & 2 (7) & 2 (7) & \textbf{2 (7)} & 0.027 & 0.034 & 0.037 & 0.030 & \textbf{0.035} \\
-C3 & $(1,2,3,5,0,6,4,7,8)$ ($4, 2$)   & 4 & 4 & 4 & 4 & \textbf{4}   & 19 (33) & 4 (10) & 4 (10) & 4 (10) & \textbf{4 (10)} & 0.055 & 0.044 & 0.051 & 0.043 & \textbf{0.051} \\
-C4 & $(0,2,3,1,7,6,5,4,8)$ ($8, 8$)   & 8 & 8 & 8 & 8 & \textbf{8}   & 94 (159) & 12 (23) & 8 (16) & 13 (25) & \textbf{8 (16)} & 0.265 & 0.104 & 0.084 & 0.106 & \textbf{0.082} \\
-C5 & $(1,8,2,0,4,3,7,6,5)$ ($9, 10$)  & 9 & 9 & 9 & 9 & \textbf{9}   & 254 (423) & 10 (23) & 9 (20) & 17 (32) & \textbf{9 (20)} & 0.663 & 0.096 & 0.098 & 0.127 & \textbf{0.094} \\
-C6 & $(0,1,5,8,3,2,4,7,6)$ ($12, 10$) & 12 & 12 & 12 & 12 & \textbf{12} & 977 (1612) & 17 (33) & 12 (26) & 49 (88) & \textbf{12 (26)} & 2.453 & 0.129 & 0.118 & 0.333 & \textbf{0.116} \\
-C7 & $(3,1,6,5,2,7,0,4,8)$ ($18, 8$)  & 18 & 58 & 46 & 18 & \textbf{18} & 13164 (19857) & 492 (806) & 274 (455) & 840 (1362) & \textbf{252 (418)} & 35.51 & 3.292 & 2.188 & 5.653 & \textbf{2.107} \\
-C8 & $(8,6,7,2,5,4,3,0,1)$ ($31, 24$) & Lim$^\dagger$ & 63 & 47 & Lim$^\ddagger$ & \textbf{31} & 50000$^\dagger$ & 353 (589) & 104 (170) & 50000$^\ddagger$ & \textbf{6744 (10396)} & 142.6 & 2.389 & 0.895 & 376.8 & \textbf{56.76} \\
-C9 & $(1,2,3,4,5,6,8,7,0)$ (--, 1)  & Unsolv & Unsolv & Unsolv & Unsolv & \textbf{Unsolv} & 0 (0) & 0 (0) & 0 (0) & 0 (0) & \textbf{0 (0)} & 0.006 & 0.006 & 0.005 & 0.005 & \textbf{0.005} \\
+C1 & $(1,2,3,4,5,6,7,8,0)$ ($0, 0$)   & 0 & 0 & 0 & 0 & 0   & 0 (1) & 0 (1) & 0 (1) & 0 (1) & 0 (1) & 0.002 & 0.001 & 0.001 & 0.001 & 0.001 \\
+C2 & $(1,2,3,4,0,5,7,8,6)$ ($2, 2$)   & 2 & 2 & 2 & 2 & 2   & 5 (13) & 2 (7) & 2 (7) & 2 (7) & 2 (7) & 0.027 & 0.034 & 0.037 & 0.030 & 0.035 \\
+C3 & $(1,2,3,5,0,6,4,7,8)$ ($4, 2$)   & 4 & 4 & 4 & 4 & 4   & 19 (33) & 4 (10) & 4 (10) & 4 (10) & 4 (10) & 0.055 & 0.044 & 0.051 & 0.043 & 0.051 \\
+C4 & $(0,2,3,1,7,6,5,4,8)$ ($8, 8$)   & 8 & 8 & 8 & 8 & 8   & 94 (159) & 12 (23) & 8 (16) & 13 (25) & 8 (16) & 0.265 & 0.104 & 0.084 & 0.106 & 0.082 \\
+C5 & $(1,8,2,0,4,3,7,6,5)$ ($9, 10$)  & 9 & 9 & 9 & 9 & 9   & 254 (423) & 10 (23) & 9 (20) & 17 (32) & 9 (20) & 0.663 & 0.096 & 0.098 & 0.127 & 0.094 \\
+C6 & $(0,1,5,8,3,2,4,7,6)$ ($12, 10$) & 12 & 12 & 12 & 12 & 12 & 977 (1612) & 17 (33) & 12 (26) & 49 (88) & 12 (26) & 2.453 & 0.129 & 0.118 & 0.333 & 0.116 \\
+C7 & $(3,1,6,5,2,7,0,4,8)$ ($18, 8$)  & 18 & 58 & 46 & 18 & 18 & 13164 (19857) & 492 (806) & 274 (455) & 840 (1362) & 252 (418) & 35.51 & 3.292 & 2.188 & 5.653 & 2.107 \\
+C8 & $(8,6,7,2,5,4,3,0,1)$ ($31, 24$) & Lim$^\dagger$ & 63 & 47 & Lim$^\ddagger$ & 31 & 50000$^\dagger$ & 353 (589) & 104 (170) & 50000$^\ddagger$ & 6744 (10396) & 142.6 & 2.389 & 0.895 & 376.8 & 56.76 \\
+C9 & $(1,2,3,4,5,6,8,7,0)$ (--, 1)    & Unsolv & Unsolv & Unsolv & Unsolv & Unsolv & 0 (0) & 0 (0) & 0 (0) & 0 (0) & 0 (0) & 0.006 & 0.006 & 0.005 & 0.005 & 0.005 \\
 \midrule
-\multicolumn{2}{l}{\textbf{Solvable Success Rate (C1--C8)}} & 87.5\% & 100\% & 100\% & 87.5\% & \textbf{100\%} & \multicolumn{10}{l}{Unbounded C8: $^\dagger$BFS expanded $181{,}347$ ($542.6\,\text{ms}$); $^\ddagger A^*(h_1)$ expanded $121{,}528$ ($928.2\,\text{ms}$).} \\
+\multicolumn{2}{l}{\textbf{Solvable Success Rate (C1 to C8)}} & 87.5\% & 100\% & 100\% & 87.5\% & 100\% & \multicolumn{10}{l}{Unbounded C8: $^\dagger$BFS expanded $181{,}347$ ($542.6\,\text{ms}$); $^\ddagger A^*(h_1)$ expanded $121{,}528$ ($928.2\,\text{ms}$).} \\
 \bottomrule
 \end{tabular}%
 }
 \end{table*}
 
-\begin{figure*}[htbp]
+\begin{figure*}[!b]
   \centering
-  \includegraphics[width=0.95\textwidth,keepaspectratio]{visual_output.pdf}
-  \caption{Solver output on the Easy benchmark (C2, $d^*=2$) under $A^*(h_2)$: (a) optimal board states, highlighting moved tiles (5, then 6) and the gray blank space; (b) the 10 recorded \texttt{SearchEvent} steps in \texttt{agent.py} plus the unrecorded cycle pruning (\textit{SKIP}) when \texttt{LEFT} returns to $s_0$.}
-  \Description{Two-panel vector diagram: Panel a shows three square 3x3 boards for Start, Step 1, and Goal with moved tiles highlighted; Panel b shows the exact 10 SearchEvent rows and the pruned LEFT cycle back to s0.}
+  \includegraphics[width=0.92\textwidth,keepaspectratio]{visual_output.pdf}
+  \caption{Solver output on the Easy benchmark (C2, $d^*=2$) under $A^*(h_2)$: (a) optimal board trajectory highlighting moved tiles (5, then 6) and the blank space; (b) condensed \texttt{SearchEvent} trace plus the skipped cycle back to $s_0$.}
+  \Description{Two-panel vector diagram: Panel a shows three square 3x3 boards for Start, Step 1, and Goal with moved tiles highlighted; Panel b shows the condensed SearchEvent rows and the pruned LEFT cycle back to s0.}
   \label{fig:visual}
 \end{figure*}
 
-\subsection{Performance Analysis}
-On shallow boards up to depth $d^*=4$, all five setups finish in under $0.06\,\text{ms}$ and return the shortest path. As depth increases, however, search effort diverges sharply. From C6 ($d^*=12$) to C7 ($d^*=18$) and C8 ($d^*=31$), blind BFS jumps nearly 186-fold from $977$ to $13{,}164$ and then $181{,}347$ expansions when uncapped ($542.6\,\text{ms}$). Under the same progression, $A^*(h_2)$ grows from $12$ to $252$ and $6{,}744$ expansions ($56.76\,\text{ms}$), cutting work on C7 by $98.1\%$ vs.\ BFS and solving C8 in nearly $27\times$ fewer expansions than uncapped BFS.
+\section{Experimental Results and Analysis}
+Table~\ref{tab:benchmarks} reports the full measurements across \texttt{C1} to \texttt{C9}, while Figure~\ref{fig:visual} illustrates the optimal trajectory and condensed trace on \texttt{C2} ($d^*=2$). On shallow boards up to $d^*=4$, all five setups finish in under $0.06\,\text{ms}$ and find shortest paths. As puzzles deepen from \texttt{C6} ($d^*=12$) to \texttt{C7} ($d^*=18$) and \texttt{C8} ($d^*=31$), blind BFS jumps from $977$ to $13{,}164$ and $181{,}347$ uncapped expansions ($542.6\,\text{ms}$). Across the same boards, $A^*(h_2)$ expands $12$, $252$, and $6{,}744$ states ($56.76\,\text{ms}$), cutting work on \texttt{C7} by $98.1\%$ against BFS.
 
-Under the $E_{\max}=50{,}000$ cap, choosing Manhattan Distance ($h_2$) over Misplaced Tiles ($h_1$) separates success from failure on C8: $A^*(h_2)$ solves the 31-move board cleanly in $6{,}744$ expansions, whereas BFS and $A^*(h_1)$ both stop at the $50{,}000$-node limit (needing $181{,}347$ and $121{,}528$ expansions without a cap, taking $542.6\,\text{ms}$ and $928.2\,\text{ms}$). This matches Pearl's dominance result~\cite{pearl1984}: a tighter admissible estimate prunes far more dead ends.
-
-Greedy Best-First Search shows the opposite trade-off because it drops backward cost $g(n)$ from its ranking. On C8, $\text{GBFS}(h_2)$ finishes in $104$ expansions ($0.90\,\text{ms}$), roughly $63$ times faster than $A^*(h_2)$. That speed comes at a heavy cost in path quality: it stretches C7 from $18$ to $46$ moves ($58$ under $h_1$) and C8 from $31$ to $47$ moves ($63$ under $h_1$). For unsolvable board C9, the parity check stops every setup in $0.005$ to $0.006\,\text{ms}$ with zero expansions.
+Under the $50{,}000$-node cap, heuristic quality decides whether \texttt{C8} finishes. $A^*(h_2)$ solves the 31-move board well inside the limit, whereas BFS and $A^*(h_1)$ both stop at $50{,}000$ expansions (requiring $181{,}347$ and $121{,}528$ states uncapped). That gap matches Pearl's dominance theorem~\cite{pearl1984}: Manhattan Distance prunes dead ends much earlier than Misplaced Tiles. Greedy Best-First Search trades path quality for raw speed by dropping $g(n)$: on \texttt{C8}, $\text{GBFS}(h_2)$ expands just $104$ nodes ($0.90\,\text{ms}$), yet inflates the solution to $47$ moves ($63$ under $h_1$) instead of $31$. On \texttt{C9}, the parity check halts all five setups in $0.005$ to $0.006\,\text{ms}$ with zero expansions.
 
 \section{Implementation Challenges and Fixes}
-Four practical engineering issues surfaced while building \texttt{agent.py} and \texttt{visualizer.py}:
-\begin{itemize}
-  \item \textbf{Preventing reversible move loops:} sliding tiles back and forth creates endless 2-step and 4-step cycles. Storing each board as an immutable 9-element tuple lets Python's \texttt{BestCost} and \texttt{ClosedCost} dictionaries check duplicates in $\mathcal{O}(1)$ average time.
-  \item \textbf{Updating queued priorities without rebuilding the heap:} Python's \texttt{heapq} cannot update an item's priority once pushed. Rather than rebuilding the queue whenever a shorter route appears, we push the improved route as a new entry and skip outdated copies upon pop when \texttt{ClosedCost.get(u,\allowbreak{} inf) <= g\_u}.
-  \item \textbf{Stopping impossible boards early:} odd-parity inputs like C9 would otherwise force blind search to visit all $181{,}440$ reachable boards before failing. Running \texttt{is\_solvable()} before initializing any frontier catches them in constant time.
-  \item \textbf{Breaking $f$-score ties safely:} when queued boards tie on $f(n)$, Python would compare raw 9-tuples and break ties by tile values. Structuring heap keys as \texttt{(priority, h, seq, state)} breaks ties toward smaller $h$ (closer to the goal) and uses an increasing counter \texttt{seq} to keep equal items in strict first-in, first-out order.
-\end{itemize}
-
-\textbf{Conclusion.} Our implementation confirms the theoretical trade-offs of Task~2 across all nine benchmark cases: an upfront parity check eliminates impossible boards with zero search, while $A^*(h_2)$ is the only tested configuration that solves $100\%$ of solvable boards (C1--C8) within budget and in strictly optimal move counts.
+Several practical details mattered while building \texttt{agent.py} and \texttt{visualizer.py}. Reversible slides create immediate two-step cycles, so each board is stored as an immutable 9-tuple in \texttt{BestCost} and \texttt{ClosedCost} dictionaries for $\mathcal{O}(1)$ duplicate checks, after \texttt{is\_solvable()} filters odd-parity inputs in constant time. Because Python's \texttt{heapq} cannot decrease an existing item's key in place, shorter paths are pushed as fresh heap entries and stale copies are skipped on pop when \texttt{ClosedCost.get(u,\allowbreak{} inf) <= g\_u}. Keying heap entries as \texttt{(priority,\allowbreak{} h,\allowbreak{} seq,\allowbreak{} state)} also breaks $f$-ties toward smaller $h$ and uses \texttt{seq} to preserve FIFO order without comparing board tuples. Across all nine test cases, $A^*(h_2)$ is the only setup that solves every solvable board within budget and in the minimum number of moves.
 
 \begin{thebibliography}{9}
 \small

@@ -1,28 +1,37 @@
 \documentclass[sigconf,nonacm]{acmart}
 
+\usepackage{amsmath}
+\usepackage{array}
 \usepackage{booktabs}
 \usepackage{enumitem}
+\usepackage{graphicx}
 \usepackage{listings}
-\usepackage{tikz}
-\usetikzlibrary{shapes.geometric,arrows.meta}
+\usepackage{balance}
 
 \settopmatter{printacmref=false}
-\setlist{itemsep=1pt,topsep=1pt,leftmargin=1.15em}
-\setlength{\textfloatsep}{4pt plus 1pt minus 1pt}
-\setlength{\intextsep}{4pt plus 1pt minus 1pt}
-\setlength{\abovedisplayskip}{3pt}
-\setlength{\belowdisplayskip}{3pt}
-\setlength{\belowcaptionskip}{-2pt}
+\setlist{itemsep=2pt,topsep=2pt,leftmargin=1.3em}
+\setlength{\dblfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{7pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{7pt plus 2pt minus 2pt}
+\renewcommand{\dbltopfraction}{0.88}
+\renewcommand{\topfraction}{0.90}
+\renewcommand{\textfraction}{0.08}
+\setcounter{topnumber}{3}
 \emergencystretch 2em
+\raggedbottom
+
+\acmConference[COMP2321]{COMP2321 Artificial Intelligence (UOSM)}{Task 4}{Knowledge Representation and Reasoning}
 
 \lstset{
-  basicstyle=\fontsize{6.8pt}{8pt}\ttfamily,
+  basicstyle=\fontsize{6.6pt}{7.7pt}\ttfamily,
   columns=fullflexible,
   keepspaces=true,
   frame=tb,
+  framerule=0.4pt,
   breaklines=true,
   showstringspaces=false,
-  commentstyle=\itshape\color{blue!60!black},
+  commentstyle=\color{blue!60!black},
   captionpos=t
 }
 
@@ -35,265 +44,198 @@
 \title{Task 4: Knowledge Representation and Reasoning}
 \subtitle{How Rules, Parity, and Heuristics Guide an 8-Puzzle Solver}
 \author{Qi Liu}
-\affiliation{\institution{University of Southampton}\country{}}
+\affiliation{
+  \institution{University of Southampton}
+  \country{}
+}
 
 \begin{document}
 \maketitle
 
 \section{Knowledge Representation}
-To solve the 8-Puzzle reliably, the solver replaces human trial-and-error with explicit rules: what makes a board valid, which slides stay on the grid, and how to judge progress. This report formalizes those rules in logic, traces how they steer $A^*$, and notes where the representation stops.
+To solve the 8-Puzzle reliably, an agent needs explicit domain knowledge about what makes a board valid, which slides stay inside the grid, and how close a board sits to the goal. This report formalizes that knowledge using logic and production rules, traces how inference guides $A^*$ step by step, and examines the limits of this representation.
 
-In \texttt{agent.py}, the solver reads the $3\times 3$ board row by row and stores the nine squares as a tuple $s=(s_0,\ldots,s_8)$, where \textbf{$0$ marks the blank slot}. Row $r$ and column $c$ ($r,c\in\{0,1,2\}$) map to slot index $3r+c$, and the target board is $s^*=(1,2,3,4,5,6,7,8,0)$. Table~\ref{tab:knowledge} lists these six knowledge components.
+In \texttt{agent.py}, the $3\times 3$ board is read row by row into an immutable tuple $s=(s_0,\ldots,s_8)$ where $0$ represents the blank slot. Grid coordinate $(r,c)\in\{0,1,2\}^2$ maps to index $3r+c$, targeting $s^*=(1,2,3,4,5,6,7,8,0)$. Table~\ref{tab:knowledge} summarizes the six knowledge components stored or evaluated by the solver.
 
-\begin{table}[h]
+\begin{table}[!t]
+\centering
 \caption{Knowledge components and their code in \texttt{agent.py}.}
 \label{tab:knowledge}
 \footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}p{1.75cm}p{3.45cm}p{2.65cm}@{}}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.65cm}>{\raggedright\arraybackslash}p{3.45cm}>{\raggedright\arraybackslash}p{2.75cm}@{}}
 \toprule
 \textbf{Knowledge} & \textbf{Meaning} & \textbf{Code} \\
 \midrule
-Valid board & Nine integers, each of 0--8 once & \texttt{validate\_state} \\
-Solvability & Start and goal have equal parity & \texttt{count\_inversions}, \texttt{is\_solvable} \\
-Legal moves & The blank stays on the grid & \texttt{get\_successors} \\
-Goal test & The board equals the goal & \texttt{state == goal} \\
-Heuristics & Estimated moves still needed & \texttt{misplaced\_tiles}, \texttt{manhattan\_distance} \\
-Search memory & Best costs, expanded boards, and parents & \texttt{best\_cost}, \texttt{closed\_cost}, \texttt{parents} \\
+Valid board & Nine integers, $0$ to $8$ once & \texttt{validate\_state} \\
+Solvability & Start and goal share parity & \texttt{count\_inversions}, \texttt{is\_solvable} \\
+Legal moves & Blank stays inside grid & \texttt{get\_successors} \\
+Goal test & Current board equals $s^*$ & \texttt{state == goal} \\
+Heuristics & Estimated moves remaining & \texttt{misplaced\_tiles}, \texttt{manhattan\_distance} \\
+Search memory & Best costs, closed set, parents & \texttt{best\_cost}, \texttt{closed\_cost}, \texttt{parents} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{Solvability Constraint}
-Imagine pulling the tiles out of the frame and lining them up in a row, skipping the blank. Any pair of numbered tiles sitting in reverse order, with a larger number ahead of a smaller one, is called an \emph{inversion}. In formal terms:
+Imagine lining the numbered tiles up in row-major order while skipping the blank. Whenever a larger number appears ahead of a smaller one, that pair forms an \emph{inversion}:
 \begin{equation}
 \mathrm{inv}(s)=|\{(i,j): i<j,\ s_i\neq 0,\ s_j\neq 0,\ s_i>s_j\}|.
 \end{equation}
-Why does this matter? Because \textbf{an odd total can never turn into an even total through legal slides}. Two $3\times 3$ boards can reach each other only when both have an even inversion count or both have an odd count~\cite{johnson1879}:
+On a $3\times 3$ grid, legal slides never flip an odd inversion count into an even one. Two boards can reach each other if and only if their inversion counts share the same parity~\cite{johnson1879}:
 \begin{equation}
 \mathrm{Solvable}(s,s^*) \iff \mathrm{inv}(s)\equiv\mathrm{inv}(s^*) \pmod 2.
 \end{equation}
 
 \subsection{Movement Rules in First-Order Logic}
-To stop tiles from sliding off the edge, we encode the grid limits in first-order logic. Move $a$ shifts the blank by $(\Delta r_a,\Delta c_a)$ on valid boards $s,s'$. $\mathrm{In}(r,c)$ checks $0\le r,c\le2$, $3r+c$ converts $(r,c)$ to its 1D tuple index, and $\mathrm{Swapped}(s,s',i,j)$ exchanges slots $i$ and $j$ while leaving other slots unchanged.
+Grid boundaries and tile swaps can be written directly in first-order logic. Let move $a$ shift the blank by $(\Delta r_a,\Delta c_a)$ on valid boards $s,s'$, where $\mathrm{In}(r,c)$ checks $0\le r,c\le2$ and $\mathrm{Swapped}(s,s',i,j)$ exchanges indices $i$ and $j$ while leaving all other slots unchanged. A move is applicable when the blank remains inside the frame:
+\begin{multline}
+\forall s,a\; \big[\mathrm{Applicable}(a,s) \iff \exists r,c\,(\mathrm{In}(r,c)\\
+\land\, \mathrm{BlankAt}(s,r,c) \land \mathrm{In}(r+\Delta r_a,\,c+\Delta c_a))\big].
+\end{multline}
+Applying a legal move swaps the blank with one adjacent neighbour to produce successor board $s'$:
+\begin{multline}
+\forall s,a,s'\; \big[\mathrm{Successor}(s,a,s') \iff \mathrm{Applicable}(a,s) \\
+\land\, \exists r,c\,(\mathrm{In}(r,c) \land \mathrm{BlankAt}(s,r,c) \land {} \\
+\mathrm{Swapped}(s,s',3r{+}c,\,3(r{+}\Delta r_a){+}c{+}\Delta c_a))\big].
+\end{multline}
 
-\begin{itemize}
-  \item \textbf{Legal move:} the blank stays inside the $3\times 3$ frame:
-  \begin{multline}
-  \forall s,a\; \big[\mathrm{Applicable}(a,s) \iff \exists r,c\,(\mathrm{In}(r,c)\\
-  \land\, \mathrm{BlankAt}(s,r,c) \land \mathrm{In}(r+\Delta r_a,\,c+\Delta c_a))\big].
-  \end{multline}
-  \item \textbf{State change:} the blank swaps with one neighbour:
-  \begin{multline}
-  \forall s,a,s'\; \big[\mathrm{Successor}(s,a,s') \iff \mathrm{Applicable}(a,s) \\
-  \land\, \exists r,c\,(\mathrm{In}(r,c) \land \mathrm{BlankAt}(s,r,c) \land {} \\
-  \mathrm{Swapped}(s,s',3r{+}c,\,3(r{+}\Delta r_a){+}c{+}\Delta c_a))\big].
-  \end{multline}
-\end{itemize}
-
-\subsection{Heuristic Knowledge}
-Uninformed search explores every direction equally. A \emph{heuristic} gives the solver direction by estimating how many moves remain. Let $(r_v,c_v)$ and $(r_v^*,c_v^*)$ mark the current and target spots of tile $v$, ignoring the blank:
+\subsection{Heuristic and Production Rules}
+While uninformed search treats every legal branch alike, a heuristic estimates how many moves remain. Letting $(r_v,c_v)$ and $(r_v^*,c_v^*)$ denote the current and goal coordinates of numbered tile $v$, our solver supports Misplaced Tiles ($h_1$) and Manhattan Distance ($h_2$):
 \begin{align}
 h_1(s)&=|\{v\in\{1,\ldots,8\}:(r_v,c_v)\ne(r_v^*,c_v^*)\}|,\\
 h_2(s)&=\sum_{v=1}^{8}\big(|r_v-r_v^*|+|c_v-c_v^*|\big).
 \end{align}
-Here $h_1$ (Misplaced tiles) counts how many tiles sit away from their home cells without considering distance, whereas $h_2$ (Manhattan distance) adds the city-block walking steps each tile needs along grid streets with no diagonal shortcuts. One slide moves a single tile by one square, so neither score can drop by more than $1$ per step. Both estimates are therefore \emph{consistent}, never overestimate the true cost, and satisfy $h_1\le h_2$~\cite{russell2021}.
+Here $h_1$ simply counts out-of-place tiles, whereas $h_2$ sums the grid steps each tile needs along rows and columns. Because one slide moves a single tile by one cell, neither estimate can drop by more than $1$ per move, so both are consistent, admissible, and satisfy $h_1(s)\le h_2(s)$~\cite{russell2021}.
 
-\subsection{Production Rules}
-Listing~\ref{lst:rules} turns all six pieces of knowledge into ten ordered IF--THEN rules (R1--R10) for Greedy search and A*. Here $g$ counts the steps taken so far along the best known route, and $h$ is the chosen distance estimate.
+Listing~\ref{lst:rules} expresses all six knowledge components as ten ordered IF--THEN production rules (\texttt{R1} to \texttt{R10}) for Greedy search and $A^*$, where $g$ records the exact steps taken so far. If queue $Q$ runs empty or hits an expansion, time, or cancel limit, search stops cleanly.
 
-\begin{lstlisting}[caption={Production rules, in the order the program applies them.},label={lst:rules}]
+\begin{lstlisting}[float=!t,caption={Production rules R1 to R10, in execution order.},label={lst:rules}]
 R1  Validate:
     IF start or goal is invalid THEN raise ValueError
 R2  Solved:
-    IF s0 = goal THEN return success (no moves)
+    IF s0 = goal THEN return success (0 moves)
 R3  Parity:
-    IF inv(s0) mod 2 != inv(goal) mod 2
-    THEN return "unsolvable"
+    IF inv(s0) mod 2 != inv(goal) mod 2 THEN return "unsolvable"
 R4  Initialise:
-    IF R2 and R3 did not stop the program
-    THEN best[s0] := 0; add s0 to queue Q
+    IF R2 and R3 did not stop THEN best[s0] := 0; push s0 to Q
 R5  Select:
-    IF Q is not empty
-    THEN pop u with the smallest (priority, h, seq)
+    IF Q is not empty THEN pop u with smallest (priority, h, seq)
 R6  Skip old:
-    IF u in closed AND closed[u] <= best[u]
-    THEN ignore this entry
+    IF u in closed AND closed[u] <= best[u] THEN ignore entry
 R7  Goal:
-    IF u was not skipped AND u = goal
-    THEN rebuild the path and stop
+    IF u was not skipped AND u = goal THEN rebuild path and stop
 R8  Expand:
-    IF u was not skipped AND u != goal
-    THEN closed[u] := best[u];
-         create child v for each legal move a
+    IF u != goal THEN closed[u] := best[u]; generate legal children v
 R9  Skip worse:
-    IF v in best AND best[u]+1 >= best[v]
-    THEN ignore v
+    IF v in best AND best[u]+1 >= best[v] THEN ignore v
 R10 Keep and rank:
     IF v not in best OR best[u]+1 < best[v]
-    THEN best[v] := best[u]+1;
-         parent[v] := (u, a); add v to Q
-Priority:  A*: g(v)+h(v)     Greedy: h(v)
+    THEN best[v] := best[u]+1; parent[v] := (u, a); push v to Q
+Priority:  A*: g(v) + h(v)     Greedy: h(v)
 \end{lstlisting}
-If $Q$ runs empty, the solver stops and reports failure. It also halts if it hits an expansion cap, a time limit, or a user cancel request.
 
 \section{Reasoning Process}
-\subsection{Deduction Before Search: Is It Solvable?}
-How does the solver spot an impossible puzzle before making a move? Imagine numbered books sitting on a shelf:
-\begin{itemize}
-  \item \textbf{Horizontal slides} shift a tile within its row, leaving the shelf order and inversion count unchanged.
-  \item \textbf{Vertical slides} push a tile across two neighbours, flipping two pairs and shifting the inversion count by $-2$, $0$, or $+2$.
-\end{itemize}
-Adding or subtracting $2$ never flips even to odd, so \textbf{a legal move never changes parity}. Take unsolvable case C9, $s_0=(1,2,3,4,5,6,8,7,0)$:
-\begin{enumerate}
-  \item \textbf{Fact:} only $(8,7)$ is reversed, so $\mathrm{inv}(s_0)=1$ (odd), while $\mathrm{inv}(s^*)=0$ (even).
-  \item \textbf{Inference:} parities differ and legal moves preserve parity, so $s^*$ is unreachable.
-  \item \textbf{Decision:} rule R3 returns ``unsolvable'' with $0$ expansions.
-\end{enumerate}
-This test checks at most $\binom{8}{2}=28$ pairs, avoiding a blind search over all $9!/2=181{,}440$ reachable boards.
+\subsection{Deduction Before Search: Solvability}
+Before exploring any moves, the solver deduces whether a board can reach $s^*$ at all. Sliding a tile left or right keeps the row-major tile order unchanged, while sliding a tile up or down moves it past two neighbours and changes $\mathrm{inv}(s)$ by $-2$, $0$, or $+2$. Adding an even number never turns an odd count even. On unsolvable benchmark \texttt{C9}, $s_0 = (1, 2, 3, 4, 5, 6, 8, 7, 0)$, only the pair $(8,7)$ is reversed, giving $\mathrm{inv}(s_0)=1$ (odd) against $\mathrm{inv}(s^*)=0$ (even). Rule~\texttt{R3} immediately infers that $s^*$ is unreachable and returns \texttt{"unsolvable"} with $0$ expansions, checking $\binom{8}{2}=28$ tile pairs instead of $181{,}440$ states.
 
-\subsection{Inference During Search: Which Move?}
-Once parity passes, how does A* pick the next board? Let us trace A* with $h_2$ on case C3. At the start, tiles 4, 5, 7, and 8 are each one square away from home, giving $h_2(s_0)=4$. With the blank sitting in the middle, all four slides are legal (Table~\ref{tab:first}).
+\subsection{Inference During Search: Move Selection}
+Once parity passes, heuristic inference guides which branch expands next. Consider $A^*(h_2)$ on benchmark \texttt{C3} with start board $(1, 2, 3,\allowbreak\ 5, 0, 6,\allowbreak\ 4, 7, 8)$, where tiles $4, 5, 7$, and $8$ each sit one step from home ($h_2(s_0)=4$). With the blank in the center, all four moves are legal (Table~\ref{tab:first}).
 
-\begin{table}[h]
+\begin{table}[!h]
+\centering
 \caption{First decision on C3: every child has $g=1$.}
 \label{tab:first}
 \small
 \begin{tabular}{@{}lcccc@{}}
 \toprule
-\textbf{Move} & Up & Down & \textbf{Left} & Right \\
+\textbf{Move} & Up & Down & Left & Right \\
 \midrule
-$h_2$ & 5 & 5 & \textbf{3} & 5 \\
-$f=g+h_2$ & 6 & 6 & \textbf{4} & 6 \\
+$h_2$ & 5 & 5 & 3 & 5 \\
+$f=g+h_2$ & 6 & 6 & 4 & 6 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\noindent \textbf{Left} gives the lowest score ($f=4$), so A* explores that board first. The other three boards stay in the waiting queue as backups, rather than being thrown away. Table~\ref{tab:trace} walks through the full five-step chain, where moves name the direction of the \emph{blank}.
+Sliding the blank \texttt{Left} lowers $h_2$ to $3$ and keeps $f=4$, whereas the other three moves raise $f$ to $6$. $A^*$ expands the \texttt{Left} child first while keeping the $f=6$ boards in $Q$ as backups. Table~\ref{tab:trace} traces the complete five-step chain to $s^*$. At every step, one board stays on $f=4$ while detours rise to $f=6$, and consistency guarantees that popping $s^*$ at Step~5 yields an optimal 4-move plan~\cite{russell2021}.
 
-\begin{table*}[t]
-\caption{Inference chain for A* ($h_2$) on C3. ``Exp.'' and ``Gen.'' are running totals; Gen. includes the start.}
+\begin{table*}[!t]
+\centering
+\caption{Inference chain for $A^*(h_2)$ on C3. ``Exp.'' and ``Gen.'' are running totals; Gen.\ includes $s_0$.}
 \label{tab:trace}
 \small
-\renewcommand{\arraystretch}{1.0}
+\renewcommand{\arraystretch}{1.02}
 \begin{tabular}{@{}ccp{9.7cm}p{3.9cm}@{}}
 \toprule
 \textbf{Step} & \textbf{Selected board} & \textbf{Facts and inferences (rules)} & \textbf{Decision} \\
 \midrule
 1 & \board{1&2&3}{5&\_&6}{4&7&8} &
-Valid, not solved, and $\mathrm{inv}(s_0)=2$ is even, like the goal (R1--R4). Pop $s_0$: $g=0,h=4,f=4$ (R5). Not old and not the goal. Four legal children are all new (R8, R10; Table~\ref{tab:first}). &
+Valid, unsolved, and $\mathrm{inv}(s_0)=2$ is even (R1 to R4). Pop $s_0$: $g=0,h=4,f=4$ (R5). Not stale and not goal. Four legal children are generated (R8, R10; Table~\ref{tab:first}). &
 Left child is next ($f=4$).\newline Exp. 1, Gen. 5. \\
 2 & \board{1&2&3}{\_&5&6}{4&7&8} &
-$g=1,h=3,f=4$. Left is illegal. Right returns to $s_0$: new cost $2\ge0$, so R9 ignores it. Up gives $f=6$; Down gives $f=2+2=4$. &
+$g=1,h=3,f=4$. Left is illegal. Right returns to $s_0$ with cost $2\ge0$, so R9 skips it. Up gives $f=6$; Down gives $f=2+2=4$. &
 Down child is next.\newline Exp. 2, Gen. 7. \\
 3 & \board{1&2&3}{4&5&6}{\_&7&8} &
-$g=2,h=2,f=4$. Down and Left are illegal. Up is an undo: $3\ge1$ (R9). Right gives $f=3+1=4$. &
+$g=2,h=2,f=4$. Down and Left are illegal. Up undoes Step~2 ($3\ge1$, skipped by R9). Right gives $f=3+1=4$. &
 Right child is next.\newline Exp. 3, Gen. 8. \\
 4 & \board{1&2&3}{4&5&6}{7&\_&8} &
-$g=3,h=1,f=4$. Down is illegal. Left is an undo: $4\ge2$ (R9). Up gives $f=6$; Right gives $f=4+0=4$. &
+$g=3,h=1,f=4$. Down is illegal. Left undoes Step~3 ($4\ge2$, skipped by R9). Up gives $f=6$; Right gives $f=4+0=4$. &
 Right child is next.\newline Exp. 4, Gen. 10. \\
 5 & \board{1&2&3}{4&5&6}{7&8&\_} &
-$g=4,h=0,f=4$. The entry is not old (R6), and the board equals the goal (R7). &
-Follow parent links back: \textbf{Left, Down, Right, Right}. \\
+$g=4,h=0,f=4$. Entry is not stale (R6), and the board matches $s^*$ (R7). &
+Trace parents back: Left, Down, Right, Right. \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-At every step after the start, one queued board keeps $f=4$ while all detours sit at $f=6$. Because $h_2$ is consistent, the moment A* selects the goal it guarantees a shortest path~\cite{russell2021}. Greedy search drops that guarantee because it ignores steps already taken ($g$) and chases the lowest $h$ alone.
-
 \section{Integration with the Algorithm}
-Rather than using a separate rule engine, the solver weaves R1--R10 directly into Python: \texttt{solve()} runs R1, and \texttt{\_search()} runs R2--R10. Each rule handles one decision:
-\begin{itemize}
-  \item \textbf{R3 (Gatekeeper):} checks parity to decide \emph{whether} to search.
-  \item \textbf{R8 (Move generator):} picks \emph{which moves exist} inside the frame.
-  \item \textbf{R6, R9 (Duplicate filters):} decide \emph{what to skip} to stop loops.
-  \item \textbf{R5, R10 (Priority ranking):} decide \emph{which board comes next}.
-\end{itemize}
-Figure~\ref{fig:flow} maps the flow, and Listing~\ref{lst:code} shows the Python loop.
+Rather than calling an external theorem prover, the solver embeds rules \texttt{R1} to \texttt{R10} directly inside procedural Python: \texttt{solve()} enforces \texttt{R1}, while \texttt{\_search()} executes \texttt{R2} through \texttt{R10}. Figure~\ref{fig:flow} maps how pre-search deduction (\texttt{R1} to \texttt{R3}) gates initialization (\texttt{R4}) and feeds the priority loop (\texttt{R5} to \texttt{R10}), matching the Python implementation in Listing~\ref{lst:code}.
 
-\begin{figure}[t]
-\centering
-\begin{tikzpicture}[
-  font=\scriptsize, >={Stealth[length=1.6mm]},
-  box/.style={draw, rounded corners=2pt, align=center, fill=blue!6, text width=3.7cm, minimum height=5.5mm},
-  test/.style={draw, diamond, aspect=3.2, align=center, fill=orange!12, inner sep=0.5pt},
-  stop/.style={draw, rounded corners=2pt, align=center, fill=gray!12, text width=1.75cm},
-  lab/.style={font=\tiny, fill=white, inner sep=1pt}]
-\node[box] (in) at (0,0) {R1: validate start and goal\\(invalid: \texttt{ValueError})};
-\node[test] (solved) at (0,-1.25) {R2: solved?};
-\node[test] (par) at (0,-2.5) {R3: same parity?};
-\node[box] (init) at (0,-3.6) {R4: initialise queue and memory};
-\node[test] (empty) at (0,-4.7) {queue empty?};
-\node[box] (pop) at (0,-5.75) {R5: pop lowest (priority, $h$, seq)};
-\node[test] (old) at (0,-6.85) {R6: old entry?};
-\node[test] (goal) at (0,-8.1) {R7: goal?};
-\node[box] (exp) at (0,-9.3) {R8: close $u$, make legal children\\R9: skip children that are not cheaper\\R10: save, rank, and push the rest};
-\node[stop] (s1) at (3.05,-1.25) {success\\(no moves)};
-\node[stop] (s2) at (3.05,-2.5) {unsolvable};
-\node[stop] (s3) at (3.05,-4.7) {failure};
-\node[stop] (s4) at (3.05,-8.1) {return path};
-\draw[->] (in) -- (solved);
-\draw[->] (solved) -- node[lab]{yes} (s1);
-\draw[->] (solved) -- node[lab]{no} (par);
-\draw[->] (par) -- node[lab]{no} (s2);
-\draw[->] (par) -- node[lab]{yes} (init);
-\draw[->] (init) -- (empty);
-\draw[->] (empty) -- node[lab]{yes} (s3);
-\draw[->] (empty) -- node[lab]{no} (pop);
-\draw[->] (pop) -- (old);
-\draw[->] (old) -- node[lab]{no} (goal);
-\draw[->] (goal) -- node[lab]{yes} (s4);
-\draw[->] (goal) -- node[lab]{no} (exp);
-\draw[->] (exp.west) -- (-2.9,-9.3) |- (empty.west);
-\draw[->] (old.west) -- node[lab, above]{yes} (-2.9,-6.85);
-\end{tikzpicture}
-\caption{Reasoning inside Greedy search and A*. Limit and cancel checks are omitted.}
-\Description{Flowchart: validate, check solved and parity, initialise, then repeatedly pop a board, skip old entries, test the goal, and expand with pruning and ranking.}
-\label{fig:flow}
+\begin{figure}[!t]
+  \centering
+  \includegraphics[width=0.95\columnwidth,height=0.50\textheight,keepaspectratio]{reasoning_flowchart.pdf}
+  \caption{Integration of production rules R1 to R10 inside the Greedy and $A^*$ control flow.}
+  \Description{Straight-spine flowchart mapping R1 validation, R2 solved check, R3 parity deduction, R4 queue setup, limit check, R5 best-node selection, R6 stale-entry pruning, R7 goal test, and R8 to R10 expansion, cycle pruning, and heuristic ranking.}
+  \label{fig:flow}
 \end{figure}
 
-\begin{lstlisting}[language=Python,caption={Excerpt from \texttt{\_search()}. Rule comments are added; logging, limit checks, and some set-up are omitted.},label={lst:code},float=t]
+\begin{lstlisting}[language=Python,float=!t,caption={Excerpt from \texttt{\_search()} showing embedded rules R2 to R10.},label={lst:code}]
 if initial == goal:                          # R2
-    ...  # return success
+    ...  # return success (0 moves)
 if not is_solvable(initial, goal):           # R3
     ...  # return "unsolvable"
-...      # BFS has its own branch here
 heapq.heappush(heap, (initial_h, initial_h,  # R4
                       next(sequence), initial))
-best_cost = {initial: 0}
-closed_cost = {}
+best_cost = {initial: 0}; closed_cost = {}
 while heap:
-    ...  # cancel, time and expansion limits
-    _priority, _h, _order, state = (         # R5
-        heapq.heappop(heap))
+    ...  # cancel, time, and expansion limits
+    _priority, _h, _order, state = heapq.heappop(heap)  # R5
     cost = best_cost[state]
     if closed_cost.get(state, float("inf")) <= cost:
         continue                             # R6
     if state == goal:                        # R7
         ...  # rebuild path and return
-    closed_cost[state] = cost                # R8
-    expanded += 1
+    closed_cost[state] = cost; expanded += 1 # R8
     for action, child in get_successors(state):
         new_cost = cost + 1
         if new_cost >= best_cost.get(child, float("inf")):
             continue                         # R9
         best_cost[child] = new_cost          # R10
         parents[child] = (state, action)
-        ...  # update depth and node count
         child_h = heuristic(child, goal)
-        priority = (child_h if algorithm == "greedy"
-                    else new_cost + child_h)
-        heapq.heappush(heap, (priority, child_h,
-                              next(sequence), child))
+        priority = child_h if algorithm == "greedy" else new_cost + child_h
+        heapq.heappush(heap, (priority, child_h, next(sequence), child))
 \end{lstlisting}
 
-\textbf{Two kinds of skipping.} Both R9 and R6 prune redundant work at different points in the loop: R9 runs \emph{before} queueing a child and drops any route no shorter than a logged cost in \texttt{best\_cost} (including immediate undos), whereas R6 runs \emph{after} popping from the heap and discards stale entries for boards already expanded at their best cost (while allowing re-expansion if a strictly cheaper path arrives). R6 never triggers on C3.
+Rules \texttt{R9} and \texttt{R6} prune redundant paths at two distinct moments. Rule~\texttt{R9} acts before pushing a child to the heap, dropping any route that is no shorter than \texttt{best\_cost[child]} (including immediate back-and-forth slides). Rule~\texttt{R6} acts after popping a board, skipping stale heap copies left behind whenever a shorter path reached the same state earlier, while still allowing re-expansion if a strictly cheaper route arrives under Greedy search.
 
+\balance
 \subsection{Effect on Search}
-BFS shares the parity and move rules, yet searches blind with a FIFO queue and visited set (Table~\ref{tab:results}).
+BFS shares the same parity and movement rules, yet explores blind with a FIFO queue (Table~\ref{tab:results}). Adding heuristic reasoning changes scaling dramatically: on \texttt{C7}, $A^*(h_2)$ cuts node expansions by $70\%$ relative to $A^*(h_1)$ ($252$ vs.\ $840$) and by $98.1\%$ relative to BFS ($252$ vs.\ $13{,}164$) while preserving the 18-move optimum. On \texttt{C8}, Greedy search expands fewer states by chasing $h$ alone, yet stretches the path to $47$ or $63$ moves instead of $31$.
 
-\begin{table}[h]
-\caption{Nodes expanded (solution length). Limits: 50,000 expansions and 10 s. ``Cap'' means the expansion limit was reached.}
+\begin{table}[!h]
+\centering
+\caption{Nodes expanded (solution length) under $E_{\max}=50{,}000$ and $T_{\max}=10\,\text{s}$. ``Cap'' marks hitting $E_{\max}$.}
 \label{tab:results}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -304,46 +246,34 @@ BFS shares the parity and move rules, yet searches blind with a FIFO queue and v
 BFS & 19 (4) & 13,164 (18) & Cap & 0 \\
 Greedy, $h_1$ & 4 (4) & 492 (58) & 353 (63) & 0 \\
 Greedy, $h_2$ & 4 (4) & 274 (46) & 104 (47) & 0 \\
-A*, $h_1$ & 4 (4) & 840 (18) & Cap & 0 \\
-A*, $h_2$ & 4 (4) & 252 (18) & 6,744 (31) & 0 \\
+$A^*$, $h_1$ & 4 (4) & 840 (18) & Cap & 0 \\
+$A^*$, $h_2$ & 4 (4) & 252 (18) & 6,744 (31) & 0 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-On C7, A* with $h_2$ cuts expansions by \textbf{70\%} vs.\ $h_1$ (252 vs.\ 840) and by \textbf{98.1\%} vs.\ BFS (252 vs.\ 13,164), while all three return 18 moves. Better guidance avoids wasted detours. On C8, Greedy expands fewer nodes than A*, yet ignoring step count $g$ bloats the path to 47 or 63 moves instead of 31.
-
 \section{Advantages and Limitations}
-\subsection{How This Representation Helps}
-\begin{itemize}
-  \item \textbf{Easy to audit:} each rule maps to a small block of code, so every move is traceable step by step (Table~\ref{tab:trace}).
-  \item \textbf{Early rejection:} parity catches impossible $3\times3$ boards before expanding a node.
-  \item \textbf{No wasted loops:} cost memory stops cycling and prunes slower routes.
-  \item \textbf{Swappable heuristics:} replacing $h_1$ with $h_2$ leaves move rules and search intact.
-  \item \textbf{Compact storage:} a nine-integer tuple serves directly as a hashable dictionary key ($O(1)$ lookup), avoiding logical encodings that require fresh variables for every time step~\cite{russell2021}.
-\end{itemize}
+Encoding domain knowledge as compact tuple predicates and modular heuristics offers clear practical benefits. Each rule maps cleanly to a small Python check, making every inference step easy to inspect and verify (Table~\ref{tab:trace}). Parity deduction stops impossible $3\times 3$ boards before allocating search memory, cost tables prevent cycles, and heuristics can be swapped between $h_1$ and $h_2$ without touching movement or queue logic. Using a 9-integer tuple as a hashable dictionary key also gives $\mathcal{O}(1)$ state lookups without the variable blow-up of propositional time-step encodings~\cite{russell2021}.
 
-\subsection{Where It Stops}
-\begin{itemize}
-  \item \textbf{Hand-coded rules:} the solver cannot learn rules or explain itself; changing the puzzle requires editing code.
-  \item \textbf{Blind to tile jams:} $h_1$ and $h_2$ treat each tile as moving on an empty grid. Reversed goal-row tiles block each other, where linear-conflict penalties~\cite{hansson1992} or pattern databases~\cite{korf2002} give tighter bounds.
-  \item \textbf{Grid-size lock-in:} this inversion test holds only for odd widths like $3\times3$; a $4\times4$ 15-puzzle also depends on the blank's row.
-  \item \textbf{Memory ceiling:} on C8, A* with $h_2$ hit $\approx 3.3$\,MB of peak traced Python memory (Python~3.13). With $\approx 10^{13}$ reachable 15-puzzle boards, larger grids need low-memory search like IDA*~\cite{korf1985}.
-\end{itemize}
+At the same time, this representation has clear boundaries. Every rule is hand-coded for a fixed $3\times 3$ grid; even moving to the $4\times 4$ 15-Puzzle requires incorporating the blank's row into the parity test. Neither $h_1$ nor $h_2$ models tile-blocking interactions, such as two tiles sitting reversed inside their goal row, where linear-conflict penalties~\cite{hansson1992} or disjoint pattern databases~\cite{korf2002} give tighter bounds. Memory also scales poorly to larger boards: while $A^*(h_2)$ needed roughly $3.3\,\text{MB}$ of peak traced Python memory on \texttt{C8}, the $\approx 10^{13}$ reachable states of the 15-Puzzle require low-memory search such as $\text{IDA}^*$~\cite{korf1985}.
 
-\textbf{Conclusion.} Reasoning helps at three checkpoints: \textbf{parity} rejects impossible boards up front, \textbf{grid rules} keep moves legal, and \textbf{costs plus heuristics} skip loops and rank promising paths. Logic states what holds on a board, and search turns those facts into the next step.
+\section{Conclusion}
+Logical rules and heuristic estimates complement procedural search at three stages: parity deduction filters impossible inputs up front, transition rules keep every slide legal, and cost memory paired with consistent heuristics prunes cycles while guiding $A^*$ along shortest paths.
 
 \begin{thebibliography}{9}
-\scriptsize
-\setlength{\itemsep}{0pt}
-\setlength{\parskip}{0pt}
+\small
 \bibitem{russell2021}
 S.~Russell and P.~Norvig, \textit{Artificial Intelligence: A Modern Approach}, 4th ed., Pearson, 2021.
+
 \bibitem{johnson1879}
 W.~W.~Johnson and W.~E.~Story, ``Notes on the `15' puzzle,'' \textit{American Journal of Mathematics}, vol.~2, no.~4, pp.~397--404, 1879.
+
 \bibitem{korf1985}
 R.~E.~Korf, ``Depth-first iterative-deepening: An optimal admissible tree search,'' \textit{Artificial Intelligence}, vol.~27, no.~1, pp.~97--109, 1985.
+
 \bibitem{hansson1992}
 O.~Hansson, A.~Mayer, and M.~Yung, ``Criticizing solutions to relaxed models yields powerful admissible heuristics,'' \textit{Information Sciences}, vol.~63, no.~3, pp.~207--227, 1992.
+
 \bibitem{korf2002}
 R.~E.~Korf and A.~Felner, ``Disjoint pattern database heuristics,'' \textit{Artificial Intelligence}, vol.~134, no.~1--2, pp.~9--22, 2002.
 \end{thebibliography}

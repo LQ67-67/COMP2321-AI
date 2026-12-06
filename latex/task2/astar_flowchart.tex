@@ -1,197 +1,150 @@
-\documentclass[tikz,border=12pt]{standalone}
+\documentclass[tikz,border=6pt]{standalone}
 \usepackage{tikz}
-\usepackage{amsmath,amssymb}
-\usepackage{sansmath}
-\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc, fit, backgrounds}
+\usepackage{amsmath}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc}
+
+\definecolor{ink}{HTML}{1E293B}
+\definecolor{muted}{HTML}{475569}
+\definecolor{blueborder}{HTML}{2563EB}
+\definecolor{bluefill}{HTML}{EFF6FF}
+\definecolor{amberborder}{HTML}{D97706}
+\definecolor{amberfill}{HTML}{FFFBEB}
+\definecolor{slateborder}{HTML}{475569}
+\definecolor{slatefill}{HTML}{F8FAFC}
+\definecolor{redborder}{HTML}{DC2626}
+\definecolor{redfill}{HTML}{FEF2F2}
+\definecolor{greenborder}{HTML}{16A34A}
+\definecolor{greenfill}{HTML}{F0FDF4}
 
 \begin{document}
-\sansmath
 \begin{tikzpicture}[
-    >=Stealth,
-    font=\normalsize\sffamily,
-    % ── STYLES ──────────────────────────────────────────
-    terminal/.style={
-        rectangle, rounded corners=9pt, line width=1.1pt,
-        align=center, inner sep=5pt, font=\normalsize\bfseries\sffamily
-    },
-    startterm/.style={
-        terminal, draw=blue!75!black, fill=blue!12!white,
-        minimum height=0.78cm, minimum width=2.8cm
-    },
-    successterm/.style={
-        terminal, draw=green!65!black, fill=green!12!white,
-        minimum height=0.88cm, minimum width=3.2cm
-    },
-    errorterm/.style={
-        terminal, draw=red!70!black, fill=red!8!white,
-        font=\small\bfseries\sffamily,
-        minimum height=0.74cm, minimum width=2.5cm
-    },
-    process/.style={
-        rectangle, rounded corners=4pt,
-        draw=blue!75!black, line width=0.95pt,
-        fill=blue!3!white,
-        inner sep=5.5pt, minimum height=0.88cm, minimum width=4.3cm,
-        align=center
-    },
-    decision/.style={
-        diamond, aspect=2.2,
-        draw=amber!90!black, line width=1.0pt,
-        fill=amber!10!white,
-        inner sep=2.5pt, minimum height=0.95cm, minimum width=4.2cm,
-        align=center, font=\normalsize\sffamily
-    },
-    flowline/.style={
-        ->, line width=1.0pt, draw=gray!80!black
-    },
-    returnline/.style={
-        ->, line width=1.05pt, draw=blue!75!black
-    },
-    pruneline/.style={
-        ->, line width=1.0pt, draw=amber!85!black
-    },
-    labelnode/.style={
-        font=\small\bfseries\sffamily, fill=white, inner sep=2pt, text=gray!90!black
-    },
-    phasebanner/.style={
-        rectangle, rounded corners=4pt,
-        fill=blue!8!white, draw=blue!35!white, line width=0.8pt,
-        inner sep=4.5pt, font=\small\bfseries\sffamily, text=blue!80!black,
-        minimum width=4.6cm, align=center
-    }
+  font=\sffamily\footnotesize,
+  >={Stealth[length=2.2mm, width=1.6mm]},
+  startbox/.style={
+    rectangle, rounded corners=10pt,
+    draw=blueborder, fill=bluefill, line width=0.9pt,
+    text=ink, align=flush center, inner xsep=8pt, inner ysep=5pt,
+    minimum width=4.2cm, minimum height=0.72cm
+  },
+  stepbox/.style={
+    rectangle, rounded corners=3.5pt,
+    draw=slateborder, fill=slatefill, line width=0.85pt,
+    text=ink, align=flush center, text width=4.15cm,
+    inner xsep=6pt, inner ysep=5pt,
+    minimum height=0.80cm
+  },
+  initbox/.style={
+    stepbox, draw=blueborder, fill=bluefill
+  },
+  check/.style={
+    diamond, aspect=2.45,
+    draw=amberborder, fill=amberfill, line width=0.85pt,
+    text=ink, align=flush center, inner xsep=2pt, inner ysep=1.5pt,
+    minimum width=4.55cm, minimum height=1.08cm
+  },
+  goalcheck/.style={
+    check, draw=greenborder, fill=greenfill
+  },
+  stopbad/.style={
+    rectangle, rounded corners=6pt,
+    draw=redborder, fill=redfill, line width=0.85pt,
+    text=redborder!80!black, align=flush center, inner xsep=6pt, inner ysep=4.5pt,
+    minimum width=2.45cm, minimum height=0.74cm
+  },
+  stopgood/.style={
+    rectangle, rounded corners=6pt,
+    draw=greenborder, fill=greenfill, line width=0.95pt,
+    text=greenborder!75!black, align=flush center, inner xsep=6pt, inner ysep=5pt,
+    minimum width=2.45cm, minimum height=0.78cm
+  },
+  arrow/.style={->, line width=0.85pt, draw=ink!85},
+  looparrow/.style={->, line width=0.95pt, draw=blueborder!90!black},
+  yn/.style={font=\sffamily\scriptsize\bfseries, text=muted, fill=white, inner sep=1.5pt}
 ]
 
-\definecolor{amber}{RGB}{217, 131, 36}
-
-% ══════════════════════════════════════════════════════
-% PANEL A: DEFENSIVE PRE-VALIDATION & SETUP
-% ══════════════════════════════════════════════════════
-\node[phasebanner] (p1_head) at (0, 1.1) {PHASE I: VALIDATION \& SETUP};
-
-\node[startterm, below=0.45cm of p1_head] (start) {\textbf{Start} ($s_0$, $s^*$)};
-
-\node[process, below=0.68cm of start] (val) {
-    \textbf{Input Sanitization}\\
-    \small 9 tiles, unique integers in $\{0,\ldots,8\}$
+% ── Straight central spine (x = 0) ───────────────────────────────────────────
+\node[startbox] (start) at (0, 0) {%
+  \textbf{Start:} Input board $s_0$ and goal $s^*$%
 };
 
-\node[decision, below=0.68cm of val] (d_val) {
-    \textbf{Format Valid?}\\
-    \footnotesize Permutation of $\{0..8\}$
+\node[check, below=0.46cm of start] (valid) {%
+  \textbf{Valid $3\times 3$ board?}\\[-1pt]
+  {\scriptsize Tiles $0$ to $8$ once}%
 };
 
-\node[decision, below=0.68cm of d_val] (d_parity) {
-    \textbf{Parity Matches?}\\
-    \footnotesize $\mathrm{inv}(s_0) \equiv \mathrm{inv}(s^*) \pmod 2$
+\node[check, below=0.46cm of valid] (parity) {%
+  \textbf{Matching parity?}\\[-1pt]
+  {\scriptsize Even inversions to $s^*$}%
 };
 
-\node[process, below=0.68cm of d_parity] (init) {
-    \textbf{Initialize Priority Queue}\\
-    \small Enqueue $(f_0, h_0, \text{seq}_0, s_0)$ into Heap $\mathcal{Q}$\\
-    \footnotesize $\text{BestCost}[s_0] \leftarrow 0$, $\text{Closed} \leftarrow \emptyset$, $\text{seq}_0 \leftarrow 0$
+\node[initbox, below=0.46cm of parity] (init) {%
+  \textbf{Initialize Search}\\[-1pt]
+  {\scriptsize Push $s_0$ to heap ($g=0,\; f=h(s_0)$)}%
 };
 
-% Left Error Terminals
-\node[errorterm, left=0.65cm of d_val] (err_val) {
-    \textbf{Format Error}\\
-    \footnotesize `Invalid format'
+\node[check, below=0.50cm of init] (active) {%
+  \textbf{Within limits?}\\[-1pt]
+  {\scriptsize Heap open, $< E_{\max},\; T_{\max}$}%
 };
 
-\node[errorterm, left=0.65cm of d_parity] (err_parity) {
-    \textbf{Unsolvable}\\
-    \footnotesize `Parity mismatch'
+\node[stepbox, below=0.46cm of active] (pop) {%
+  \textbf{Pop Best Board $u$}\\[-1pt]
+  {\scriptsize Lowest $f = g + h$ (skip if closed)}%
 };
 
-% ══════════════════════════════════════════════════════
-% PANEL B: CORE A* SEARCH & EXPANSION CYCLE
-% ══════════════════════════════════════════════════════
-\node[phasebanner] (p2_head) at (7.4, 1.1) {PHASE II: PRIORITY SEARCH LOOP};
-
-\node[decision, below=0.45cm of p2_head] (d_empty) {
-    \textbf{Frontier Active \& Bounds?}\\
-    \footnotesize $\mathcal{Q} \neq \emptyset \;\land\; \text{Time} < 10\,\text{s} \;\land\; \text{Exp} < 50\,\text{k}$
+\node[goalcheck, below=0.46cm of pop] (goal) {%
+  \textbf{Goal reached?}\\[-1pt]
+  {\scriptsize $u = s^*$}%
 };
 
-\node[errorterm, right=0.65cm of d_empty] (err_limit) {
-    \textbf{Search Aborted}\\
-    \footnotesize Exhausted / Limit
+\node[stepbox, below=0.46cm of goal] (expand) {%
+  \textbf{Expand Legal Moves}\\[-1pt]
+  {\scriptsize Close $u$; slide blank to neighbors $v$;}\\[-1pt]
+  {\scriptsize push shorter paths ($g(u)+1$) to heap}%
 };
 
-\node[process, below=0.68cm of d_empty] (pop) {
-    \textbf{Pop Minimum-$f$ Node $u$}\\
-    \small Priority key: $\big(f(u), h(u), \text{seq}(u)\big)$
+% ── Left-aligned exit outcomes (x = -4.55) ───────────────────────────────────
+\node[stopbad] (err_fmt) at (-4.55, 0 |- valid) {%
+  \textbf{Invalid Input}\\[-1pt]
+  {\scriptsize Reject format}%
 };
 
-\node[decision, below=0.68cm of pop] (d_closed) {
-    \textbf{Suboptimal / Visited?}\\
-    \footnotesize $u \in \text{Closed} \;\land\; \text{Closed}[u] \le g(u)$
+\node[stopbad] (err_par) at (-4.55, 0 |- parity) {%
+  \textbf{Unsolvable}\\[-1pt]
+  {\scriptsize Stop before search}%
 };
 
-\node[decision, below=0.68cm of d_closed] (d_goal) {
-    \textbf{Goal State Reached?}\\
-    \footnotesize $u = s^*$
+\node[stopbad] (err_lim) at (-4.55, 0 |- active) {%
+  \textbf{Stop Search}\\[-1pt]
+  {\scriptsize Limit or empty}%
 };
 
-\node[process, below=0.68cm of d_goal] (expand) {
-    \textbf{Expand \& Relax Successors}\\
-    \small Record $\text{ClosedCost}[u] \leftarrow g(u)$, $\text{exp} \mathrel{+}= 1$\\
-    \footnotesize Actions $a \in \{\textsc{Up}, \textsc{Down}, \textsc{Left}, \textsc{Right}\}$, $v \leftarrow \mathrm{Result}(u, a)$:\\
-    \scriptsize If $g(u)+1 < \text{BestCost}[v]$: update BestCost, Parent, Push $\mathcal{Q}$
+\node[stopgood] (done) at (-4.55, 0 |- goal) {%
+  \textbf{Optimal Path}\\[-1pt]
+  {\scriptsize Trace parents}%
 };
 
-\node[successterm, right=0.65cm of d_goal] (success) {
-    \textbf{Optimal Solution}\\
-    \small Extract via Parent
-};
+% ── Main vertical spine arrows ───────────────────────────────────────────────
+\draw[arrow] (start) -- (valid);
+\draw[arrow] (valid) -- node[yn, right=2pt] {Yes} (parity);
+\draw[arrow] (parity) -- node[yn, right=2pt] {Yes} (init);
+\draw[arrow] (init) -- (active);
+\draw[arrow] (active) -- node[yn, right=2pt] {Yes} (pop);
+\draw[arrow] (pop) -- (goal);
+\draw[arrow] (goal) -- node[yn, right=2pt] {No} (expand);
 
-% ── CONNECTIONS: Phase 1 ────────────────────────────
-\draw[flowline] (start) -- (val);
-\draw[flowline] (val) -- (d_val);
-\draw[flowline] (d_val) -- node[labelnode, above] {No} (err_val);
-\draw[flowline] (d_val) -- node[labelnode, right] {Yes} (d_parity);
-\draw[flowline] (d_parity) -- node[labelnode, above] {No} (err_parity);
-\draw[flowline] (d_parity) -- node[labelnode, right] {Yes} (init);
+% ── Horizontal side exits ────────────────────────────────────────────────────
+\draw[arrow] (valid.west) -- node[yn, above=1.5pt] {No} (err_fmt.east);
+\draw[arrow] (parity.west) -- node[yn, above=1.5pt] {No} (err_par.east);
+\draw[arrow] (active.west) -- node[yn, above=1.5pt] {No} (err_lim.east);
+\draw[arrow] (goal.west) -- node[yn, above=1.5pt] {Yes} (done.east);
 
-% ── CONNECTIONS: Phase 1 -> Phase 2 ─────────────────
-\draw[returnline] (init.east) -- node[labelnode, above, pos=0.4] {Begin Search} ++(1.4, 0) coordinate (h_turn) -- (h_turn |- {$(d_empty.north west)!0.5!(d_empty.west)$}) -- ($(d_empty.north west)!0.5!(d_empty.west)$);
-
-% ── CONNECTIONS: Phase 2 Spine ──────────────────────
-\draw[flowline] (d_empty) -- node[labelnode, above] {No} (err_limit);
-\draw[flowline] (d_empty) -- node[labelnode, right] {Yes} (pop);
-\draw[flowline] (pop) -- (d_closed);
-
-% Prune branch at x=4.6
-\draw[pruneline] (d_closed.west) -- ++(-0.65, 0) coordinate (p_turn) -- (p_turn |- {$(d_empty.south west)!0.5!(d_empty.west)$}) node[labelnode, pos=0.4, right] {Yes (Prune)} -- ($(d_empty.south west)!0.5!(d_empty.west)$);
-
-\draw[flowline] (d_closed) -- node[labelnode, right] {No (Unvisited)} (d_goal);
-\draw[flowline] (d_goal) -- node[labelnode, above] {Yes} (success);
-\draw[flowline] (d_goal) -- node[labelnode, right] {No} (expand);
-
-% Loopback from expand to d_empty (outer right channel)
-\draw[returnline] (expand.east) -- ++(3.8, 0) coordinate (loop_right) -- (loop_right |- {$(d_empty.north east)!0.5!(d_empty.north)$}) -- node[labelnode, pos=0.35, above] {Next Iteration} ($(d_empty.north east)!0.5!(d_empty.north)$);
-
-% ══════════════════════════════════════════════════════
-% NATURE-STYLE BACKGROUND PANELS & SUBFIGURE LABELS
-% ══════════════════════════════════════════════════════
-\begin{scope}[on background layer]
-    \node[
-        draw=blue!40!black, line width=0.75pt, dashed,
-        fill=blue!2!white, rounded corners=8pt,
-        fit={(p1_head) (err_val) (err_parity) (init) (start)},
-        inner xsep=10pt, inner ysep=10pt
-    ] (box_a) {};
-
-    \node[
-        draw=gray!50!black, line width=0.75pt, dashed,
-        fill=gray!2!white, rounded corners=8pt,
-        fit={(p2_head) (err_limit) (success) (expand) (d_empty)},
-        inner xsep=10pt, inner ysep=10pt
-    ] (box_b) {};
-\end{scope}
-
-% Nature Subfigure Indicators
-\node[anchor=north west, font=\large\bfseries\sffamily, text=blue!85!black] at ($(box_a.north west)+(0.25,-0.25)$) {a};
-\node[anchor=north west, font=\large\bfseries\sffamily, text=gray!85!black] at ($(box_b.north west)+(0.25,-0.25)$) {b};
+% ── Single clean orthogonal loop-back on the right ───────────────────────────
+\coordinate (loop_x) at (3.00, 0);
+\draw[looparrow, rounded corners=4pt]
+  (expand.east) -- (loop_x |- expand.east)
+  -- node[yn, text=blueborder!90!black, right=2pt, pos=0.5] {Next step}
+  (loop_x |- active.east) -- (active.east);
 
 \end{tikzpicture}
 \end{document}

@@ -1,97 +1,120 @@
 \documentclass[sigconf,nonacm]{acmart}
 
+\usepackage{array}
 \usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{balance}
+
+\settopmatter{printacmref=false}
+\setlength{\dblfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{7pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{7pt plus 2pt minus 2pt}
+\renewcommand{\dbltopfraction}{0.85}
+\renewcommand{\topfraction}{0.88}
+\renewcommand{\textfraction}{0.10}
 \emergencystretch 2em
+\raggedbottom
 
 \acmConference[COMP2321]{COMP2321 Artificial Intelligence (UOSM)}{Task 5}{Evaluation and Ethical Reflection}
 
 \title{Task 5: Evaluation and Ethical Reflection}
 \subtitle{Testing, Limitations, and Ethics of the 8-Puzzle Solver}
 \author{Qi Liu}
-\affiliation{\institution{University of Southampton}\country{}}
+\affiliation{
+  \institution{University of Southampton}
+  \country{}
+}
 
 \begin{document}
 \maketitle
 
-\section{Are the Tests Sufficient?}
-Task~3 ranked $A^*(h_2)$ best across nine preset boards, yet those tests were too narrow to judge general performance. While Task~3 measured solution length, node counts, and runtime (with automated checks on every path), it omitted memory usage, even though space is a standard metric for search algorithms~\cite{russell2021}. The $87.5\%$ completion rate reported for BFS and $A^*(h_1)$ also reflects the $50{,}000$-node cap rather than algorithmic failure, since both solve C8 once that cap is lifted. Task~3 tested only one goal board and one fixed move order, leaving runtime variance, invalid inputs, and user comprehension of the trace unmeasured.
+\section{Evaluation Scope and Benchmark Bias}
+Task~3 compared five search configurations across nine preset boards, recording solution length, node counts, and runtime, yet omitted peak memory despite space being a core search metric~\cite{russell2021}. In addition, the $87.5\%$ completion rate reported for BFS and $A^*(h_1)$ reflects the $50{,}000$-node cap rather than algorithmic incompleteness, since both solve \texttt{C8} once uncapped.
 
-Board difficulty exposes an even larger blind spot. Across all $181{,}440$ solvable 8-puzzle boards, the average shortest solution takes $22$ moves, and $85.2\%$ of boards fall between $19$ and $30$ moves. As Table~\ref{tab:depth} shows, Task~3 included zero boards in that range; instead, six of its eight solvable cases (C1--C6) need $12$ or fewer moves, a shallow corner representing just $1.0\%$ of solvable boards. Those presets therefore compare the five setups on easy cases, not on typical puzzles. To test general behaviour~\cite{johnson2002}, we evaluated $1{,}000$ random solvable boards using a fixed seed.
+Across all $181{,}440$ solvable 8-Puzzle boards, the average shortest path takes $22$ moves and $85.2\%$ of boards require $19$ to $30$ moves (Table~\ref{tab:depth}). Six of Task~3's eight solvable presets (\texttt{C1} to \texttt{C6}) need $12$ or fewer moves, a shallow corner covering only $1.0\%$ of the state space, while zero presets sit between $19$ and $30$ moves. To test representative behaviour~\cite{johnson2002}, we evaluated $1{,}000$ random solvable boards sampled with fixed \texttt{seed = 2321}.
 
-\begin{table}[h]
-\caption{Task~3 solvable cases compared with all solvable boards.}
+\begin{table}[!h]
+\centering
+\caption{Task~3 solvable presets compared with all $181{,}440$ solvable boards.}
 \label{tab:depth}
 \small
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{4.5pt}
 \begin{tabular}{@{}lcr@{}}
 \toprule
-\textbf{Moves needed} & \textbf{Task 3 cases} & \textbf{All boards} \\
+\textbf{Moves needed} & \textbf{Task 3 cases} & \textbf{All solvable boards} \\
 \midrule
-0--12 & 6 (C1--C6) & 1.0\% \\
-13--18 & 1 (C7) & 13.8\% \\
-19--30 & 0 & 85.2\% \\
-31 & 1 (C8) & $<$0.01\% \\
+0 to 12  & 6 (C1 to C6) & 1.0\% \\
+13 to 18 & 1 (C7)       & 13.8\% \\
+19 to 30 & 0            & 85.2\% \\
+31       & 1 (C8)       & $<$0.01\% \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\section{Strengths and Limitations}
-The evaluation data identify A* ($h_2$) as the strongest of the five tested methods. In Task~3, A* ($h_2$) solved C7 in 252 expansions, whereas BFS required 13,164, and the parity check rejected C9 with zero expansions. Across the 1,000 random boards, A* ($h_2$) also found a shortest path for every case within the 50,000-node limit (Table~\ref{tab:random}). Even so, C8 is not its hardest board: one random board required 10,957 expansions, compared with 6,744 for C8.
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.92\textwidth,keepaspectratio]{eval_charts.pdf}
+  \caption{Quantitative comparison across difficulty levels: (a) log-scale expanded nodes across optimal depths $d^* \in \{2,\ldots,31\}$ showing $A^*(h_2)$ staying well below $E_{\max}=50{,}000$; (b) solution lengths on hard benchmarks C7 ($d^*=18$) and C8 ($d^*=31$) illustrating Greedy path inflation.}
+  \Description{Two-panel evaluation chart: Panel a plots log-scale expanded nodes versus optimal depth d* for BFS, A*(h1), and A*(h2); Panel b compares solution lengths on C7 and C8 across A*(h2), Greedy(h2), and Greedy(h1).}
+  \label{fig:eval_charts}
+\end{figure*}
 
-In contrast, the random sample shows clear weaknesses in Greedy search and BFS (Table~\ref{tab:random}). Greedy ($h_2$) found a shortest path on 75\% of the solvable Task~3 cases, but on only 5.2\% of the random boards, where its paths averaged 21.5 moves longer than optimal. Under the 50,000-node limit, BFS completion fell from 87.5\% to 35.7\%.
+\section{Performance Analysis and Limitations}
+Figure~\ref{fig:eval_charts} and Table~\ref{tab:random} contrast the preset results with the random sample, confirming $A^*(h_2)$ as the strongest method. On \texttt{C7}, $A^*(h_2)$ needed $252$ expansions against $13{,}164$ for BFS, and the parity check rejected \texttt{C9} with zero expansions. Across all $1{,}000$ random boards, $A^*(h_2)$ solved $100\%$ of cases optimally within $50{,}000$ expansions (median $484$ nodes), though one random board needed $10{,}957$ expansions versus $6{,}744$ on \texttt{C8}.
 
-\begin{table}[h]
-\caption{Task~3 (C1--C8) compared with 1,000 random boards. The random test used the 50,000-node limit without a time limit. ``Shortest'' is the share of solved paths. Median nodes are expanded nodes with no limit.}
+\begin{table}[!h]
+\centering
+\caption{Task~3 presets (C1 to C8) vs.\ $1{,}000$ random solvable boards (\texttt{seed = 2321}, $E_{\max}=50{,}000$). ``Shortest'' is the optimal share of solved runs; median nodes are uncapped.}
 \label{tab:random}
 \footnotesize
-\setlength{\tabcolsep}{2.6pt}
+\setlength{\tabcolsep}{2.8pt}
 \begin{tabular}{@{}lrrrrr@{}}
 \toprule
  & \multicolumn{2}{c}{\textbf{Solved (\%)}} & \multicolumn{2}{c}{\textbf{Shortest (\%)}} & \textbf{Median} \\
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}
 \textbf{Method} & \textbf{Task 3} & \textbf{Random} & \textbf{Task 3} & \textbf{Random} & \textbf{nodes} \\
 \midrule
-BFS & 87.5 & 35.7 & 100 & 100 & 70,631 \\
-Greedy ($h_1$) & 100 & 100 & 75 & 2.4 & 716 \\
-Greedy ($h_2$) & 100 & 100 & 75 & 5.2 & 335 \\
-A* ($h_1$) & 87.5 & 97.2 & 100 & 100 & 6,746 \\
-A* ($h_2$) & 100 & 100 & 100 & 100 & 484 \\
+BFS          & 87.5 & 35.7 & 100 & 100 & 70,631 \\
+Greedy ($h_1$) & 100  & 100  & 75  & 2.4 & 716 \\
+Greedy ($h_2$) & 100  & 100  & 75  & 5.2 & 335 \\
+$A^*$ ($h_1$)  & 87.5 & 97.2 & 100 & 100 & 6,746 \\
+$A^*$ ($h_2$)  & 100  & 100  & 100 & 100 & 484 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The results also show that performance shifts when experimental conditions change. When the move order was varied on C8, Greedy ($h_1$) used between 57 and 63 moves. Similarly, the 10-second limit may stop searches earlier on slower hardware. Memory creates another practical constraint: without the node cap, BFS consumed 64.1\,MB of traced memory on C8. That memory demand would grow further on the untested 15-puzzle, which also requires a different solvability check.
+Random sampling exposed sharp trade-offs in BFS and Greedy search. Under the $50{,}000$-node cap, BFS completion fell from $87.5\%$ to $35.7\%$, and uncapped BFS consumed $64.1\,\text{MB}$ of traced memory on \texttt{C8}. Greedy ($h_2$) finished every board quickly (median $335$ nodes), yet its optimal-path rate dropped from $75\%$ on presets to $5.2\%$ on random boards, averaging $21.5$ extra moves. Changing action order on \texttt{C8} also shifted Greedy ($h_1$) between $57$ and $63$ moves, and scaling to the $4\times 4$ 15-Puzzle would exceed in-memory limits.
 
-\section{Improvements}
-These findings point to three practical improvements. First, benchmarks should sample across every depth tier and record peak memory alongside node counts and runtime. Second, $h_2$ can be tightened with linear-conflict penalties that add extra moves whenever two tiles sit in their goal row or column in reversed order~\cite{hansson1992}. Third, \texttt{agent.py} should separate status reporting from move selection and raise an explicit flag whenever a trace stops at the $8{,}000$-event cap (Table~\ref{tab:ethics}).
+\balance
+\section{Ethical Reflection and Improvements}
+Unbalanced benchmarks create misleading claims even when software has no bugs. Because six Task~3 presets sat in the easiest $1.0\%$ of boards, tiles started close to home and Greedy search looked $75\%$ optimal; on typical puzzles where tiles must detour to clear space, optimal rates collapsed to $2.4\%$ ($h_1$) and $5.2\%$ ($h_2$). Output transparency in \texttt{agent.py} shows similar gaps (Table~\ref{tab:ethics}). Although \texttt{solve()} separates failure modes, \texttt{agent()} collapses solved boards, unsolvable inputs, timeouts, and node caps into \texttt{None}, while \texttt{\_search()} drops trace events past $8{,}000$ silently. In physical robotics or scheduling, silent truncation or unlabelled suboptimal ``success'' routes could mislead users into trusting incomplete or wasteful plans.
 
-\section{Ethical Reflection}
-Unbalanced benchmarks create misleading claims even when a program has no bugs. Because six of Task~3's eight solvable boards sat in the easiest $1.0\%$ of the puzzle space, tiles started close to home, so chasing $h(n)$ alone often matched the shortest path. On deeper puzzles, tiles must temporarily move away from their targets to clear space, which traps Greedy search into long detours. That sample skew made Greedy ($h_1$) and Greedy ($h_2$) look $75\%$ optimal in Task~3, whereas on the $1{,}000$ random boards their shortest-path rates collapsed to $2.4\%$ and $5.2\%$, with Greedy ($h_2$) adding $21.5$ extra moves on average.
-
-Output transparency in \texttt{agent.py} shows a similar gap (Table~\ref{tab:ethics}). Although \texttt{solve()} separates ``unsolvable'' from ``limit\_reached'', \texttt{agent()} collapses solved boards, unsolvable inputs, node caps, and timeouts into \texttt{None}, while \texttt{\_search()} drops trace events past $8{,}000$ without warning. If a planner with these habits controlled a physical robot or scheduling tool, a user could mistake a timed-out run for a completed task, or accept a wasteful Greedy detour labelled ``success'' without knowing a shorter route existed.
-
-\begin{table}[h]
-\caption{Transparency problems found in \texttt{agent.py}.}
+\begin{table}[!h]
+\centering
+\caption{Transparency gaps identified in \texttt{agent.py}.}
 \label{tab:ethics}
 \footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}p{4.7cm}p{3.1cm}@{}}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.65cm}>{\raggedright\arraybackslash}p{3.05cm}@{}}
 \toprule
-\textbf{Problem} & \textbf{Fix} \\
+\textbf{Observed Gap} & \textbf{Recommended Fix} \\
 \midrule
-\texttt{agent()} returns \texttt{None} for solved, unsolvable, node limit, and time limit & Return the status as well \\
-\addlinespace
-The saved trace stops at 8,000 events without warning, so C8 loses its goal event & Add a warning flag \\
-\addlinespace
-The BFS trace shows $h$ and $f$, but BFS does not use them & Show only values that are used \\
-\addlinespace
-``success'' does not say whether the path is shortest & State whether it is guaranteed \\
+\texttt{agent()} returns \texttt{None} on solved, unsolvable, cap, and timeout & Return explicit status alongside action \\
+\addlinespace[2pt]
+Trace stops at $8{,}000$ events silently (\texttt{C8} loses goal event) & Expose a \texttt{trace\_truncated} warning flag \\
+\addlinespace[2pt]
+BFS trace logs $h$ and $f$ values unused by FIFO search & Display only active search metrics \\
+\addlinespace[2pt]
+\texttt{"success"} omits whether optimality is guaranteed & Include an \texttt{optimal\_guaranteed} field \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+Three extensions address these limits. Benchmarks should stratify samples across all depth bands and record peak memory alongside runtime. Heuristic guidance can tighten $h_2$ with linear-conflict penalties whenever two tiles sit reversed inside their goal row or column~\cite{hansson1992}. Finally, surfacing explicit optimality and truncation flags in the API will keep automated planning transparent and accountable.
+
 \section{Conclusion}
-Task~3's nine preset boards were too shallow to reflect typical 8-puzzle difficulty, overstating both BFS completion ($87.5\%$ vs.\ $35.7\%$ on random boards) and Greedy path quality ($75\%$ optimal vs.\ $5.2\%$ for $h_2$). Across both the preset cases and $1{,}000$ random boards, only $A^*$ with Manhattan distance ($h_2$) solved every case in the shortest path within the $50{,}000$-node limit. Reporting peak memory, sampling all depth bands, and surfacing clear status and truncation warnings will make both the evaluation and user interface trustworthy.
+Task~3's shallow presets overstated BFS completion ($87.5\%$ vs.\ $35.7\%$) and Greedy optimality ($75\%$ vs.\ $5.2\%$ for $h_2$). Across both the preset suite and $1{,}000$ random boards (\texttt{seed = 2321}), only $A^*$ with Manhattan Distance solved $100\%$ of cases optimally within budget, showing why representative testing, admissible heuristics, and transparent status reporting belong together.
 
 \begin{thebibliography}{9}
 \small
@@ -103,7 +126,6 @@ D.~S.~Johnson, ``A theoretician's guide to the experimental analysis of algorith
 
 \bibitem{hansson1992}
 O.~Hansson, A.~Mayer, and M.~Yung, ``Criticizing solutions to relaxed models yields powerful admissible heuristics,'' \textit{Information Sciences}, vol.~63, no.~3, pp.~207--227, 1992.
-
 \end{thebibliography}
 
 \end{document}

@@ -12,6 +12,7 @@
 \renewcommand{\dbltopfraction}{0.75}
 \renewcommand{\textfraction}{0.15}
 \emergencystretch 2em
+\raggedbottom
 
 \acmConference[COMP2321]{COMP2321 Artificial Intelligence (UOSM)}{Task 1}{Problem Definition}
 
@@ -103,10 +104,10 @@ Unsolvable & $(1, 2, 3, 4, 5, 6, 8, 7, 0)$ & -- & 1  & No  \\
 \end{table*}
 
 \section{Environment Characterisation}
-According to the task-environment categories in Russell and Norvig~\cite{russell2021}, the 8-Puzzle has a simple and predictable environment. Because the agent can see all nine cells at every step and knows all movement rules from the start. Any legal move always leads to a single next board with no randomness. Besides, the puzzle is also discrete, since it has a finite number of board states and allows at most four actions per step. At the same time, no other player changes the board and nothing shifts while the agent is thinking, which makes the environment static. The environment is sequential as well, because each move determines which boards can be reached next.
+According to the task-environment categories in Russell and Norvig~\cite{russell2021}, the 8-Puzzle has a simple and predictable environment. Because the agent can see all nine cells at every step and knows the movement rules from the start, the environment is fully observable. Every legal slide leads to one exact next board with no randomness, making it deterministic. The puzzle is also discrete, since it has a finite set of board states and allows at most four actions per turn. Because only one solver acts on the grid and nothing changes while it computes, the environment is single-agent and static. Finally, it is sequential, as each move determines which boards can be reached next.
 
 \section{State-Space and Agent--Environment Diagram}
-Figure~\ref{fig:statespace} shows two views of the problem. Part~(a) traces a small search tree starting from the Easy test board $s_0 = (1,2,3,4,0,5,7,8,6)$, where the blank begins in the center $(1,1)$. Expanding all four moves at depth~1 produces four boards; from the \texttt{RIGHT} child, moving \texttt{DOWN} reaches the goal $s^*$ at depth~2, while moving \texttt{LEFT} returns to $s_0$ and can be pruned as a repeat. Part~(b) shows the interaction loop between the agent and the grid environment.
+Figure~\ref{fig:statespace} shows two views of the problem. Part~(a) traces a small search tree starting from the Easy test board $s_0 = (1, 2, 3, 4, 0, 5, 7, 8, 6)$, where the blank begins in the center $(1,1)$. Expanding all four moves at depth~1 produces four boards; from the \texttt{RIGHT} child, moving \texttt{DOWN} reaches the goal $s^*$ at depth~2, while moving \texttt{LEFT} returns to $s_0$ and is pruned as a repeat. Part~(b) shows the closed-loop interaction between the agent and the grid environment.
 
 \section{Test Instances and Assumptions}
 To test our solver across easy, medium, worst-case, and impossible boards, Table~\ref{tab:benchmarks} defines four core test cases targeting the goal state in Eq.~\eqref{eq:goal}. Task~3 later expands this set to nine configurations by adding intermediate presets from the interactive visualizer.
