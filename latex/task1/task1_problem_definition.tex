@@ -28,7 +28,7 @@
 \maketitle
 
 \section{Introduction}
-For this coursework, I selected the 8-Puzzle problem. The puzzle is played on a $3 \times 3$ grid with eight numbered tiles ($1$ to $8$) and one empty slot, usually called the blank space and written as $0$. Starting from a mixed-up board, the agent slides one tile at a time into the blank space until the tiles sit in order from $1$ to $8$ with the blank at the bottom right. Even though there are $9! = 362{,}880$ ways to arrange nine numbers on the grid, half of them can never reach the goal because legal moves preserve inversion parity~\cite{johnson1879}. This leaves $181{,}440$ reachable states in each half. This report defines the 8-Puzzle formally as a state-space search problem, describes its environment and rules, shows an example search tree, and sets up the test boards and assumptions used in later tasks.
+This coursework examines the 8-Puzzle problem on a $3 \times 3$ grid with eight numbered tiles ($1$ to $8$) and one empty slot, called the blank space and written as $0$. Starting from a scrambled board, the agent slides one adjacent tile at a time into the blank space until the tiles sit in order from $1$ to $8$ with the blank at the bottom right. Even though there are $9! = 362{,}880$ ways to arrange nine numbers on the grid, half of them can never reach the goal because legal moves preserve inversion parity~\cite{johnson1879}. This leaves $181{,}440$ reachable states in each parity class. This report defines the 8-Puzzle formally as a state-space search problem, characterizes its environment and constraints, traces an example search tree, and specifies the test boards and assumptions used in later tasks.
 
 \section{Formal Problem Definition}
 The 8-Puzzle can be written as a 6-tuple search problem $\mathcal{P} = \langle S, s_0, A, T, G, c \rangle$. Each part is defined below so that the problem maps directly to the Python solver in \texttt{agent.py}.
@@ -38,19 +38,19 @@ A state $s \in S$ records where every tile sits on the $3 \times 3$ board. In ro
 \begin{equation}
   s = \begin{pmatrix} s_0 & s_1 & s_2 \\ s_3 & s_4 & s_5 \\ s_6 & s_7 & s_8 \end{pmatrix}.
 \end{equation}
-To check whether a board can reach the goal, we count its inversions among the numbered tiles ($1$ to $8$), ignoring the blank $0$. An inversion happens whenever a larger number appears before a smaller number in the row-major sequence:
+To check whether a board can reach the goal, the solver counts inversions among the numbered tiles ($1$ to $8$), ignoring the blank $0$. An inversion happens whenever a larger number appears before a smaller number in the row-major sequence:
 \begin{equation}
   \mathrm{inv}(s) = \sum_{0 \le i < j \le 8,\; s_i, s_j \neq 0} \mathbb{I}(s_i > s_j).
 \end{equation}
 Sliding a tile left or right keeps the row-major order unchanged, while sliding a tile up or down moves it past two other tiles and changes $\mathrm{inv}(s)$ by $-2$, $0$, or $+2$. Because the change is always even, the remainder $\mathrm{inv}(s) \bmod 2$ never changes during legal play~\cite{johnson1879}.
 
 \subsection{Initial State, Goal State, and Actions}
-Any valid arrangement of $\{0, \ldots, 8\}$ can serve as an initial state $s_0$, though only boards with the same inversion parity as the goal are solvable. The standard goal state $s^* \in G$ places tiles $1$ to $8$ in order and leaves the blank in the bottom-right cell $(2, 2)$:
+Any valid arrangement of $\{0, \ldots, 8\}$ can serve as an initial state $s_0$, though only boards sharing the goal's inversion parity are solvable. The singleton goal set $G = \{s^*\}$ places tiles $1$ to $8$ in order and leaves the blank in the bottom-right cell $(2, 2)$:
 \begin{equation}
   s^* = (1, 2, 3, 4, 5, 6, 7, 8, 0) = \begin{pmatrix} 1 & 2 & 3 \\ 4 & 5 & 6 \\ 7 & 8 & 0 \end{pmatrix}.
   \label{eq:goal}
 \end{equation}
-The goal test simply checks whether $s = s^*$.
+Since tiles $1$ through $8$ appear in ascending order, $\mathrm{inv}(s^*) = 0$ (even), and the goal test checks whether $s = s^*$.
 
 Let $(r, c)$ be the row and column of the blank space ($s_{3r+c} = 0$). Actions describe moving the blank space one step up, down, left, or right: $A = \{\textsc{Up}, \textsc{Down}, \textsc{Left}, \textsc{Right}\}$. A move is legal only if it stays inside the $3 \times 3$ grid:
 \begin{equation}
@@ -66,7 +66,7 @@ The transition function $T(s, a)$ takes state $s$ and a legal move $a \in A(s)$,
 \begin{equation}
   s'_i = \begin{cases} s_{p_t} & \text{if } i = p_b, \\ 0 & \text{if } i = p_t, \\ s_i & \text{otherwise.} \end{cases}
 \end{equation}
-Every move has a unit step cost $c(s, a, s') = 1$, so the total cost of a solution path $\pi = (a_1, \ldots, a_k)$ is simply the number of moves $k$.
+Every move has a unit step cost $c(s, a, s') = 1$, so the total cost of a solution path $\pi = (a_1, \ldots, a_k)$ equals the move count $k$.
 
 \subsection{Problem Constraints}
 Every legal board and transition must obey five rules:
@@ -81,7 +81,7 @@ Every legal board and transition must obey five rules:
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.90\textwidth,keepaspectratio]{state_space_diagram.pdf}
-  \caption{(a) Partial state-space search tree from $s_0 = (1,2,3,4,0,5,7,8,6)$ showing legal blank moves, moved tiles (5, then 6), repeat pruning, and reaching $s^*$ at depth $d=2$; (b) closed-loop interaction between the search agent and the $3\times 3$ environment.}
+  \caption{(a) Partial state-space search tree from $s_0 = (1,2,3,4,0,5,7,8,6)$ showing legal blank moves, unexpanded frontier branches ($\cdots$) at $d=1$, moved tiles (5, then 6), repeat pruning, and reaching $s^*$ at depth $d=2$; (b) closed-loop interaction between the search agent and the $3\times 3$ environment.}
   \Description{Two-panel vector diagram: Panel a shows the state-space search tree from depth 0 to 2 with square 3x3 boards; Panel b shows the observe-and-act loop between the 3x3 grid environment and the search agent.}
   \label{fig:statespace}
 \end{figure*}
@@ -95,10 +95,10 @@ Every legal board and transition must obey five rules:
 \toprule
 \textbf{Instance} & \textbf{Initial State $s_0$} & \textbf{Optimal Depth $d^*$} & \textbf{Inversions} & \textbf{Solvable} \\
 \midrule
-Easy       & $(1, 2, 3, 4, 0, 5, 7, 8, 6)$ & 2  & 2  & Yes \\
-Medium     & $(1, 8, 2, 0, 4, 3, 7, 6, 5)$ & 9  & 10 & Yes \\
-Hard       & $(8, 6, 7, 2, 5, 4, 3, 0, 1)$ & 31 & 24 & Yes \\
-Unsolvable & $(1, 2, 3, 4, 5, 6, 8, 7, 0)$ & -- & 1  & No  \\
+Easy (C2)       & $(1, 2, 3, 4, 0, 5, 7, 8, 6)$ & 2  & 2  & Yes \\
+Medium (C5)     & $(1, 8, 2, 0, 4, 3, 7, 6, 5)$ & 9  & 10 & Yes \\
+Hard (C8)       & $(8, 6, 7, 2, 5, 4, 3, 0, 1)$ & 31 & 24 & Yes \\
+Unsolvable (C9) & $(1, 2, 3, 4, 5, 6, 8, 7, 0)$ & -- & 1  & No  \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -107,10 +107,10 @@ Unsolvable & $(1, 2, 3, 4, 5, 6, 8, 7, 0)$ & -- & 1  & No  \\
 According to the task-environment categories in Russell and Norvig~\cite{russell2021}, the 8-Puzzle has a simple and predictable environment. Because the agent can see all nine cells at every step and knows the movement rules from the start, the environment is fully observable. Every legal slide leads to one exact next board with no randomness, making it deterministic. The puzzle is also discrete, since it has a finite set of board states and allows at most four actions per turn. Because only one solver acts on the grid and nothing changes while it computes, the environment is single-agent and static. Finally, it is sequential, as each move determines which boards can be reached next.
 
 \section{State-Space and Agent--Environment Diagram}
-Figure~\ref{fig:statespace} shows two views of the problem. Part~(a) traces a small search tree starting from the Easy test board $s_0 = (1, 2, 3, 4, 0, 5, 7, 8, 6)$, where the blank begins in the center $(1,1)$. Expanding all four moves at depth~1 produces four boards; from the \texttt{RIGHT} child, moving \texttt{DOWN} reaches the goal $s^*$ at depth~2, while moving \texttt{LEFT} returns to $s_0$ and is pruned as a repeat. Part~(b) shows the closed-loop interaction between the agent and the grid environment.
+Figure~\ref{fig:statespace} shows two views of the problem. Part~(a) traces a partial search tree starting from the Easy test board \texttt{C2}, $s_0 = (1, 2, 3, 4, 0, 5, 7, 8, 6)$, where the blank begins in the center $(1,1)$. Expanding all four moves at depth~1 produces four boards, three of which remain unexpanded on the frontier ($\cdots$). Expanding the \texttt{RIGHT} child ($s_1$) and sliding \texttt{DOWN} reaches $s^*$ at depth~2, while sliding \texttt{LEFT} returns to $s_0$ and is pruned as a repeat. Part~(b) shows the closed-loop interaction between the agent and the grid environment.
 
 \section{Test Instances and Assumptions}
-To test our solver across easy, medium, worst-case, and impossible boards, Table~\ref{tab:benchmarks} defines four core test cases targeting the goal state in Eq.~\eqref{eq:goal}. Task~3 later expands this set to nine configurations by adding intermediate presets from the interactive visualizer.
+To evaluate the solver across easy, medium, worst-case, and impossible boards, Table~\ref{tab:benchmarks} defines four core test cases (\texttt{C2}, \texttt{C5}, \texttt{C8}, and \texttt{C9}) targeting the goal state in Eq.~\eqref{eq:goal}. Task~3 expands this suite to nine presets (\texttt{C1} to \texttt{C9}) shared with the interactive visualizer.
 
 The Hard instance takes $d^* = 31$ moves to solve, which is the longest optimal path in the 8-Puzzle~\cite{reinefeld1993}. This case tests whether uninformed search runs out of memory when the path is long, while heuristic search explores fewer states. The Unsolvable instance checks whether the solver catches an impossible board once parity is tested, so that no time is spent on graph expansion.
 

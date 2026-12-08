@@ -1,5 +1,6 @@
 # Fdb version 4
-["pdflatex"] 1796462316.61643 "task5_evaluation_ethics.tex" "task5_evaluation_ethics.pdf" "task5_evaluation_ethics" 1796462317.62258 0
+["pdflatex"] 1796732587.64971 "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task5/task5_evaluation_ethics.tex" "task5_evaluation_ethics.pdf" "task5_evaluation_ethics" 1796732588.74019 0
+  "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task5/task5_evaluation_ethics.tex" 1796732033.77254 8891 caa5f43663a0e989660aaeb922ef7fb0 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/inconsolata/i4-t1-4.enc" 1558214095 7693 0f2dce6d313c82989ec3a67fc24df2a0 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_25tcsq.enc" 1490131464 2921 8ca0eb0831f9bc5da080d3697cfe67bf ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_76gpa5.enc" 1490131464 2933 9ad527ce78d7c5fa0a642dead095f172 ""
@@ -191,9 +192,9 @@
   "/usr/local/texlive/2026/texmf-var/web2c/pdftex/pdflatex.fmt" 1785245338 3636777 fff3ce0786bc8be53c2a1e2fe2f6b94f ""
   "/usr/local/texlive/2026/texmf.cnf" 1774209515 577 648cd9f92f9c0eac486f4c71c85cfbbe ""
   "eval_charts.pdf" 1796462314.97321 53422 0eab1b8276095c966a8abdbd03cce397 ""
-  "task5_evaluation_ethics.aux" 1796462317.45698 3209 5ec75f69d07277149a0eb0838157ebd0 "pdflatex"
-  "task5_evaluation_ethics.out" 1796462317.45785 928 931129cef43d7575e353ca4d73e0aa45 "pdflatex"
-  "task5_evaluation_ethics.tex" 1796462164.82321 8235 bbefd9935d668758009a7eedf9dbea42 ""
+  "task5_evaluation_ethics.aux" 1796732588.52659 3350 2861247ba28f595ee7e5687862ee39a1 "pdflatex"
+  "task5_evaluation_ethics.out" 1796732588.52763 928 931129cef43d7575e353ca4d73e0aa45 "pdflatex"
+  "task5_evaluation_ethics.tex" 1796732033.77254 8891 caa5f43663a0e989660aaeb922ef7fb0 ""
   (generated)
   "task5_evaluation_ethics.aux"
   "task5_evaluation_ethics.log"

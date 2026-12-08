@@ -12,10 +12,10 @@
 \setlength{\dbltextfloatsep}{7pt plus 2pt minus 2pt}
 \setlength{\floatsep}{5pt plus 2pt minus 2pt}
 \setlength{\textfloatsep}{7pt plus 2pt minus 2pt}
-\renewcommand{\dbltopfraction}{0.88}
+\renewcommand{\dbltopfraction}{0.96}
 \renewcommand{\topfraction}{0.88}
-\renewcommand{\textfraction}{0.08}
-\setcounter{dbltopnumber}{3}
+\renewcommand{\textfraction}{0.04}
+\setcounter{dbltopnumber}{4}
 \emergencystretch 2em
 \raggedbottom
 
@@ -33,13 +33,13 @@
 \maketitle
 
 \section{Code Implementation Summary}
-To test our search design in practice, we built a self-contained 8-Puzzle solver in Python using only the standard library. Three modules separate search logic from the user interface: \texttt{agent.py} handles board validation, search, and CLI benchmarking; \texttt{visualizer.py} provides the Tkinter desktop GUI; and \texttt{main.py} launches the window. Figure~\ref{fig:arch} maps how board requests pass from the GUI into the solver engine and return as solutions and step traces, while Table~\ref{tab:code_summary} lists the core components in \texttt{agent.py}.
+The search design is implemented as a self-contained 8-Puzzle solver in Python using only the standard library. Three modules separate search logic from the user interface: \texttt{agent.py} handles board validation, search, and CLI benchmarking; \texttt{visualizer.py} provides the Tkinter desktop studio (Figures~\ref{fig:gui_tree}--\ref{fig:gui}); and \texttt{main.py} launches the application window. Figure~\ref{fig:arch} maps how board requests pass from the GUI into \texttt{solve()} and return as solutions and step traces, while Table~\ref{tab:code_summary} lists the core components in \texttt{agent.py}.
 
 \begin{figure}[!t]
   \centering
   \includegraphics[width=0.92\columnwidth,height=0.46\textheight,keepaspectratio]{system_architecture.pdf}
-  \caption{Module architecture and data flow: \texttt{main.py} opens \texttt{visualizer.py}, which calls \texttt{agent.py} and renders returned \texttt{SearchResult} paths and \texttt{SearchEvent} traces.}
-  \Description{Three-tier architecture diagram: main.py launches visualizer.py (Controls & Board, Playback & Charts), which sends solve requests to agent.py (Check & Filter, Search Engine, Build Output) and receives SearchResult replies with early-stop handling for invalid or unsolvable boards.}
+  \caption{System architecture and data flow across \texttt{main.py}, \texttt{visualizer.py}, and \texttt{agent.py}.}
+  \Description{Three-tier architecture diagram: main.py launches visualizer.py (Controls & Board, Playback & Charts), which sends solve requests to agent.py (Check & Filter, Search Loop, Build Output) and receives SearchResult replies with early-stop handling for invalid or unsolvable boards.}
   \label{fig:arch}
 \end{figure}
 
@@ -54,22 +54,22 @@ To test our search design in practice, we built a self-contained 8-Puzzle solver
 \textbf{Identifier} & \textbf{Kind} & \textbf{Role in the Solver} \\
 \midrule
 \texttt{PuzzleState} & Type alias & Immutable 9-element tuple so boards can be hashed in $\mathcal{O}(1)$ time. \\
-\texttt{SearchEvent} & Dataclass & Stores one generated or expanded step ($g, h, f$, action, frontier size). \\
+\texttt{SearchEvent} & Namedtuple & Stores one generated or expanded step ($g, h, f$, action, frontier size). \\
 \texttt{SearchResult} & Dataclass & Packages success status, move list, node counts, runtime, and trace. \\
 \texttt{validate\_state} & Function & Checks that the input has nine unique integers from $0$ to $8$. \\
 \texttt{count\_inversions} / \texttt{is\_solvable} & Functions & Counts out-of-order tile pairs (ignoring $0$) and rejects odd-parity boards up front. \\
 \texttt{get\_successors} & Function & Generates up to four legal blank moves in fixed order (U, D, L, R). \\
 \texttt{HEURISTICS} & Dict & Maps \texttt{"manhattan"} ($h_2$) and \texttt{"misplaced"} ($h_1$) evaluation functions. \\
-\texttt{\_search} / \texttt{\_reconstruct} & Functions & Shared graph-search loop (BFS, Greedy, $A^*$) and parent-link path builder. \\
+\texttt{record} / \texttt{finish} & Nested helpers & Caps trace logging at $8{,}000$ events inside \texttt{solve} and rebuilds parent-linked paths. \\
 \texttt{solve} / \texttt{agent} / \texttt{compare\_algorithms} & Public API & Entry points for single solves, next-action selection, and multi-run benchmarks. \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
 \section{Experimental Setup and Verification}
-We tested five configurations (BFS, Greedy with $h_1$ and $h_2$, and $A^*$ with $h_1$ and $h_2$) across nine benchmark boards (\texttt{C1} to \texttt{C9}) using \texttt{python3 agent.py --suite --runs 5} on an Apple M1 Pro (macOS). Cases \texttt{C2}, \texttt{C5}, \texttt{C8}, and \texttt{C9} come from Task~1 ($d^* = 2, 9, 31$ plus an unsolvable board), while \texttt{C1}, \texttt{C3}, \texttt{C4}, \texttt{C6}, and \texttt{C7} add intermediate depths; all nine boards are included in \texttt{visualizer.py} presets. Every run enforced $E_{\max} = 50{,}000$ expansions and $T_{\max} = 10.0\,\text{s}$.
+Five configurations (BFS, Greedy with $h_1$ and $h_2$, and $A^*$ with $h_1$ and $h_2$) were evaluated across nine benchmark boards (\texttt{C1} to \texttt{C9}) using \texttt{python3 agent.py -{}-suite -{}-runs 5} on an Apple M1 Pro (macOS). Cases \texttt{C2}, \texttt{C5}, \texttt{C8}, and \texttt{C9} come from Task~1 ($d^* = 2, 9, 31$ plus an unsolvable board), while \texttt{C1}, \texttt{C3}, \texttt{C4}, \texttt{C6}, and \texttt{C7} add intermediate depths; all nine boards appear as presets in \texttt{visualizer.py}. Automated CLI benchmarks enforced $E_{\max} = 50{,}000$ expansions and $T_{\max} = 10.0\,\text{s}$, whereas interactive GUI sessions allow up to $100{,}000$ expansions and $20.0\,\text{s}$.
 
-For each run, we recorded solution length $L$, expanded nodes $N_{\text{exp}}$, generated nodes $N_{\text{gen}}$, and mean runtime $\bar{t}$ over five repeats timed with \texttt{time.perf\_counter()}. An automated test suite also verified every returned path, checking that each step swaps the blank with one adjacent tile, intermediate states keep even parity, and the final state equals $(1,2,3,4,5,6,7,8,0)$.
+Each configuration recorded solution length $L$, deterministic expanded and generated node counts ($N_{\text{exp}}$, $N_{\text{gen}}$), and mean runtime $\bar{t}$ across five \texttt{time.perf\_counter()} repeats (with sub-millisecond jitter on shallow boards and $<5\%$ run-to-run variance on \texttt{C7} and \texttt{C8}). An automated unit-test suite verified every returned path, checking that each step swaps the blank with one adjacent tile, intermediate states preserve even parity, and the final state equals $(1,2,3,4,5,6,7,8,0)$.
 
 \begin{table*}[!t]
 \centering
@@ -100,21 +100,50 @@ C9 & $(1,2,3,4,5,6,8,7,0)$ (--, 1)    & Unsolv & Unsolv & Unsolv & Unsolv & Unso
 }
 \end{table*}
 
-\begin{figure*}[!b]
+\begin{figure*}[t]
   \centering
-  \includegraphics[width=0.92\textwidth,keepaspectratio]{visual_output.pdf}
-  \caption{Solver output on the Easy benchmark (C2, $d^*=2$) under $A^*(h_2)$: (a) optimal board trajectory highlighting moved tiles (5, then 6) and the blank space; (b) condensed \texttt{SearchEvent} trace plus the skipped cycle back to $s_0$.}
+  \includegraphics[width=0.76\textwidth,keepaspectratio]{visual_output.pdf}
+  \caption{Easy benchmark (\texttt{C2}, $d^*=2$) under $A^*(h_2)$: (a) optimal 2-move path; (b) condensed \texttt{SearchEvent} trace with cycle pruning (\texttt{SKIP}).}
   \Description{Two-panel vector diagram: Panel a shows three square 3x3 boards for Start, Step 1, and Goal with moved tiles highlighted; Panel b shows the condensed SearchEvent rows and the pruned LEFT cycle back to s0.}
   \label{fig:visual}
 \end{figure*}
 
+\begin{figure*}[t]
+  \centering
+  \begin{minipage}[t]{0.485\textwidth}
+    \centering
+    \includegraphics[width=0.88\textwidth,keepaspectratio]{gui_search_tree.png}
+    \caption{GUI state-space tree on a 16-move board under $A^*(h_2)$ ($290$ expanded, $10.0\,\text{ms}$), highlighting the optimal path.}
+    \Description{Screenshot of the Search tree tab in Eightfold 8-Puzzle Search Studio showing the root board (1,3,0,4,6,2,7,8,5) and depths 1 to 3 with the optimal path highlighted in amber.}
+    \label{fig:gui_tree}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.485\textwidth}
+    \centering
+    \includegraphics[width=0.88\textwidth,keepaspectratio]{gui_solution_path.png}
+    \caption{GUI solution playback on a 14-move board under $A^*(h_2)$ ($17$ expanded, $0.5\,\text{ms}$), stepping to the goal.}
+    \Description{Screenshot of the Solution path tab in Eightfold 8-Puzzle Search Studio showing playback controls and board transitions from Step 8 to the Goal state on board (7,3,0,2,1,4,5,8,6).}
+    \label{fig:gui_path}
+  \end{minipage}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.72\textwidth,keepaspectratio]{gui_screenshot.png}
+  \caption{GUI search \& frontier view on Hard board \texttt{C7} ($d^*=18$) solved by $A^*(h_2)$ ($252$ expanded, $418$ generated).}
+  \Description{High-DPI macOS window screenshot of Eightfold 8-Puzzle Search Studio displaying preset C7 solved in 18 optimal moves with frontier growth plot and event trace table.}
+  \label{fig:gui}
+\end{figure*}
+
 \section{Experimental Results and Analysis}
-Table~\ref{tab:benchmarks} reports the full measurements across \texttt{C1} to \texttt{C9}, while Figure~\ref{fig:visual} illustrates the optimal trajectory and condensed trace on \texttt{C2} ($d^*=2$). On shallow boards up to $d^*=4$, all five setups finish in under $0.06\,\text{ms}$ and find shortest paths. As puzzles deepen from \texttt{C6} ($d^*=12$) to \texttt{C7} ($d^*=18$) and \texttt{C8} ($d^*=31$), blind BFS jumps from $977$ to $13{,}164$ and $181{,}347$ uncapped expansions ($542.6\,\text{ms}$). Across the same boards, $A^*(h_2)$ expands $12$, $252$, and $6{,}744$ states ($56.76\,\text{ms}$), cutting work on \texttt{C7} by $98.1\%$ against BFS.
+Table~\ref{tab:benchmarks} reports the full measurements across \texttt{C1} to \texttt{C9}, Figure~\ref{fig:visual} traces the two-move trajectory on \texttt{C2}, and Figures~\ref{fig:gui_tree}--\ref{fig:gui} show the desktop interface's search tree, solution playback, and frontier view on \texttt{C7} ($d^*=18$). On shallow boards up to $d^*=4$, all five setups finish in under $0.06\,\text{ms}$ and find shortest paths. As puzzles deepen from \texttt{C6} ($d^*=12$) to \texttt{C7} ($d^*=18$) and \texttt{C8} ($d^*=31$), blind BFS jumps from $977$ to $13{,}164$ and $181{,}347$ uncapped expansions ($542.6\,\text{ms}$). Across the same boards, $A^*(h_2)$ expands $12$, $252$, and $6{,}744$ states ($56.76\,\text{ms}$), cutting work on \texttt{C7} by $98.1\%$ against BFS.
 
 Under the $50{,}000$-node cap, heuristic quality decides whether \texttt{C8} finishes. $A^*(h_2)$ solves the 31-move board well inside the limit, whereas BFS and $A^*(h_1)$ both stop at $50{,}000$ expansions (requiring $181{,}347$ and $121{,}528$ states uncapped). That gap matches Pearl's dominance theorem~\cite{pearl1984}: Manhattan Distance prunes dead ends much earlier than Misplaced Tiles. Greedy Best-First Search trades path quality for raw speed by dropping $g(n)$: on \texttt{C8}, $\text{GBFS}(h_2)$ expands just $104$ nodes ($0.90\,\text{ms}$), yet inflates the solution to $47$ moves ($63$ under $h_1$) instead of $31$. On \texttt{C9}, the parity check halts all five setups in $0.005$ to $0.006\,\text{ms}$ with zero expansions.
 
+\balance
 \section{Implementation Challenges and Fixes}
-Several practical details mattered while building \texttt{agent.py} and \texttt{visualizer.py}. Reversible slides create immediate two-step cycles, so each board is stored as an immutable 9-tuple in \texttt{BestCost} and \texttt{ClosedCost} dictionaries for $\mathcal{O}(1)$ duplicate checks, after \texttt{is\_solvable()} filters odd-parity inputs in constant time. Because Python's \texttt{heapq} cannot decrease an existing item's key in place, shorter paths are pushed as fresh heap entries and stale copies are skipped on pop when \texttt{ClosedCost.get(u,\allowbreak{} inf) <= g\_u}. Keying heap entries as \texttt{(priority,\allowbreak{} h,\allowbreak{} seq,\allowbreak{} state)} also breaks $f$-ties toward smaller $h$ and uses \texttt{seq} to preserve FIFO order without comparing board tuples. Across all nine test cases, $A^*(h_2)$ is the only setup that solves every solvable board within budget and in the minimum number of moves.
+Several practical details shaped \texttt{agent.py} and \texttt{visualizer.py}. Reversible slides create immediate two-step cycles, so each board is stored as an immutable 9-tuple in \texttt{best\_cost} and \texttt{closed\_cost} dictionaries for $\mathcal{O}(1)$ duplicate checks, after \texttt{is\_solvable()} filters odd-parity inputs in constant time. Because Python's \texttt{heapq} cannot decrease an existing item's key in place, shorter paths are pushed as fresh heap entries and stale copies are skipped on pop when \texttt{closed\_cost.get(board,\allowbreak{} float("inf")) <= cost}. Keying heap entries as \texttt{(priority,\allowbreak{} child\_h,\allowbreak{} next(order),\allowbreak{} child)} also breaks $f$-ties toward smaller $h$ and uses \texttt{order} to preserve FIFO tie-breaking without comparing board tuples.
+
+In \texttt{visualizer.py}, running searches on a background worker thread and polling \texttt{result\_queue} via \texttt{root.after()} keeps step-by-step playback, live frontier plotting, and user cancellation responsive during deep runs, while \texttt{pick\_ui\_font()} selects native system typography across macOS, Windows, and Linux. Across all nine test cases, $A^*(h_2)$ is the only setup that solves every solvable board within budget and in the minimum number of moves.
 
 \begin{thebibliography}{9}
 \small

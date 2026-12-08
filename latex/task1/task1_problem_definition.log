@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.7.28)  5 DEC 2026 17:13
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.7.28)  8 DEC 2026 20:00
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1091,9 +1091,9 @@ m. Part (a) traces
  []
 
 
-Underfull \hbox (badness 1024) in paragraph at lines 110--111
-\T1/LinuxLibertineT-TLF/m/n/9 (+20) a small search tree start-ing from the Easy
- test board $\OML/nxlmi/m/it/9 s[] \U/ntxmia/m/it/9 =
+Underfull \hbox (badness 1867) in paragraph at lines 110--111
+\T1/LinuxLibertineT-TLF/m/n/9 (+20) a par-tial search tree start-ing from the E
+asy test board \T1/zi4/m/n/9 C2\T1/LinuxLibertineT-TLF/m/n/9 (+20) ,
  []
 
 LaTeX Font Info:    Font shape `T1/LinuxLibertineT-TLF/m/it' will be
@@ -1122,11 +1122,11 @@ d.
 (rerunfilecheck)             Checksum: A0DC5185EE8845092D90B1C5B0FEA1BA;1973.
  ) 
 Here is how much of TeX's memory you used:
- 21414 strings out of 467525
- 346240 string characters out of 5418982
- 844781 words of memory out of 5000000
+ 21402 strings out of 467525
+ 345943 string characters out of 5418982
+ 845059 words of memory out of 5000000
  49437 multiletter control sequences out of 15000+600000
- 801064 words of font info for 337 fonts, out of 8000000 for 9000
+ 799980 words of font info for 329 fonts, out of 8000000 for 9000
  1302 hyphenation exceptions out of 8191
  90i,12n,131p,1021b,613s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/local/texlive/2026/texmf-dist/fonts/type1/public/inconsolata/Inconsolat
@@ -1158,7 +1158,7 @@ sr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txexs.pfb></usr/local
 /texlive/2026/texmf-dist/fonts/type1/public/newtx/txmiaX.pfb></usr/local/texliv
 e/2026/texmf-dist/fonts/type1/public/newtx/txsym.pfb></usr/local/texlive/2026/t
 exmf-dist/fonts/type1/public/newtx/txsys.pfb>
-Output written on task1_problem_definition.pdf (2 pages, 587198 bytes).
+Output written on task1_problem_definition.pdf (2 pages, 589899 bytes).
 PDF statistics:
  282 PDF objects out of 1000 (max. 8388607)
  211 compressed objects within 3 object streams

@@ -104,6 +104,100 @@ class TestReproducibilityAndUIConsistency(unittest.TestCase):
         self.assertIn("seed=2321", proc.stdout)
         self.assertIn("A* (Manhattan)", proc.stdout)
 
+    def test_cli_random_benchmark_unbounded_median_flag(self) -> None:
+        capped = subprocess.run(
+            [
+                sys.executable,
+                str(REPO_ROOT / "agent.py"),
+                "--random-benchmark", "3",
+                "--seed", "2321",
+                "--max-expansions", "10",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(capped.returncode, 0, msg=capped.stderr)
+        capped_bfs = next(line for line in capped.stdout.splitlines() if line.startswith("BFS"))
+        self.assertEqual(int(capped_bfs.split()[-2].replace(",", "")), 10)
+
+        unbounded = subprocess.run(
+            [
+                sys.executable,
+                str(REPO_ROOT / "agent.py"),
+                "--random-benchmark", "3",
+                "--seed", "2321",
+                "--max-expansions", "10",
+                "--unbounded-median",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(unbounded.returncode, 0, msg=unbounded.stderr)
+        unbounded_bfs = next(line for line in unbounded.stdout.splitlines() if line.startswith("BFS"))
+        self.assertGreater(int(unbounded_bfs.split()[-2].replace(",", "")), 10)
+
+    def test_no_stale_scratch_tex_files(self) -> None:
+        self.assertFalse((REPO_ROOT / "latex" / "task2" / "test_tikz.tex").exists())
+        self.assertFalse((REPO_ROOT / "latex" / "task5" / "eval_charts.tex").exists())
+
+    def test_latex_reports_synced_third_person_and_word_budget(self) -> None:
+        import re
+
+        report_files = sorted((REPO_ROOT / "latex").glob("task*/task*.tex"))
+        self.assertEqual(len(report_files), 5)
+        for tex_path in report_files:
+            content = tex_path.read_text(encoding="utf-8")
+            for stale in ("_search", "_reconstruct", r"ACTION\_DELTAS"):
+                self.assertNotIn(stale, content, msg=f"Stale symbol {stale} in {tex_path.name}")
+            no_math = re.sub(r"\$.*?\$", " ", content, flags=re.S)
+            no_math = re.sub(
+                r"\\begin\{(equation|align|multline|lstlisting)\}.*?\\end\{\1\}",
+                " ",
+                no_math,
+                flags=re.S,
+            )
+            pronouns = re.findall(r"\b(I|me|my|mine|we|us|our|ours)\b", no_math, flags=re.I)
+            self.assertEqual(pronouns, [], msg=f"First-person pronouns in {tex_path.name}: {pronouns}")
+            pdf_path = tex_path.with_suffix(".pdf")
+            self.assertTrue(pdf_path.exists() and pdf_path.stat().st_size > 10_000, msg=f"Missing PDF {pdf_path}")
+
+        t5 = (REPO_ROOT / "latex" / "task5" / "task5_evaluation_ethics.tex").read_text(encoding="utf-8")
+        body = t5.split(r"\maketitle", 1)[1].split(r"\begin{thebibliography}", 1)[0]
+        body_no_env = re.sub(
+            r"\\begin\{(table\*?|figure\*?|lstlisting|equation|align|multline)\}.*?\\end\{\1\}",
+            " ",
+            body,
+            flags=re.S,
+        )
+        body_clean = re.sub(r"\\[a-zA-Z]+\*?(\[[^\]]*\])?(\{[^}]*\})?", " ", body_no_env)
+        words = len(re.findall(r"\b\w+\b", body_clean))
+        self.assertGreaterEqual(words, 400, msg=f"Task 5 prose too short: {words} words")
+        self.assertLessEqual(words, 600, msg=f"Task 5 prose too long: {words} words")
+        self.assertIn("acm2018", t5)
+        self.assertIn("unbounded-median", t5)
+
+    def test_task3_latex_log_has_no_overfull_protrusion(self) -> None:
+        import re
+
+        log_text = (REPO_ROOT / "latex" / "task3" / "task3_implementation_results.log").read_text(
+            encoding="utf-8", errors="replace"
+        )
+        hbox_pts = [float(m) for m in re.findall(r"Overfull \\hbox \(([0-9.]+)pt too wide\)", log_text)]
+        vbox_pts = [float(m) for m in re.findall(r"Overfull \\vbox \(([0-9.]+)pt too high\)", log_text)]
+        self.assertTrue(all(pt <= 1.0 for pt in hbox_pts), msg=f"Overfull hbox in Task 3: {hbox_pts}")
+        self.assertTrue(all(pt <= 5.0 for pt in vbox_pts), msg=f"Overfull vbox in Task 3: {vbox_pts}")
+
+    def test_task3_gui_screenshot_unclipped_height(self) -> None:
+        import struct
+
+        png = (REPO_ROOT / "latex" / "task3" / "gui_screenshot.png").read_bytes()
+        self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n")
+        width, height = struct.unpack(">II", png[16:24])
+        self.assertGreaterEqual(width, 2700)
+        self.assertGreaterEqual(height, 2000, msg=f"GUI screenshot height {height}px clips frontier chart")
+
     def test_visualizer_presets_cover_all_nine_benchmark_boards(self) -> None:
         preset_boards = set(visualizer.PRESETS.values())
         for name, board in agent.BENCHMARK_SUITE:

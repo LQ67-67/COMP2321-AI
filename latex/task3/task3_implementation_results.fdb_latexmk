@@ -1,5 +1,6 @@
 # Fdb version 4
-["pdflatex"] 1796462193.96927 "task3_implementation_results.tex" "task3_implementation_results.pdf" "task3_implementation_results" 1796462194.98856 0
+["pdflatex"] 1796736352.15323 "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task3/task3_implementation_results.tex" "task3_implementation_results.pdf" "task3_implementation_results" 1796736355.59376 0
+  "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task3/task3_implementation_results.tex" 1796736348.5538 12883 8fbcf67b99de8d6473e61db5c5cfcf18 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/inconsolata/i4-t1-4.enc" 1558214095 7693 0f2dce6d313c82989ec3a67fc24df2a0 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_25tcsq.enc" 1490131464 2921 8ca0eb0831f9bc5da080d3697cfe67bf ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_76gpa5.enc" 1490131464 2933 9ad527ce78d7c5fa0a642dead095f172 ""
@@ -76,6 +77,7 @@
   "/usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinLibertineTI.pfb" 1354061736 490980 e27f1e217a0902faea22205f197918d4 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/LibertineMathMI.pfb" 1569879884 35829 268d1d114c9114e541f92817aec4230d ""
   "/usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/LibertineMathMI7.pfb" 1575323900 36894 0893e50696ed2a200373455c6aff080e ""
+  "/usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/NewTXMI.pfb" 1724614892 32409 aee30089ce2d804d7327a2f8ccff0462 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txmiaX.pfb" 1736550153 65081 1217ccf27de85b7db49806ee29c16745 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txsys.pfb" 1724614892 45985 fd5f8adcc4f0e93e9a95469e12126723 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/vf/public/libertine/LinBiolinumT-tlf-t1.vf" 1490131464 1728 e76e04a950024a95b620698b679c9810 ""
@@ -206,11 +208,14 @@
   "/usr/local/texlive/2026/texmf-var/fonts/map/pdftex/updmap/pdftex.map" 1785245453 5573038 b99aad5e4898a9034e953632f940512b ""
   "/usr/local/texlive/2026/texmf-var/web2c/pdftex/pdflatex.fmt" 1785245338 3636777 fff3ce0786bc8be53c2a1e2fe2f6b94f ""
   "/usr/local/texlive/2026/texmf.cnf" 1774209515 577 648cd9f92f9c0eac486f4c71c85cfbbe ""
-  "system_architecture.pdf" 1796461857.59317 76805 7b72ce625c511b3d75d0080f7c88c2ee ""
-  "task3_implementation_results.aux" 1796462194.79258 3144 83c24bfed9c0ed6f6419f6d8281f561d "pdflatex"
-  "task3_implementation_results.out" 1796462194.79344 1001 01d6a2eb531e6cb4b6a6ac21cb488a30 "pdflatex"
-  "task3_implementation_results.tex" 1796462095.40316 10741 d11c92245ed7cb6a4b1960ea41f968e7 ""
-  "visual_output.pdf" 1796461858.53164 159759 3b1bbaebb9588d9bb2de3761a3113d3b ""
+  "gui_screenshot.png" 1796732814.35005 1855802 a5caaf12e50a7d57488451351b6cc193 ""
+  "gui_search_tree.png" 1796734267.48256 2340514 89e381c60813b7d232a9ff757aeaf76d ""
+  "gui_solution_path.png" 1796734159.39953 1730507 756b5a61abf738c75d1fa0a30824bf38 ""
+  "system_architecture.pdf" 1796730929.06843 76908 01632a94f139a67aca604e1b92d574e6 ""
+  "task3_implementation_results.aux" 1796736355.40774 4052 b45d40beb3d0b6da62142b27af7a119a "pdflatex"
+  "task3_implementation_results.out" 1796736355.40849 1001 ff95af70de2ec313ed1d151b234123a1 "pdflatex"
+  "task3_implementation_results.tex" 1796736348.5538 12883 8fbcf67b99de8d6473e61db5c5cfcf18 ""
+  "visual_output.pdf" 1796730930.00844 159759 4f6b44ef73926985d2d9e34c7f8d811e ""
   (generated)
   "task3_implementation_results.aux"
   "task3_implementation_results.log"

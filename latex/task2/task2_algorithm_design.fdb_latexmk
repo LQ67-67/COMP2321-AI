@@ -1,5 +1,6 @@
 # Fdb version 4
-["pdflatex"] 1796462191.18691 "task2_algorithm_design.tex" "task2_algorithm_design.pdf" "task2_algorithm_design" 1796462192.31024 0
+["pdflatex"] 1796732550.92821 "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task2/task2_algorithm_design.tex" "task2_algorithm_design.pdf" "task2_algorithm_design" 1796732552.14694 0
+  "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task2/task2_algorithm_design.tex" 1796731203.52112 15682 af4504b85bc8b6d3c4ee4cb93d6451a5 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/inconsolata/i4-t1-4.enc" 1558214095 7693 0f2dce6d313c82989ec3a67fc24df2a0 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_25tcsq.enc" 1490131464 2921 8ca0eb0831f9bc5da080d3697cfe67bf ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_76gpa5.enc" 1490131464 2933 9ad527ce78d7c5fa0a642dead095f172 ""
@@ -213,9 +214,9 @@
   "/usr/local/texlive/2026/texmf-var/web2c/pdftex/pdflatex.fmt" 1785245338 3636777 fff3ce0786bc8be53c2a1e2fe2f6b94f ""
   "/usr/local/texlive/2026/texmf.cnf" 1774209515 577 648cd9f92f9c0eac486f4c71c85cfbbe ""
   "astar_flowchart.pdf" 1796461856.79274 106658 625e128b0bb8077c2e461d73262b7166 ""
-  "task2_algorithm_design.aux" 1796462192.11686 3574 ab0c4d49f4baacf1220d914449f7f95a "pdflatex"
-  "task2_algorithm_design.out" 1796462192.11785 2521 34a12107eb36adb1d1c9f560532202b1 "pdflatex"
-  "task2_algorithm_design.tex" 1796361311.94766 15409 85e30de7eb6bb347e7ff202dca6ce231 ""
+  "task2_algorithm_design.aux" 1796732551.96133 3879 87d63e6a06fa3f3b51d2b62b77e6fb20 "pdflatex"
+  "task2_algorithm_design.out" 1796732551.96194 2521 34a12107eb36adb1d1c9f560532202b1 "pdflatex"
+  "task2_algorithm_design.tex" 1796731203.52112 15682 af4504b85bc8b6d3c4ee4cb93d6451a5 ""
   (generated)
   "task2_algorithm_design.aux"
   "task2_algorithm_design.log"

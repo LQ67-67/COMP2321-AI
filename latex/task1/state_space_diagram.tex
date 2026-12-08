@@ -97,6 +97,11 @@
 \draw[edge] ([xshift=0.25cm]root.south) -- node[elabel, pos=0.50] {LEFT} (sL.north);
 \draw[optedge] (root.south east) -- node[elabel, text=blue!65!black, pos=0.50] {RIGHT} (sR.north);
 
+% Subtle markers indicating unexpanded frontier branches at d = 1
+\node[font=\scriptsize, text=black!45] at (-3.30, -3.56) {$\cdots$};
+\node[font=\scriptsize, text=black!45] at (-1.10, -3.56) {$\cdots$};
+\node[font=\scriptsize, text=black!45] at (1.10, -3.56) {$\cdots$};
+
 % Depth 2: 3 legal moves from s1 (LEFT pruned, UP, DOWN goal)
 \drawboardat{0.10}{-5.15}{1,2,3,4,0,5,7,8,6}{-1}{draw=orange!75!black, densely dashed, line width=0.75pt}{orange!6}
 \node[minimum size=1.66cm, inner sep=0pt] (sRL) at (0.10, -5.15) {};

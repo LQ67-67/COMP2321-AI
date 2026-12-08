@@ -70,7 +70,7 @@ In \texttt{agent.py}, the $3\times 3$ board is read row by row into an immutable
 Valid board & Nine integers, $0$ to $8$ once & \texttt{validate\_state} \\
 Solvability & Start and goal share parity & \texttt{count\_inversions}, \texttt{is\_solvable} \\
 Legal moves & Blank stays inside grid & \texttt{get\_successors} \\
-Goal test & Current board equals $s^*$ & \texttt{state == goal} \\
+Goal test & Current board equals $s^*$ & \texttt{board == goal} \\
 Heuristics & Estimated moves remaining & \texttt{misplaced\_tiles}, \texttt{manhattan\_distance} \\
 Search memory & Best costs, closed set, parents & \texttt{best\_cost}, \texttt{closed\_cost}, \texttt{parents} \\
 \bottomrule
@@ -78,7 +78,7 @@ Search memory & Best costs, closed set, parents & \texttt{best\_cost}, \texttt{c
 \end{table}
 
 \subsection{Solvability Constraint}
-Imagine lining the numbered tiles up in row-major order while skipping the blank. Whenever a larger number appears ahead of a smaller one, that pair forms an \emph{inversion}:
+When the numbered tiles are listed in row-major order without the blank, any larger number appearing ahead of a smaller one forms an \emph{inversion}:
 \begin{equation}
 \mathrm{inv}(s)=|\{(i,j): i<j,\ s_i\neq 0,\ s_j\neq 0,\ s_i>s_j\}|.
 \end{equation}
@@ -88,7 +88,7 @@ On a $3\times 3$ grid, legal slides never flip an odd inversion count into an ev
 \end{equation}
 
 \subsection{Movement Rules in First-Order Logic}
-Grid boundaries and tile swaps can be written directly in first-order logic. Let move $a$ shift the blank by $(\Delta r_a,\Delta c_a)$ on valid boards $s,s'$, where $\mathrm{In}(r,c)$ checks $0\le r,c\le2$ and $\mathrm{Swapped}(s,s',i,j)$ exchanges indices $i$ and $j$ while leaving all other slots unchanged. A move is applicable when the blank remains inside the frame:
+Grid boundaries and tile swaps can be written directly in first-order logic. For boards $s,s'\in S$, action $a\in A$ with blank offset $(\Delta r_a,\Delta c_a)$, and integer coordinates $r,c\in\mathbb{Z}$, let $\mathrm{In}(r,c)\iff(0\le r\le 2\land 0\le c\le 2)$, let $\mathrm{BlankAt}(s,r,c)\iff(s_{3r+c}=0)$, and let $\mathrm{Swapped}(s,s',i,j)\iff(s'_i=s_j\land s'_j=s_i\land \forall k\notin\{i,j\},\,s'_k=s_k)$. A move is applicable when the blank remains inside the frame:
 \begin{multline}
 \forall s,a\; \big[\mathrm{Applicable}(a,s) \iff \exists r,c\,(\mathrm{In}(r,c)\\
 \land\, \mathrm{BlankAt}(s,r,c) \land \mathrm{In}(r+\Delta r_a,\,c+\Delta c_a))\big].
@@ -101,14 +101,14 @@ Applying a legal move swaps the blank with one adjacent neighbour to produce suc
 \end{multline}
 
 \subsection{Heuristic and Production Rules}
-While uninformed search treats every legal branch alike, a heuristic estimates how many moves remain. Letting $(r_v,c_v)$ and $(r_v^*,c_v^*)$ denote the current and goal coordinates of numbered tile $v$, our solver supports Misplaced Tiles ($h_1$) and Manhattan Distance ($h_2$):
+Uninformed search treats every legal branch alike, whereas a heuristic estimates how many moves remain. Letting $(r_v,c_v)$ and $(r_v^*,c_v^*)$ denote the current and goal coordinates of numbered tile $v$, the solver supports Misplaced Tiles ($h_1$) and Manhattan Distance ($h_2$):
 \begin{align}
 h_1(s)&=|\{v\in\{1,\ldots,8\}:(r_v,c_v)\ne(r_v^*,c_v^*)\}|,\\
 h_2(s)&=\sum_{v=1}^{8}\big(|r_v-r_v^*|+|c_v-c_v^*|\big).
 \end{align}
-Here $h_1$ simply counts out-of-place tiles, whereas $h_2$ sums the grid steps each tile needs along rows and columns. Because one slide moves a single tile by one cell, neither estimate can drop by more than $1$ per move, so both are consistent, admissible, and satisfy $h_1(s)\le h_2(s)$~\cite{russell2021}.
+Here $h_1$ counts out-of-place tiles, while $h_2$ sums the grid steps each tile needs along rows and columns. Because one slide moves a single tile by one cell, neither estimate can drop by more than $1$ per move ($h(s) \le 1 + h(s')$); combined with $h_1(s^*) = h_2(s^*) = 0$, both heuristics are consistent, admissible, and satisfy $h_1(s)\le h_2(s)$~\cite{russell2021}.
 
-Listing~\ref{lst:rules} expresses all six knowledge components as ten ordered IF--THEN production rules (\texttt{R1} to \texttt{R10}) for Greedy search and $A^*$, where $g$ records the exact steps taken so far. If queue $Q$ runs empty or hits an expansion, time, or cancel limit, search stops cleanly.
+Listing~\ref{lst:rules} expresses all six knowledge components as ten ordered IF--THEN production rules (\texttt{R1} to \texttt{R10}) for Greedy search and $A^*$, where $g$ records the exact steps taken so far. If queue $Q$ runs empty or hits an expansion, time, or cancellation limit, search terminates with an explicit status.
 
 \begin{lstlisting}[float=!t,caption={Production rules R1 to R10, in execution order.},label={lst:rules}]
 R1  Validate:
@@ -171,7 +171,7 @@ Sliding the blank \texttt{Left} lowers $h_2$ to $3$ and keeps $f=4$, whereas the
 \midrule
 1 & \board{1&2&3}{5&\_&6}{4&7&8} &
 Valid, unsolved, and $\mathrm{inv}(s_0)=2$ is even (R1 to R4). Pop $s_0$: $g=0,h=4,f=4$ (R5). Not stale and not goal. Four legal children are generated (R8, R10; Table~\ref{tab:first}). &
-Left child is next ($f=4$).\newline Exp. 1, Gen. 5. \\
+Push 4 children; Left queued (min $f=4$).\newline Exp. 1, Gen. 5. \\
 2 & \board{1&2&3}{\_&5&6}{4&7&8} &
 $g=1,h=3,f=4$. Left is illegal. Right returns to $s_0$ with cost $2\ge0$, so R9 skips it. Up gives $f=6$; Down gives $f=2+2=4$. &
 Down child is next.\newline Exp. 2, Gen. 7. \\
@@ -189,7 +189,7 @@ Trace parents back: Left, Down, Right, Right. \\
 \end{table*}
 
 \section{Integration with the Algorithm}
-Rather than calling an external theorem prover, the solver embeds rules \texttt{R1} to \texttt{R10} directly inside procedural Python: \texttt{solve()} enforces \texttt{R1}, while \texttt{\_search()} executes \texttt{R2} through \texttt{R10}. Figure~\ref{fig:flow} maps how pre-search deduction (\texttt{R1} to \texttt{R3}) gates initialization (\texttt{R4}) and feeds the priority loop (\texttt{R5} to \texttt{R10}), matching the Python implementation in Listing~\ref{lst:code}.
+The solver embeds rules \texttt{R1} to \texttt{R10} directly inside \texttt{solve()} in \texttt{agent.py}: input checks enforce \texttt{R1} at entry, pre-search guards apply \texttt{R2} and \texttt{R3}, and the priority-queue loop executes \texttt{R4} through \texttt{R10}. Figure~\ref{fig:flow} maps how pre-search deduction (\texttt{R1} to \texttt{R3}) gates initialization (\texttt{R4}) and feeds the priority loop (\texttt{R5} to \texttt{R10}), matching the Python implementation in Listing~\ref{lst:code}.
 
 \begin{figure}[!t]
   \centering
@@ -199,39 +199,40 @@ Rather than calling an external theorem prover, the solver embeds rules \texttt{
   \label{fig:flow}
 \end{figure}
 
-\begin{lstlisting}[language=Python,float=!t,caption={Excerpt from \texttt{\_search()} showing embedded rules R2 to R10.},label={lst:code}]
-if initial == goal:                          # R2
-    ...  # return success (0 moves)
-if not is_solvable(initial, goal):           # R3
-    ...  # return "unsolvable"
-heapq.heappush(heap, (initial_h, initial_h,  # R4
-                      next(sequence), initial))
-best_cost = {initial: 0}; closed_cost = {}
+\begin{lstlisting}[language=Python,float=!t,caption={Excerpt from \texttt{solve()} in \texttt{agent.py} showing embedded rules R2 to R10.},label={lst:code}]
+if start == goal:                            # R2
+    return finish(True, "success")
+if not is_solvable(start, goal):             # R3
+    return finish(False, "unsolvable", ...)
+heap = [(make_priority(0, h0), h0,           # R4
+         next(order), start)]
+best_cost = {start: 0}; closed_cost = {}
 while heap:
-    ...  # cancel, time, and expansion limits
-    _priority, _h, _order, state = heapq.heappop(heap)  # R5
-    cost = best_cost[state]
-    if closed_cost.get(state, float("inf")) <= cost:
+    ...  # cancel, timeout, and max_expansions checks
+    _, _, _, board = heapq.heappop(heap)     # R5
+    cost = best_cost[board]
+    if closed_cost.get(board, float("inf")) <= cost:
         continue                             # R6
-    if state == goal:                        # R7
-        ...  # rebuild path and return
-    closed_cost[state] = cost; expanded += 1 # R8
-    for action, child in get_successors(state):
+    if board == goal:                        # R7
+        return finish(True, "success")
+    closed_cost[board] = cost                # R8
+    counts["expanded"] += 1
+    for action, child in get_successors(board):
         new_cost = cost + 1
         if new_cost >= best_cost.get(child, float("inf")):
             continue                         # R9
         best_cost[child] = new_cost          # R10
-        parents[child] = (state, action)
-        child_h = heuristic(child, goal)
-        priority = child_h if algorithm == "greedy" else new_cost + child_h
-        heapq.heappush(heap, (priority, child_h, next(sequence), child))
+        parents[child] = (board, action)
+        child_h = 0 if algo == "bfs" else h_func(child, goal)
+        heapq.heappush(heap, (make_priority(new_cost, child_h),
+                              child_h, next(order), child))
 \end{lstlisting}
 
 Rules \texttt{R9} and \texttt{R6} prune redundant paths at two distinct moments. Rule~\texttt{R9} acts before pushing a child to the heap, dropping any route that is no shorter than \texttt{best\_cost[child]} (including immediate back-and-forth slides). Rule~\texttt{R6} acts after popping a board, skipping stale heap copies left behind whenever a shorter path reached the same state earlier, while still allowing re-expansion if a strictly cheaper route arrives under Greedy search.
 
 \balance
 \subsection{Effect on Search}
-BFS shares the same parity and movement rules, yet explores blind with a FIFO queue (Table~\ref{tab:results}). Adding heuristic reasoning changes scaling dramatically: on \texttt{C7}, $A^*(h_2)$ cuts node expansions by $70\%$ relative to $A^*(h_1)$ ($252$ vs.\ $840$) and by $98.1\%$ relative to BFS ($252$ vs.\ $13{,}164$) while preserving the 18-move optimum. On \texttt{C8}, Greedy search expands fewer states by chasing $h$ alone, yet stretches the path to $47$ or $63$ moves instead of $31$.
+BFS shares the same parity and movement rules, yet explores blind in breadth-first order (Table~\ref{tab:results}). Heuristic guidance changes scaling sharply: on \texttt{C7}, $A^*(h_2)$ cuts node expansions by $70\%$ relative to $A^*(h_1)$ ($252$ vs.\ $840$) and by $98.1\%$ relative to BFS ($252$ vs.\ $13{,}164$) while preserving the 18-move optimum. On \texttt{C8}, Greedy search expands fewer states by chasing $h$ alone, yet stretches the path to $47$ or $63$ moves instead of $31$.
 
 \begin{table}[!h]
 \centering
@@ -253,9 +254,9 @@ $A^*$, $h_2$ & 4 (4) & 252 (18) & 6,744 (31) & 0 \\
 \end{table}
 
 \section{Advantages and Limitations}
-Encoding domain knowledge as compact tuple predicates and modular heuristics offers clear practical benefits. Each rule maps cleanly to a small Python check, making every inference step easy to inspect and verify (Table~\ref{tab:trace}). Parity deduction stops impossible $3\times 3$ boards before allocating search memory, cost tables prevent cycles, and heuristics can be swapped between $h_1$ and $h_2$ without touching movement or queue logic. Using a 9-integer tuple as a hashable dictionary key also gives $\mathcal{O}(1)$ state lookups without the variable blow-up of propositional time-step encodings~\cite{russell2021}.
+Representing boards as 9-integer tuples paired with modular heuristic functions keeps every inference step easy to inspect and verify in Python (Table~\ref{tab:trace}). Parity deduction stops impossible $3\times 3$ boards before allocating search memory, cost tables prevent cycles, and heuristics can be swapped between $h_1$ and $h_2$ without touching movement or queue logic. Using a 9-integer tuple as a hashable dictionary key also gives $\mathcal{O}(1)$ state lookups without the variable blow-up of propositional time-step encodings~\cite{russell2021}.
 
-At the same time, this representation has clear boundaries. Every rule is hand-coded for a fixed $3\times 3$ grid; even moving to the $4\times 4$ 15-Puzzle requires incorporating the blank's row into the parity test. Neither $h_1$ nor $h_2$ models tile-blocking interactions, such as two tiles sitting reversed inside their goal row, where linear-conflict penalties~\cite{hansson1992} or disjoint pattern databases~\cite{korf2002} give tighter bounds. Memory also scales poorly to larger boards: while $A^*(h_2)$ needed roughly $3.3\,\text{MB}$ of peak traced Python memory on \texttt{C8}, the $\approx 10^{13}$ reachable states of the 15-Puzzle require low-memory search such as $\text{IDA}^*$~\cite{korf1985}.
+At the same time, this representation has fixed structural limits. Every rule is hand-coded for a $3\times 3$ grid; moving to the $4\times 4$ 15-Puzzle requires incorporating the blank's row into the parity test. Neither $h_1$ nor $h_2$ models tile-blocking interactions, such as two tiles sitting reversed inside their goal row, where linear-conflict penalties~\cite{hansson1992} or disjoint pattern databases~\cite{korf2002} give tighter bounds. Memory also scales poorly to larger boards: while $A^*(h_2)$ peaked at $2.86\,\text{MiB}$ of traced Python memory on \texttt{C8}, the $\approx 10^{13}$ reachable states of the 15-Puzzle require low-memory search such as $\text{IDA}^*$~\cite{korf1985}.
 
 \section{Conclusion}
 Logical rules and heuristic estimates complement procedural search at three stages: parity deduction filters impossible inputs up front, transition rules keep every slide legal, and cost memory paired with consistent heuristics prunes cycles while guiding $A^*$ along shortest paths.

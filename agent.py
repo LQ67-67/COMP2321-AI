@@ -4,11 +4,11 @@ Board = tuple of 9 integers in row-major order, 0 is the blank.
 Actions UP / DOWN / LEFT / RIGHT describe how the BLANK moves.
 
 Examples:
-    python puzzle8.py 1 2 3 4 0 5 7 8 6
-    python puzzle8.py 1,2,3,4,0,5,7,8,6 --algorithm bfs
-    python puzzle8.py 1 2 3 4 0 5 7 8 6 --compare
-    python puzzle8.py --suite
-    python puzzle8.py --random-benchmark 200 --seed 1
+    python3 agent.py 1 2 3 4 0 5 7 8 6
+    python3 agent.py 1,2,3,4,0,5,7,8,6 --algorithm bfs
+    python3 agent.py 1 2 3 4 0 5 7 8 6 --compare
+    python3 agent.py --suite
+    python3 agent.py --random-benchmark 200 --seed 1
 """
 
 import argparse
@@ -365,6 +365,7 @@ def main():
     parser.add_argument("--suite", action="store_true", help="Run all 5 configurations on the 9 benchmark boards")
     parser.add_argument("--random-benchmark", type=int, default=None, metavar="N", help="Evaluate N random solvable boards")
     parser.add_argument("--seed", type=int, default=2321, help="Random seed for --random-benchmark")
+    parser.add_argument("--unbounded-median", action="store_true", help="Re-run capped boards without limit for true median expansions")
     parser.add_argument("--track-memory", action="store_true", help="Report peak Python memory (single-board run)")
     parser.add_argument("--runs", type=int, default=1, help="Repetitions per configuration for timing averages")
     args = parser.parse_args()
@@ -377,7 +378,9 @@ def main():
     timeout = 10.0 if args.timeout is None else args.timeout
 
     if args.random_benchmark is not None:
-        summary = run_random_benchmark(args.random_benchmark, args.seed, limit)
+        summary = run_random_benchmark(
+            args.random_benchmark, args.seed, limit, include_unbounded_median=args.unbounded_median
+        )
         print(format_random_benchmark(summary, args.random_benchmark, args.seed))
         return
 

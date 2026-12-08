@@ -27,7 +27,7 @@ python3 agent.py "8 6 7 2 5 4 3 0 1" --compare --runs 5
 python3 agent.py --suite --runs 5
 
 # Reproduce the 1,000-board random evaluation (Task 5 Table 2, seed=2321)
-python3 agent.py --random-benchmark 1000 --seed 2321
+python3 agent.py --random-benchmark 1000 --seed 2321 --unbounded-median
 ```
 
 Run the automated test suite:

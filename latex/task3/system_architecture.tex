@@ -62,11 +62,11 @@
   {\scriptsize Reject invalid or unsolvable boards before search starts}%
 };
 \node[box, text width=6.30cm, below=0.66cm of check] (search) {%
-  \textbf{2. Search Engine} (\texttt{\_search})\\[2pt]
+  \textbf{2. Search Loop} (\texttt{solve})\\[2pt]
   {\scriptsize Run BFS, Greedy, or A* with legal moves and $h_1 / h_2$}%
 };
 \node[box, text width=6.30cm, below=0.66cm of search] (pack) {%
-  \textbf{3. Build Output} (\texttt{\_reconstruct})\\[2pt]
+  \textbf{3. Build Output} (\texttt{record}, \texttt{finish})\\[2pt]
   {\scriptsize Save \texttt{SearchEvent} steps and pack \texttt{SearchResult}}%
 };
 

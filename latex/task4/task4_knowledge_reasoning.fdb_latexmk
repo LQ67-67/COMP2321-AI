@@ -1,6 +1,6 @@
 # Fdb version 4
-["pdflatex"] 1796614736.95949 "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task4/task4_knowledge_reasoning.tex" "task4_knowledge_reasoning.pdf" "task4_knowledge_reasoning" 1796614738.03217 0
-  "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task4/task4_knowledge_reasoning.tex" 1796614735.7342 16652 90a8ee5cbb20981ba7161d50ec5d02d6 ""
+["pdflatex"] 1796732583.27988 "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task4/task4_knowledge_reasoning.tex" "task4_knowledge_reasoning.pdf" "task4_knowledge_reasoning" 1796732584.49054 0
+  "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task4/task4_knowledge_reasoning.tex" 1796731355.55934 16812 5ae899614b193407a686b72a667e65ef ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/inconsolata/i4-t1-4.enc" 1558214095 7693 0f2dce6d313c82989ec3a67fc24df2a0 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_25tcsq.enc" 1490131464 2921 8ca0eb0831f9bc5da080d3697cfe67bf ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_76gpa5.enc" 1490131464 2933 9ad527ce78d7c5fa0a642dead095f172 ""
@@ -73,6 +73,7 @@
   "/usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/NewTXMI.pfb" 1724614892 32409 aee30089ce2d804d7327a2f8ccff0462 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txexs.pfb" 1621283831 33424 f912ebe54685d0a65d3c046e3d517e38 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txmiaX.pfb" 1736550153 65081 1217ccf27de85b7db49806ee29c16745 ""
+  "/usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txsym.pfb" 1692649180 44726 c0c4f2d62278d1adbb6a666ba2cb0447 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txsys.pfb" 1724614892 45985 fd5f8adcc4f0e93e9a95469e12126723 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/vf/public/libertine/LinBiolinumT-tlf-t1.vf" 1490131464 1728 e76e04a950024a95b620698b679c9810 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/vf/public/libertine/LinBiolinumTB-tlf-t1.vf" 1354061736 1728 4ae633ddccb76ba8d0a0906a5e2e8fdf ""
@@ -210,9 +211,9 @@
   "/usr/local/texlive/2026/texmf-var/web2c/pdftex/pdflatex.fmt" 1785245338 3636777 fff3ce0786bc8be53c2a1e2fe2f6b94f ""
   "/usr/local/texlive/2026/texmf.cnf" 1774209515 577 648cd9f92f9c0eac486f4c71c85cfbbe ""
   "reasoning_flowchart.pdf" 1796462313.60434 86934 83fb9cf75f16f46647159f143e446702 ""
-  "task4_knowledge_reasoning.aux" 1796614737.85828 4452 fca0ed276a93232b3fc4cb8080d9134b "pdflatex"
-  "task4_knowledge_reasoning.out" 1796614737.859 2354 205e6abfbf55a49155c3d8052a1b992f "pdflatex"
-  "task4_knowledge_reasoning.tex" 1796614735.7342 16652 90a8ee5cbb20981ba7161d50ec5d02d6 ""
+  "task4_knowledge_reasoning.aux" 1796732584.30353 4491 64e2d6939ed9cf5629f9086f67e5d3d8 "pdflatex"
+  "task4_knowledge_reasoning.out" 1796732584.30423 2354 205e6abfbf55a49155c3d8052a1b992f "pdflatex"
+  "task4_knowledge_reasoning.tex" 1796731355.55934 16812 5ae899614b193407a686b72a667e65ef ""
   (generated)
   "task4_knowledge_reasoning.aux"
   "task4_knowledge_reasoning.log"

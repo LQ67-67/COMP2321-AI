@@ -54,11 +54,11 @@
 \maketitle
 
 \section{Algorithm Selection and Justification}
-An 8-Puzzle solver must search up to $181{,}440$ reachable boards efficiently. As shown in Task~1, legal slides keep inversion parity unchanged, so only half of the $362{,}880$ possible tile arrangements can reach the goal. Because every legal move is fully visible, costs $1$ step, and can be undone right away, an unguarded search can easily slide the same tiles back and forth in circles. This report compares candidate search methods and explains our final solver design.
+An 8-Puzzle solver must search up to $181{,}440$ reachable boards efficiently. As shown in Task~1, legal slides keep inversion parity unchanged, so only half of the $362{,}880$ possible tile arrangements can reach the goal. Because every legal move is fully visible, costs $1$ step, and can be undone right away, an unguarded search can easily slide the same tiles back and forth in circles. This report compares candidate search methods and presents the final solver design.
 
 \begin{table*}[t]
 \centering
-\caption{Comparison of candidate search methods for the 8-Puzzle.}
+\caption{Comparison of candidate search methods for the 8-Puzzle. Space bounds list worst-case tree-search complexity; graph search on the $3\times 3$ grid is bounded above by $|S_{\text{reach}}| = 181{,}440$ states.}
 \label{tab:paradigms}
 \small
 \begin{tabular}{@{}lcccl@{}}
@@ -75,15 +75,15 @@ $A^*$       & Yes & Yes         & $\mathcal{O}(b^{d^*})$ & Best fit: optimal pat
 
 Table~\ref{tab:paradigms} compares four standard search methods on this state space. Breadth-First Search (BFS) checks boards level by level in a first-in, first-out queue, which guarantees a shortest path under unit step costs while using heavy memory on deep 31-move boards. Depth-First Search (DFS) keeps very little in memory, though it often dives down long wrong branches and misses shorter routes. Greedy Best-First Search (GBFS) uses a heuristic estimate $h(n)$ to head straight toward the goal quickly, yet ignoring past steps $g(n)$ leads to unnecessary detours. Constraint Satisfaction (CSP) also fits poorly here, since it assigns values to fixed slots in static puzzles like Sudoku instead of finding a shortest sequence of moves.
 
-To keep shortest-path guarantees without blind expansion, we select $A^*$ graph search~\cite{hart1968}, which scores each board by $f(n) = g(n) + h(n)$. Because all $181{,}440$ reachable boards fit comfortably in desktop RAM inside a Python dictionary, graph-search $A^*$ skips repeated boards directly and runs faster on a $3 \times 3$ grid than low-memory iterative-deepening search ($\text{IDA}^*$)~\cite{korf1985}. For benchmark comparisons in Task~3, our code implements BFS, GBFS, and $A^*$.
+To keep shortest-path guarantees without blind expansion, the solver uses $A^*$ graph search~\cite{hart1968}, scoring each board by $f(n) = g(n) + h(n)$. Because all $181{,}440$ reachable boards fit in desktop RAM inside a Python dictionary, graph-search $A^*$ skips repeated boards and runs faster on a $3 \times 3$ grid than low-memory iterative-deepening search ($\text{IDA}^*$)~\cite{korf1985}. For benchmark comparisons in Task~3, \texttt{agent.py} implements BFS, GBFS, and $A^*$.
 
 \section{Algorithm Design and Pseudocode}
-All three solvers in \texttt{agent.py} share the same input check, inversion-parity test, and move generator, which tries \texttt{UP}, \texttt{DOWN}, \texttt{LEFT}, and \texttt{RIGHT} in fixed order via \texttt{ACTION\_DELTAS}. Testing moves in a fixed order keeps every run repeatable.
+All three solvers in \texttt{agent.py} share the same input check, inversion-parity test, and move generator, which tries \texttt{UP}, \texttt{DOWN}, \texttt{LEFT}, and \texttt{RIGHT} in fixed order via \texttt{MOVES}. Testing moves in a fixed order keeps every run repeatable.
 
 \subsection{Breadth-First Search (BFS) and Greedy Best-First Search (GBFS)}
 BFS keeps waiting boards in a FIFO queue (\texttt{deque}) and records seen states in \texttt{Discovered} before queuing children (Listing~\ref{alg:bfs}). That check stops duplicate boards from entering the queue twice. Because every slide costs $1$, the first time BFS generates the goal board $s^*$ is already along a shortest path, so it returns immediately.
 
-GBFS swaps the FIFO queue for a min-heap ordered by $h(n)$ alone (Listing~\ref{alg:greedy}). It also maintains \texttt{BestCost} and \texttt{ClosedCost} tables so that if a shorter route to a visited board turns up later, its parent link can still be updated. Outdated entries left inside the heap are skipped when popped. Since the priority key leaves out the steps already taken $g(n)$, GBFS finishes fast at the cost of longer solutions.
+GBFS replaces the FIFO queue with a min-heap ordered by $h(n)$ alone (Listing~\ref{alg:greedy}) and tracks path depths in \texttt{BestCost} and \texttt{ClosedCost}. Whenever a shorter route reaches a previously seen board $v$, updating \texttt{BestCost}$[v]$ and \texttt{Parent}$[v]$ in place ensures that the next popped heap entry for $v$ reads the updated depth $g_u = \texttt{BestCost}[v]$, while \texttt{ClosedCost} skips any trailing duplicate heap entries popped later. Because the priority key omits the steps already taken $g(n)$, GBFS finishes fast at the cost of longer solutions.
 
 \begin{lstlisting}[float=t,caption={Breadth-First Search (BFS) solver.},label={alg:bfs}]
 function BFS_Solve(s0, s_star, E_max, T_max):
@@ -141,7 +141,7 @@ function Greedy_Solve(s0, s_star, h, E_max, T_max):
 \end{lstlisting}
 
 \subsection{\texorpdfstring{$A^*$}{A*} Graph Search and Control Flow}
-Figure~\ref{fig:flowchart} traces the control flow of our $A^*$ solver. Before any search begins, the solver checks that the input is a valid $3 \times 3$ arrangement of tiles $0$ to $8$ and shares even inversion parity with $s^*$. Valid boards enter the min-heap with path cost $g(s_0) = 0$ and priority $f(s_0) = h(s_0)$. On each loop iteration, the solver checks the time and expansion limits, pops the lowest-$f$ board $u$, skips any board already closed at an equal or lower cost, and tests whether $u$ matches $s^*$ (Listing~\ref{alg:astar}). Unlike BFS, $A^*$ waits until a board is popped from the heap before testing for the goal, in case a cheaper path reaches the same board while it is still waiting in the queue.
+Figure~\ref{fig:flowchart} traces the control flow of the $A^*$ solver. Before any search begins, the solver checks that the input is a valid $3 \times 3$ arrangement of tiles $0$ to $8$ and shares even inversion parity with $s^*$. Valid boards enter the min-heap with path cost $g(s_0) = 0$ and priority $f(s_0) = h(s_0)$. On each loop iteration, the solver checks the time and expansion limits, pops the lowest-$f$ board $u$, skips any board already closed at an equal or lower cost, and tests whether $u$ matches $s^*$ (Listing~\ref{alg:astar}). Unlike BFS, $A^*$ waits until a board is popped from the heap before testing for the goal, in case a cheaper path reaches the same board while it is still waiting in the queue.
 
 \begin{figure}[!t]
   \centering
@@ -213,7 +213,7 @@ Bad or impossible inputs are caught before any search structures are built. Ever
 
 When several waiting boards share the same $f(n)$ score, tie-breaking decides which board expands first. Python's \texttt{heapq} compares $(f(n), h(n), \texttt{seq}(n))$, which favors smaller $h(n)$ (boards already further along a promising path) and checks an increasing counter \texttt{seq} after that. Including \texttt{seq} enforces first-in, first-out order without comparing raw board tuples.
 
-Explicit resource limits stop uninformed or weaker searches from hanging on deep puzzles. In automated benchmarks, we cap each run at $E_{\max} = 50{,}000$ expansions (about $28\%$ of the $181{,}440$ reachable states) and $T_{\max} = 10.0\,\text{s}$. Even 31-move boards finish well below that mark under $A^*(h_2)$. Meanwhile, BFS stops cleanly when a puzzle is too deep, and the desktop interface (\texttt{visualizer.py}) raises the limits to $100{,}000$ expansions and $20.0\,\text{s}$ for interactive testing.
+Explicit resource limits stop uninformed or weaker searches from hanging on deep puzzles. Automated benchmarks cap each run at $E_{\max} = 50{,}000$ expansions (about $28\%$ of the $181{,}440$ reachable states) and $T_{\max} = 10.0\,\text{s}$. Even 31-move boards finish well below that mark under $A^*(h_2)$. BFS halts at the cap when a puzzle is too deep, while the desktop interface (\texttt{visualizer.py}) raises the limits to $100{,}000$ expansions and $20.0\,\text{s}$ for interactive exploration.
 
 \section{Conclusion}
 This report examined search strategies for the 8-Puzzle and designed a solver built around $A^*$ with Manhattan Distance. Checking input validity and inversion parity before search avoids wasted work on impossible boards, while consistent heuristic estimates guide expansion along shortest paths without revisiting closed states. Deterministic tie-breaking and resource limits keep every run reproducible in Task~3.
