@@ -1,5 +1,6 @@
 # Fdb version 4
-["pdflatex"] 1796731227.47128 "task1_problem_definition.tex" "task1_problem_definition.pdf" "task1_problem_definition" 1796731228.48276 0
+["pdflatex"] 1796744689.9479 "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task1/task1_problem_definition.tex" "task1_problem_definition.pdf" "task1_problem_definition" 1796744691.01285 0
+  "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task1/task1_problem_definition.tex" 1796731203.46993 10581 0de668edbae4be3908b5286f40e82c4b ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/inconsolata/i4-t1-4.enc" 1558214095 7693 0f2dce6d313c82989ec3a67fc24df2a0 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_25tcsq.enc" 1490131464 2921 8ca0eb0831f9bc5da080d3697cfe67bf ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_76gpa5.enc" 1490131464 2933 9ad527ce78d7c5fa0a642dead095f172 ""
@@ -216,8 +217,8 @@
   "/usr/local/texlive/2026/texmf-var/web2c/pdftex/pdflatex.fmt" 1785245338 3636777 fff3ce0786bc8be53c2a1e2fe2f6b94f ""
   "/usr/local/texlive/2026/texmf.cnf" 1774209515 577 648cd9f92f9c0eac486f4c71c85cfbbe ""
   "state_space_diagram.pdf" 1796730927.80876 150615 1b4e8e021172d83fefc3b9e1271e7b15 ""
-  "task1_problem_definition.aux" 1796731228.28547 3211 840485ed9b002b9ef21e8794b0dffaad "pdflatex"
-  "task1_problem_definition.out" 1796731228.28653 1973 a0dc5185ee8845092d90b1c5b0fea1ba "pdflatex"
+  "task1_problem_definition.aux" 1796744690.82503 3211 840485ed9b002b9ef21e8794b0dffaad "pdflatex"
+  "task1_problem_definition.out" 1796744690.82564 1973 a0dc5185ee8845092d90b1c5b0fea1ba "pdflatex"
   "task1_problem_definition.tex" 1796731203.46993 10581 0de668edbae4be3908b5286f40e82c4b ""
   (generated)
   "task1_problem_definition.aux"

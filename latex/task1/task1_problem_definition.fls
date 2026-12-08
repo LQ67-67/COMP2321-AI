@@ -2,7 +2,7 @@ PWD /Users/skim/Desktop/GitHub/COMP2321-AI/latex/task1
 INPUT /usr/local/texlive/2026/texmf.cnf
 INPUT /usr/local/texlive/2026/texmf-dist/web2c/texmf.cnf
 INPUT /usr/local/texlive/2026/texmf-var/web2c/pdftex/pdflatex.fmt
-INPUT task1_problem_definition.tex
+INPUT /Users/skim/Desktop/GitHub/COMP2321-AI/latex/task1/task1_problem_definition.tex
 OUTPUT task1_problem_definition.log
 INPUT /usr/local/texlive/2026/texmf-dist/tex/latex/acmart/acmart.cls
 INPUT /usr/local/texlive/2026/texmf-dist/tex/latex/acmart/acmart.cls
