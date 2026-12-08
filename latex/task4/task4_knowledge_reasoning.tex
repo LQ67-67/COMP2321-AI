@@ -189,15 +189,7 @@ Trace parents back: Left, Down, Right, Right. \\
 \end{table*}
 
 \section{Integration with the Algorithm}
-The solver embeds rules \texttt{R1} to \texttt{R10} directly inside \texttt{solve()} in \texttt{agent.py}: input checks enforce \texttt{R1} at entry, pre-search guards apply \texttt{R2} and \texttt{R3}, and the priority-queue loop executes \texttt{R4} through \texttt{R10}. Figure~\ref{fig:flow} maps how pre-search deduction (\texttt{R1} to \texttt{R3}) gates initialization (\texttt{R4}) and feeds the priority loop (\texttt{R5} to \texttt{R10}), matching the Python implementation in Listing~\ref{lst:code}.
-
-\begin{figure}[!t]
-  \centering
-  \includegraphics[width=0.95\columnwidth,height=0.50\textheight,keepaspectratio]{reasoning_flowchart.pdf}
-  \caption{Integration of production rules R1 to R10 inside the Greedy and $A^*$ control flow.}
-  \Description{Straight-spine flowchart mapping R1 validation, R2 solved check, R3 parity deduction, R4 queue setup, limit check, R5 best-node selection, R6 stale-entry pruning, R7 goal test, and R8 to R10 expansion, cycle pruning, and heuristic ranking.}
-  \label{fig:flow}
-\end{figure}
+The solver embeds rules \texttt{R1} to \texttt{R10} directly inside \texttt{solve()} in \texttt{agent.py}: input checks enforce \texttt{R1} at entry, pre-search guards apply \texttt{R2} and \texttt{R3}, and the priority-queue loop executes \texttt{R4} through \texttt{R10}. Listing~\ref{lst:code} shows how \texttt{solve()} runs rules \texttt{R2} through \texttt{R10} in Python.
 
 \begin{lstlisting}[language=Python,float=!t,caption={Excerpt from \texttt{solve()} in \texttt{agent.py} showing embedded rules R2 to R10.},label={lst:code}]
 if start == goal:                            # R2
@@ -228,7 +220,7 @@ while heap:
                               child_h, next(order), child))
 \end{lstlisting}
 
-Rules \texttt{R9} and \texttt{R6} prune redundant paths at two distinct moments. Rule~\texttt{R9} acts before pushing a child to the heap, dropping any route that is no shorter than \texttt{best\_cost[child]} (including immediate back-and-forth slides). Rule~\texttt{R6} acts after popping a board, skipping stale heap copies left behind whenever a shorter path reached the same state earlier, while still allowing re-expansion if a strictly cheaper route arrives under Greedy search.
+The code follows four simple steps. First, \texttt{R2} and \texttt{R3} stop right away if the board is already solved or unsolvable. Next, \texttt{R4} and \texttt{R5} put the start board in a min-heap and always pop the board with the lowest score. Then \texttt{R6} skips old copies of boards we already expanded, \texttt{R7} stops when the goal is popped, and \texttt{R8} records the current board before trying legal moves. Last, \texttt{R9} ignores moves that do not shorten the path, and \texttt{R10} saves each better move to the heap.
 
 \balance
 \subsection{Effect on Search}

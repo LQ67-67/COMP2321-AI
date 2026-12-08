@@ -1,6 +1,6 @@
 # Fdb version 4
-["pdflatex"] 1796732583.27988 "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task4/task4_knowledge_reasoning.tex" "task4_knowledge_reasoning.pdf" "task4_knowledge_reasoning" 1796732584.49054 0
-  "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task4/task4_knowledge_reasoning.tex" 1796731355.55934 16812 5ae899614b193407a686b72a667e65ef ""
+["pdflatex"] 1796742970.42522 "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task4/task4_knowledge_reasoning.tex" "task4_knowledge_reasoning.pdf" "task4_knowledge_reasoning" 1796742971.61887 0
+  "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task4/task4_knowledge_reasoning.tex" 1796742907.43966 16212 97698e19ed2635bd394abb2d2ae76224 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/inconsolata/i4-t1-4.enc" 1558214095 7693 0f2dce6d313c82989ec3a67fc24df2a0 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_25tcsq.enc" 1490131464 2921 8ca0eb0831f9bc5da080d3697cfe67bf ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_76gpa5.enc" 1490131464 2933 9ad527ce78d7c5fa0a642dead095f172 ""
@@ -52,14 +52,6 @@
   "/usr/local/texlive/2026/texmf-dist/fonts/tfm/public/newtx/txmiaSTbb.tfm" 1569879884 920 99acdf374993fd46fd345f9cac168080 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/tfm/public/newtx/txmiaX.tfm" 1736550153 1708 e6ab41b8c6f33e297f8c7977f1424a40 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/tfm/public/newtx/txsys.tfm" 1724614892 1656 68b5079c64f1cefe2cf442b6a60cf2fd ""
-  "/usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi7.pfb" 1248133631 36281 c355509802a035cadc5f15869451dcee ""
-  "/usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi8.pfb" 1248133631 35469 70d41d2b9ea31d5d813066df7c99281c ""
-  "/usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmr5.pfb" 1248133631 31809 8670ca339bf94e56da1fc21c80635e2a ""
-  "/usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmr7.pfb" 1248133631 32762 224316ccc9ad3ca0423a14971cfa7fc1 ""
-  "/usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmss8.pfb" 1248133631 24420 52dbb8e8aa0069a1b987309557f8d303 ""
-  "/usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmssbx10.pfb" 1248133631 28902 2f5c04fd2884d1878057baa5aad22765 ""
-  "/usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy5.pfb" 1248133631 32915 7bf7720c61a5b3a7ff25b0964421c9b6 ""
-  "/usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy7.pfb" 1248133631 32716 08e384dc442464e7285e891af9f45947 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/type1/public/inconsolata/Inconsolata-zi4b.pfb" 1558214095 80472 80293bde06887d309938fd1de50ad188 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/type1/public/inconsolata/Inconsolata-zi4r.pfb" 1558214095 55526 184de5d68af8c544d6d1653244a2b006 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinBiolinumT.pfb" 1354061736 548786 1e51d517556d29f2841d57da58668a69 ""
@@ -210,10 +202,9 @@
   "/usr/local/texlive/2026/texmf-var/fonts/map/pdftex/updmap/pdftex.map" 1785245453 5573038 b99aad5e4898a9034e953632f940512b ""
   "/usr/local/texlive/2026/texmf-var/web2c/pdftex/pdflatex.fmt" 1785245338 3636777 fff3ce0786bc8be53c2a1e2fe2f6b94f ""
   "/usr/local/texlive/2026/texmf.cnf" 1774209515 577 648cd9f92f9c0eac486f4c71c85cfbbe ""
-  "reasoning_flowchart.pdf" 1796462313.60434 86934 83fb9cf75f16f46647159f143e446702 ""
-  "task4_knowledge_reasoning.aux" 1796732584.30353 4491 64e2d6939ed9cf5629f9086f67e5d3d8 "pdflatex"
-  "task4_knowledge_reasoning.out" 1796732584.30423 2354 205e6abfbf55a49155c3d8052a1b992f "pdflatex"
-  "task4_knowledge_reasoning.tex" 1796731355.55934 16812 5ae899614b193407a686b72a667e65ef ""
+  "task4_knowledge_reasoning.aux" 1796742971.4266 4157 d007040d22255d59a74e56f8e077ebcf "pdflatex"
+  "task4_knowledge_reasoning.out" 1796742971.42723 2354 9b749ec1c57e4a36d15dd9bd2fed2daf "pdflatex"
+  "task4_knowledge_reasoning.tex" 1796742907.43966 16212 97698e19ed2635bd394abb2d2ae76224 ""
   (generated)
   "task4_knowledge_reasoning.aux"
   "task4_knowledge_reasoning.log"
