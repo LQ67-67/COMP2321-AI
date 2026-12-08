@@ -41,11 +41,11 @@ ComparisonRow = namedtuple("ComparisonRow", "label result mean_time_sec")
 class SearchResult:
     """Outcome and measurements of one search run."""
     success: bool
-    status: str                 # success / unsolvable / failure / timeout / limit_reached / cancelled
+    status: str  # success / unsolvable / failure / timeout / limit_reached / cancelled
     algorithm: str
     heuristic: str = None
-    path: tuple = ()            # all boards from start to goal
-    actions: tuple = ()         # blank moves from start to goal
+    path: tuple = ()  # all boards from start to goal
+    actions: tuple = ()  # blank moves from start to goal
     expanded_nodes: int = 0
     generated_nodes: int = 0
     execution_time_sec: float = 0.0
@@ -57,7 +57,7 @@ class SearchResult:
         return len(self.actions) if self.success else None
 
 
-# ---------------------------------------------------------------- board helpers
+#  board tools
 
 def validate_state(state):
     """Check the board is 9 distinct ints 0..8 and return it as a tuple."""
@@ -67,17 +67,14 @@ def validate_state(state):
         raise ValueError("State must contain each integer from 0 through 8 exactly once")
     return tuple(state)
 
-
 def count_inversions(state):
     """Count pairs of numbered tiles that are in the wrong order (blank ignored)."""
     tiles = [t for t in state if t != 0]
     return sum(tiles[i] > tiles[j] for i in range(len(tiles)) for j in range(i + 1, len(tiles)))
 
-
 def is_solvable(state, goal=GOAL_STATE):
     """On a 3x3 board, solvable only if both boards have the same inversion parity."""
     return count_inversions(validate_state(state)) % 2 == count_inversions(validate_state(goal)) % 2
-
 
 def get_successors(state):
     """Return [(action, new_board), ...] for every legal blank move."""
@@ -86,10 +83,10 @@ def get_successors(state):
     result = []
     for action, d_row, d_col in MOVES:
         new_row, new_col = row + d_row, col + d_col
-        if 0 <= new_row < 3 and 0 <= new_col < 3:       # stay inside the board
+        if 0 <= new_row < 3 and 0 <= new_col < 3:   # stay inside the board
             board = list(state)
             a, b = row * 3 + col, new_row * 3 + new_col
-            board[a], board[b] = board[b], board[a]      # slide the tile into the blank
+            board[a], board[b] = board[b], board[a]  # slide the tile into the blank
             result.append((action, tuple(board)))
     return result
 
@@ -134,7 +131,7 @@ BENCHMARK_SUITE = (
 )
 
 
-# ---------------------------------------------------------------- the search
+# search
 
 def solve(state, algorithm="astar", heuristic="manhattan", goal=GOAL_STATE,
           max_expansions=None, timeout_sec=None, record_trace=False, cancel_check=None):
@@ -156,7 +153,7 @@ def solve(state, algorithm="astar", heuristic="manhattan", goal=GOAL_STATE,
     h_func = HEURISTICS[h_name]
     used_heuristic = None if algo == "bfs" else h_name   # BFS does not use a heuristic
 
-    # ---- 2. bookkeeping shared by the helpers below
+    # bookkeeping shared by the tools below
     started = time.perf_counter()
     parents = {start: (None, None)}        # board -> (parent board, action that made it)
     counts = {"expanded": 0, "generated": 1}
@@ -182,28 +179,27 @@ def solve(state, algorithm="astar", heuristic="manhattan", goal=GOAL_STATE,
                 board = parent
             path.reverse()
             actions.reverse()
-        return SearchResult(success, status, algo, used_heuristic, tuple(path), tuple(actions),
-                            counts["expanded"], counts["generated"],
-                            time.perf_counter() - started, reason, tuple(trace))
+        return SearchResult(success, status, algo, used_heuristic, tuple(path), tuple(actions), counts["expanded"], counts["generated"], time.perf_counter() - started, reason, tuple(trace))
 
-    # ---- 3. easy cases
+    # simple cases
     if start == goal:
         record("goal", start, 0, 0)
         return finish(True, "success")
     if not is_solvable(start, goal):
+        counts["generated"] = 0
         record("unsolvable", start, 0, 0)
         return finish(False, "unsolvable", "Initial and goal states have different inversion parity")
 
-    # ---- 4. main loop
+    # main loop
     # Priority: BFS -> g (depth), Greedy -> h, A* -> g + h. Ties are broken by h, then by insertion order.
     def make_priority(g, h):
         return g if algo == "bfs" else h if algo == "greedy" else g + h
 
-    order = itertools.count()                    # keeps equal-priority nodes first-in-first-out
+    order = itertools.count()  # keeps equal-priority nodes first-in-first-out
     h0 = 0 if algo == "bfs" else h_func(start, goal)
     heap = [(make_priority(0, h0), h0, next(order), start)]
-    best_cost = {start: 0}                       # cheapest g found so far for each board
-    closed_cost = {}                             # g at which each board was expanded
+    best_cost = {start: 0}   # cheapest g found so far for each board
+    closed_cost = {}    # g at which each board was expanded
     record("generated", start, 0, 1)
 
     while heap:
@@ -256,7 +252,7 @@ def agent(state, **kwargs):
     return result.actions[0] if result.success and result.actions else None
 
 
-# ---------------------------------------------------------------- printing and benchmarks
+# printing and benchmarks
 
 def format_board(state):
     """Draw the board as three rows; the blank is shown as _."""
@@ -348,7 +344,7 @@ def format_random_benchmark(summary, sample_size, seed):
     return "\n".join(lines)
 
 
-# ---------------------------------------------------------------- command line
+# command line
 
 def parse_board(text):
     """Turn '1 2 3 4 0 5 7 8 6' or '1,2,3,...' into a validated board."""

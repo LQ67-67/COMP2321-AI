@@ -2,7 +2,7 @@ PWD /Users/skim/Desktop/GitHub/COMP2321-AI/latex/task4
 INPUT /usr/local/texlive/2026/texmf.cnf
 INPUT /usr/local/texlive/2026/texmf-dist/web2c/texmf.cnf
 INPUT /usr/local/texlive/2026/texmf-var/web2c/pdftex/pdflatex.fmt
-INPUT task4_knowledge_reasoning.tex
+INPUT /Users/skim/Desktop/GitHub/COMP2321-AI/latex/task4/task4_knowledge_reasoning.tex
 OUTPUT task4_knowledge_reasoning.log
 INPUT /usr/local/texlive/2026/texmf-dist/tex/latex/acmart/acmart.cls
 INPUT /usr/local/texlive/2026/texmf-dist/tex/latex/acmart/acmart.cls
