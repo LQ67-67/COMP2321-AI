@@ -1,9 +1,11 @@
 """Automated unit, benchmark, and reproducibility tests for COMP2321 8-Puzzle coursework."""
+# python -m tests.test_coursework
 
 from __future__ import annotations
 
 import subprocess
 import sys
+import time
 import unittest
 from pathlib import Path
 
@@ -119,5 +121,88 @@ class TestReproducibilityAndUIConsistency(unittest.TestCase):
         self.assertNotIn("Delegates cleanly to agent.py", app_main.__doc__ or "")
 
 
+# ---------------------------------------------------------------------------
+# Presentation layer: 让 unittest 的输出"看得见" benchmark 数字
+# ---------------------------------------------------------------------------
+
+class _TimedResult(unittest.TextTestResult):
+    """在 ok 之后追加一行耗时，方便看出是哪条测试在拖时间。"""
+
+    def startTest(self, test: unittest.TestCase) -> None:
+        self._t0 = time.perf_counter()
+        super().startTest(test)
+
+    def _elapsed_ms(self) -> float:
+        return (time.perf_counter() - self._t0) * 1000.0
+
+    def addSuccess(self, test: unittest.TestCase) -> None:
+        super().addSuccess(test)
+        self.stream.writeln(f"        ({self._elapsed_ms():.1f} ms)")
+        self.stream.flush()
+
+    def addFailure(self, test: unittest.TestCase, err) -> None:  # type: ignore[override]
+        super().addFailure(test, err)
+        self.stream.writeln(f"        ({self._elapsed_ms():.1f} ms)")
+        self.stream.flush()
+
+    def addError(self, test: unittest.TestCase, err) -> None:  # type: ignore[override]
+        super().addError(test, err)
+        self.stream.writeln(f"        ({self._elapsed_ms():.1f} ms)")
+        self.stream.flush()
+
+
+class _TimedRunner(unittest.TextTestRunner):
+    resultclass = _TimedResult
+
+    def __init__(self, *args, **kwargs) -> None:
+        kwargs.setdefault("verbosity", 2)
+        super().__init__(*args, **kwargs)
+
+
+def _print_benchmark_table() -> None:
+    """打印 benchmark 的期望值 vs 实测值，一眼能对上课件表格。"""
+    expected = TestBenchmarkSuiteExactness.EXPECTED_ASTAR_H2
+    suite = dict(agent.BENCHMARK_SUITE)
+
+    print()
+    print("=" * 80)
+    print("A* (Manhattan) — expected vs actual")
+    print("=" * 80)
+    print(f"{'Board':<14}{'Moves':>6}{'Exp':>8}{'Gen':>10}{'Time':>12}   Status")
+    print("-" * 80)
+
+    all_ok = True
+    for name, (moves, exp, gen) in expected.items():
+        t0 = time.perf_counter()
+        res = agent.solve(
+            suite[name],
+            algorithm="astar",
+            heuristic="manhattan",
+            max_expansions=50_000,
+        )
+        dt_ms = (time.perf_counter() - t0) * 1000.0
+
+        actual = (res.solution_length, res.expanded_nodes, res.generated_nodes)
+        ok = actual == (moves, exp, gen)
+        all_ok = all_ok and ok
+        status = "OK" if ok else f"MISMATCH {actual}"
+
+        print(
+            f"{name:<14}{moves:>6}{exp:>8}{gen:>10}{dt_ms:>10.1f}ms   {status}"
+        )
+
+    print("=" * 80)
+    print("All rows match." if all_ok else "Some rows differ — see MISMATCH above.")
+    print()
+
+
 if __name__ == "__main__":
-    unittest.main()
+    loader = unittest.TestLoader()
+    suite = loader.loadTestsFromModule(sys.modules[__name__])
+
+    result = _TimedRunner(stream=sys.stdout).run(suite)
+
+    if result.wasSuccessful():
+        _print_benchmark_table()
+
+    sys.exit(0 if result.wasSuccessful() else 1)
