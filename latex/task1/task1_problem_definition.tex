@@ -81,14 +81,14 @@ Every legal board and transition must obey five rules:
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.90\textwidth,keepaspectratio]{state_space_diagram.pdf}
-  \caption{(a) Partial state-space search tree from $s_0 = (1,2,3,4,0,5,7,8,6)$ showing legal blank moves, unexpanded frontier branches ($\cdots$) at $d=1$, moved tiles (5, then 6), repeat pruning, and reaching $s^*$ at depth $d=2$; (b) closed-loop interaction between the search agent and the $3\times 3$ environment.}
+  \caption{(a) Partial search tree from \texttt{C2} to $s^*$ ($d=2$); (b) agent--environment interaction loop.}
   \Description{Two-panel vector diagram: Panel a shows the state-space search tree from depth 0 to 2 with square 3x3 boards; Panel b shows the observe-and-act loop between the 3x3 grid environment and the search agent.}
   \label{fig:statespace}
 \end{figure*}
 
 \begin{table*}[t]
 \centering
-\caption{Core benchmark test instances targeting $s^* = (1,2,3,4,5,6,7,8,0)$.}
+\caption{Core 8-Puzzle benchmark test boards.}
 \label{tab:benchmarks}
 \small
 \begin{tabular}{@{}llccc@{}}

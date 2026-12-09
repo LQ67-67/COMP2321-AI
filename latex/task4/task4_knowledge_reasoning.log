@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.7.28)  8 DEC 2026 23:16
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.7.28)  9 DEC 2026 10:36
 entering extended mode
  restricted \write18 enabled.
  file:line:error style messages enabled.
@@ -997,10 +997,6 @@ File: lstlang1.sty 2025/11/14 1.11b listings language file
 )
 LaTeX Font Info:    Font shape `T1/zi4/b/n' will be
 (Font)              scaled to size 6.6pt on input line 195.
-LaTeX Font Info:    Font shape `T1/LinuxLibertineT-TLF/b/n' will be
-(Font)              scaled to size 6.6pt on input line 231.
-LaTeX Font Info:    Font shape `T1/LinuxLibertineT-TLF/b/n' will be
-(Font)              scaled to size 5.5pt on input line 231.
 
 
 LaTeX Warning: `!h' float specifier changed to `!ht'.
@@ -1028,18 +1024,18 @@ Package rerunfilecheck Info: File `task4_knowledge_reasoning.out' has not change
 (rerunfilecheck)             Checksum: 9B749EC1C57E4A36D15DD9BD2FED2DAF;2354.
  ) 
 Here is how much of TeX's memory you used:
- 23402 strings out of 467525
- 373519 string characters out of 5418982
- 1460782 words of memory out of 5000000
- 51303 multiletter control sequences out of 15000+600000
- 821280 words of font info for 380 fonts, out of 8000000 for 9000
+ 23385 strings out of 467525
+ 373082 string characters out of 5418982
+ 1460697 words of memory out of 5000000
+ 51299 multiletter control sequences out of 15000+600000
+ 810703 words of font info for 372 fonts, out of 8000000 for 9000
  1302 hyphenation exceptions out of 8191
  90i,14n,131p,1073b,1471s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/local/texlive/2026/texmf-dist/fonts/type1/public/inconsolata/Inconsolata-zi4b.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/inconsolata/Inconsolata-zi4r.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/LibertineMathMI.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/LibertineMathMI7.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/LibertineMathRM.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinBiolinumT.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinBiolinumTB.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinLibertineT.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinLibertineTB.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinLibertineTI.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/NewTXMI.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txexs.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txmiaX.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txsym.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txsys.pfb>
-Output written on task4_knowledge_reasoning.pdf (3 pages, 472894 bytes).
+Output written on task4_knowledge_reasoning.pdf (3 pages, 464239 bytes).
 PDF statistics:
  258 PDF objects out of 1000 (max. 8388607)
  217 compressed objects within 3 object streams
  84 named destinations out of 1000 (max. 500000)
- 106097 words of extra memory for PDF output out of 106986 (max. 10000000)
+ 102001 words of extra memory for PDF output out of 106986 (max. 10000000)
 

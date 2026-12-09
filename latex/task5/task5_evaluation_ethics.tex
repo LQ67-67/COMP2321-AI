@@ -32,7 +32,7 @@
 \section{Evaluation Scope and Benchmark Bias}
 Task~3 compared five search configurations across nine preset boards, recording solution length, node counts, and runtime, yet omitted peak memory despite space being a core search metric~\cite{russell2021}. The $87.5\%$ completion rate reported for BFS and $A^*(h_1)$ came from the $50{,}000$-node cap; both methods are complete and solve \texttt{C8} once uncapped.
 
-Across all $181{,}440$ solvable 8-Puzzle boards, the average shortest path takes $22$ moves and $85.2\%$ of boards require $19$ to $30$ moves (Table~\ref{tab:depth}). Six of Task~3's eight solvable presets (\texttt{C1} to \texttt{C6}) need $12$ or fewer moves, a shallow corner covering only $1.0\%$ of the state space, while zero presets sit between $19$ and $30$ moves. To measure representative performance~\cite{johnson2002}, the benchmark suite evaluated $1{,}000$ random solvable boards sampled with fixed \texttt{seed = 2321} (\texttt{-{}-random-benchmark 1000 -{}-seed 2321 -{}-unbounded-median}).
+Across all $181{,}440$ solvable 8-Puzzle boards, the average shortest path takes $22$ moves and $85.2\%$ of boards require $19$ to $30$ moves (Table~\ref{tab:depth}). Six of Task~3's eight solvable presets (\texttt{C1} to \texttt{C6}) need $12$ or fewer moves, a shallow corner covering only $1.0\%$ of the state space, while zero presets sit between $19$ and $30$ moves. To measure representative performance~\cite{mcgeoch2007}, the benchmark suite evaluated $1{,}000$ random solvable boards sampled with fixed \texttt{seed = 2321} (\texttt{-{}-random-benchmark 1000 -{}-seed 2321 -{}-unbounded-median}).
 
 \begin{table}[!h]
 \centering
@@ -88,9 +88,9 @@ Random sampling exposed sharp trade-offs in BFS and Greedy search. Under the $50
 
 \balance
 \section{Ethical Reflection and Improvements}
-Unbalanced benchmarks distort performance claims even when solver code has no bugs, conflicting with professional duties of thorough system evaluation and honest reporting~\cite{acm2018}. Because six Task~3 presets sat in the easiest $1.0\%$ of boards, tiles started close to home and Greedy search looked $75\%$ optimal; on typical puzzles where tiles must detour to clear space, optimal rates fell to $2.4\%$ ($h_1$) and $5.2\%$ ($h_2$). That sampling bias also creates a fairness issue~\cite{acm2018}: under a uniform $50{,}000$-node budget tuned on shallow presets, users or tasks facing typical $19$-to-$30$-move inputs suffer systematic BFS cap failures ($64.3\%$) or inflated Greedy routes, whereas easy inputs receive optimal plans.
+Even bug-free code can give a false picture if the test boards are too easy. Under the ACM Code of Ethics~\cite{acm2018}, developers must test systems thoroughly and report results honestly. In Task~3, six of the eight solvable presets came from the easiest $1.0\%$ of boards, where tiles are already close to their goal spots. That made Greedy search look $75\%$ optimal. However, on normal puzzles where tiles have to move out of the way first, Greedy found the shortest path only $2.4\%$ ($h_1$) and $5.2\%$ ($h_2$) of the time. This gap also raises a fairness issue~\cite{acm2018}: a $50{,}000$-node limit looks fine on easy presets, yet $64.3\%$ of normal $19$-to-$30$-move boards fail under BFS or get much longer routes under Greedy.
 
-Output transparency in \texttt{agent.py} shows parallel gaps (Table~\ref{tab:ethics}). Although \texttt{solve()} separates failure modes, \texttt{agent()} collapses solved boards, unsolvable inputs, timeouts, and node caps into \texttt{None}, while \texttt{record()} inside \texttt{solve()} drops trace events past $8{,}000$ silently. In warehouse robotics or automated scheduling, silent trace truncation or unlabelled suboptimal ``success'' routes can mislead operators into executing incomplete or wasteful plans.
+The outputs in \texttt{agent.py} have similar clarity gaps (Table~\ref{tab:ethics}). While \texttt{solve()} separates different failure causes, \texttt{agent()} returns \texttt{None} for four very different cases: an already solved board, an unsolvable board, a timeout, and a node limit. In addition, \texttt{record()} stops saving trace events after $8{,}000$ steps without any warning. If this solver were used in a real system such as warehouse routing or scheduling, missing trace steps or an unlabelled suboptimal ``success'' route could hide wasted moves or incomplete logs from the user.
 
 \begin{table}[!h]
 \centering
@@ -113,7 +113,7 @@ BFS trace logs $h$ and $f$ values unused by FIFO search & Display only active se
 \end{tabular}
 \end{table}
 
-Three extensions address these limits. Benchmarks should stratify samples across all depth bands and record peak memory alongside runtime. Heuristic guidance can tighten $h_2$ with linear-conflict penalties whenever two tiles sit reversed inside their goal row or column~\cite{hansson1992}. Surfacing explicit optimality and truncation flags in the public API keeps automated planning auditable and accountable~\cite{acm2018}.
+Three practical changes would fix these issues. First, benchmarks should test boards from every difficulty band and track peak memory alongside runtime. Second, adding linear-conflict penalties to $h_2$ when two tiles block each other in the same row or column~\cite{hansson1992} can cut node expansions further. Third, returning clear optimality and truncation flags from the API makes every run easy to check and audit~\cite{acm2018}.
 
 \section{Conclusion}
 Task~3's shallow presets overstated BFS completion ($87.5\%$ vs.\ $35.7\%$) and Greedy optimality ($75\%$ vs.\ $5.2\%$ under $h_2$). Across both the preset suite and $1{,}000$ random boards (\texttt{seed = 2321}), only $A^*$ with Manhattan Distance solved $100\%$ of cases optimally within the $50{,}000$-node budget, peaking at $2.86\,\text{MiB}$ of traced memory on \texttt{C8}.
@@ -123,8 +123,8 @@ Task~3's shallow presets overstated BFS completion ($87.5\%$ vs.\ $35.7\%$) and 
 \bibitem{russell2021}
 S.~Russell and P.~Norvig, \textit{Artificial Intelligence: A Modern Approach}, 4th ed., Pearson, 2021.
 
-\bibitem{johnson2002}
-D.~S.~Johnson, ``A theoretician's guide to the experimental analysis of algorithms,'' in \textit{Data Structures, Near Neighbor Searches, and Methodology: Fifth and Sixth DIMACS Implementation Challenges}, American Mathematical Society, 2002.
+\bibitem{mcgeoch2007}
+C.~C.~McGeoch, ``Experimental algorithmics,'' \textit{Communications of the ACM}, vol.~50, no.~11, pp.~27--31, Nov. 2007.
 
 \bibitem{hansson1992}
 O.~Hansson, A.~Mayer, and M.~Yung, ``Criticizing solutions to relaxed models yields powerful admissible heuristics,'' \textit{Information Sciences}, vol.~63, no.~3, pp.~207--227, 1992.

@@ -1,6 +1,6 @@
 # Fdb version 4
-["pdflatex"] 1796742976.22565 "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task3/task3_implementation_results.tex" "task3_implementation_results.pdf" "task3_implementation_results" 1796742979.61391 0
-  "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task3/task3_implementation_results.tex" 1796742882.33755 12883 8fbcf67b99de8d6473e61db5c5cfcf18 ""
+["pdflatex"] 1796783761.4286 "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task3/task3_implementation_results.tex" "task3_implementation_results.pdf" "task3_implementation_results" 1796783764.82118 0
+  "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task3/task3_implementation_results.tex" 1796783678.73782 12805 74c8c431694c08192e5c7edc30152151 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/inconsolata/i4-t1-4.enc" 1558214095 7693 0f2dce6d313c82989ec3a67fc24df2a0 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_25tcsq.enc" 1490131464 2921 8ca0eb0831f9bc5da080d3697cfe67bf ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_76gpa5.enc" 1490131464 2933 9ad527ce78d7c5fa0a642dead095f172 ""
@@ -212,9 +212,9 @@
   "gui_search_tree.png" 1796734267.48256 2340514 89e381c60813b7d232a9ff757aeaf76d ""
   "gui_solution_path.png" 1796734159.39953 1730507 756b5a61abf738c75d1fa0a30824bf38 ""
   "system_architecture.pdf" 1796730929.06843 76908 01632a94f139a67aca604e1b92d574e6 ""
-  "task3_implementation_results.aux" 1796742979.42708 4052 b45d40beb3d0b6da62142b27af7a119a "pdflatex"
-  "task3_implementation_results.out" 1796742979.42819 1001 ff95af70de2ec313ed1d151b234123a1 "pdflatex"
-  "task3_implementation_results.tex" 1796742882.33755 12883 8fbcf67b99de8d6473e61db5c5cfcf18 ""
+  "task3_implementation_results.aux" 1796783764.63878 3346 34e7eae60bd739895ca3a4c518f80696 "pdflatex"
+  "task3_implementation_results.out" 1796783764.63968 1001 ff95af70de2ec313ed1d151b234123a1 "pdflatex"
+  "task3_implementation_results.tex" 1796783678.73782 12805 74c8c431694c08192e5c7edc30152151 ""
   "visual_output.pdf" 1796730930.00844 159759 4f6b44ef73926985d2d9e34c7f8d811e ""
   (generated)
   "task3_implementation_results.aux"

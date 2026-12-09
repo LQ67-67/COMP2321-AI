@@ -342,6 +342,7 @@ INPUT ./state_space_diagram.pdf
 INPUT ./state_space_diagram.pdf
 INPUT ./state_space_diagram.pdf
 INPUT ./state_space_diagram.pdf
+INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/public/inconsolata/t1-zi4b-4.tfm
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/public/libertine/LinLibertineT-tlf-t1.tfm
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/public/libertine/LinLibertineT-tlf-ot1.tfm
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/tfm/public/libertine/LinLibertineT-tlf-ot1.tfm
@@ -454,6 +455,7 @@ INPUT /usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_7grukw.e
 INPUT task1_problem_definition.aux
 INPUT ./task1_problem_definition.out
 INPUT ./task1_problem_definition.out
+INPUT /usr/local/texlive/2026/texmf-dist/fonts/type1/public/inconsolata/Inconsolata-zi4b.pfb
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/type1/public/inconsolata/Inconsolata-zi4r.pfb
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/LibertineMathMI.pfb
 INPUT /usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/LibertineMathMI5.pfb

@@ -58,7 +58,7 @@ An 8-Puzzle solver must search up to $181{,}440$ reachable boards efficiently. A
 
 \begin{table*}[t]
 \centering
-\caption{Comparison of candidate search methods for the 8-Puzzle. Space bounds list worst-case tree-search complexity; graph search on the $3\times 3$ grid is bounded above by $|S_{\text{reach}}| = 181{,}440$ states.}
+\caption{Comparison of candidate search methods for the 8-Puzzle.}
 \label{tab:paradigms}
 \small
 \begin{tabular}{@{}lcccl@{}}
@@ -146,7 +146,7 @@ Figure~\ref{fig:flowchart} traces the control flow of the $A^*$ solver. Before a
 \begin{figure}[!t]
   \centering
   \includegraphics[width=0.95\columnwidth,height=0.49\textheight,keepaspectratio]{astar_flowchart.pdf}
-  \caption{Control flow of the $A^*$ graph search solver, showing input checks, parity filtering, priority queue expansion, pruning, and goal testing.}
+  \caption{Control flow of the $A^*$ graph search solver.}
   \Description{Simplified straight-spine flowchart of A* graph search showing board validation, parity check, search initialization, limit check, popping the lowest-f board, goal test, legal move expansion, and loop-back.}
   \label{fig:flowchart}
 \end{figure}
@@ -199,7 +199,7 @@ The Manhattan Distance heuristic $h_2(s)$ adds up how many row and column steps 
 In plain terms, $h_2(s)$ counts the moves needed if tiles could slide straight through one another without ever blocking each other's way. Real tiles cannot overlap, so the true solution takes at least $h_2(s)$ moves and $h_2$ is admissible. A single slide also changes one tile's grid distance by $1$. That bounds the heuristic step change to $|h_2(n) - h_2(n')| \le 1$, so $h_2(n) \le 1 + h_2(n') = c(n,a,n') + h_2(n')$ and $h_2$ is consistent.
 
 \subsection{Dominance, Completeness, and Optimality}
-When tile $i$ is already in its goal cell, it adds $0$ to both heuristics. Whenever tile $i$ is out of place, it adds $1$ to $h_1$ and at least $1$ to $h_2$, which means $h_2(s) \ge h_1(s)$ on every board $s$. Higher admissible estimates let $A^*(h_2)$ prune detours much earlier. By Pearl's dominance theorem~\cite{pearl1984}, $A^*(h_2)$ expands a subset of the boards expanded by $A^*(h_1)$, apart from ties right on the optimal path cost $C^*$.
+When tile $i$ is already in its goal cell, it adds $0$ to both heuristics. Whenever tile $i$ is out of place, it adds $1$ to $h_1$ and at least $1$ to $h_2$, which means $h_2(s) \ge h_1(s)$ on every board $s$. Higher admissible estimates let $A^*(h_2)$ prune detours much earlier. By the $A^*$ dominance theorem~\cite{hart1968,dechter1985}, $A^*(h_2)$ expands a subset of the boards expanded by $A^*(h_1)$, apart from ties right on the optimal path cost $C^*$.
 
 All three solvers are complete on solvable boards because the reachable graph is finite ($181{,}440$ states), step costs equal $1$, and \texttt{Discovered} or \texttt{ClosedCost} prevents cycles. With a consistent heuristic, $f$-values never decrease along any path:
 \begin{equation}
@@ -228,9 +228,6 @@ P.~E.~Hart, N.~J.~Nilsson, and B.~Raphael, ``A formal basis for the heuristic de
 
 \bibitem{dechter1985}
 R.~Dechter and J.~Pearl, ``Generalized best-first search strategies and the optimality of A*,'' \textit{Journal of the ACM}, vol.~32, no.~3, pp.~505--536, 1985.
-
-\bibitem{pearl1984}
-J.~Pearl, \textit{Heuristics: Intelligent Search Strategies for Computer Problem Solving}, Addison-Wesley, 1984.
 
 \bibitem{korf1985}
 R.~E.~Korf, ``Depth-first iterative-deepening: An optimal admissible tree search,'' \textit{Artificial Intelligence}, vol.~27, no.~1, pp.~97--109, 1985.

@@ -59,7 +59,7 @@ In \texttt{agent.py}, the $3\times 3$ board is read row by row into an immutable
 
 \begin{table}[!t]
 \centering
-\caption{Knowledge components and their code in \texttt{agent.py}.}
+\caption{Knowledge components in \texttt{agent.py}.}
 \label{tab:knowledge}
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
@@ -144,7 +144,7 @@ Once parity passes, heuristic inference guides which branch expands next. Consid
 
 \begin{table}[!h]
 \centering
-\caption{First decision on C3: every child has $g=1$.}
+\caption{First-step scores on \texttt{C3} ($g=1$).}
 \label{tab:first}
 \small
 \begin{tabular}{@{}lcccc@{}}
@@ -161,7 +161,7 @@ Sliding the blank \texttt{Left} lowers $h_2$ to $3$ and keeps $f=4$, whereas the
 
 \begin{table*}[!t]
 \centering
-\caption{Inference chain for $A^*(h_2)$ on C3.}
+\caption{Step-by-step $A^*(h_2)$ trace on \texttt{C3}.}
 \label{tab:trace}
 \small
 \renewcommand{\arraystretch}{1.02}
@@ -228,7 +228,7 @@ BFS shares the same parity and movement rules, yet explores blind in breadth-fir
 
 \begin{table}[!h]
 \centering
-\caption{Nodes expanded (solution length) under $E_{\max}=50{,}000$ and $T_{\max}=10\,\text{s}$. ``Cap'' marks hitting $E_{\max}$.}
+\caption{Nodes expanded and moves needed across four boards.}
 \label{tab:results}
 \footnotesize
 \setlength{\tabcolsep}{4pt}

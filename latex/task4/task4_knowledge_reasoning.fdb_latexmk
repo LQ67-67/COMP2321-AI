@@ -1,6 +1,6 @@
 # Fdb version 4
-["pdflatex"] 1796742970.42522 "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task4/task4_knowledge_reasoning.tex" "task4_knowledge_reasoning.pdf" "task4_knowledge_reasoning" 1796742971.61887 0
-  "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task4/task4_knowledge_reasoning.tex" 1796742907.43966 16212 97698e19ed2635bd394abb2d2ae76224 ""
+["pdflatex"] 1796783764.96707 "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task4/task4_knowledge_reasoning.tex" "task4_knowledge_reasoning.pdf" "task4_knowledge_reasoning" 1796783766.06061 0
+  "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task4/task4_knowledge_reasoning.tex" 1796783682.27566 16132 95b09f309f19a86c43496a5eccc67d7c ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/inconsolata/i4-t1-4.enc" 1558214095 7693 0f2dce6d313c82989ec3a67fc24df2a0 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_25tcsq.enc" 1490131464 2921 8ca0eb0831f9bc5da080d3697cfe67bf ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_76gpa5.enc" 1490131464 2933 9ad527ce78d7c5fa0a642dead095f172 ""
@@ -202,9 +202,9 @@
   "/usr/local/texlive/2026/texmf-var/fonts/map/pdftex/updmap/pdftex.map" 1785245453 5573038 b99aad5e4898a9034e953632f940512b ""
   "/usr/local/texlive/2026/texmf-var/web2c/pdftex/pdflatex.fmt" 1785245338 3636777 fff3ce0786bc8be53c2a1e2fe2f6b94f ""
   "/usr/local/texlive/2026/texmf.cnf" 1774209515 577 648cd9f92f9c0eac486f4c71c85cfbbe ""
-  "task4_knowledge_reasoning.aux" 1796742971.4266 4157 d007040d22255d59a74e56f8e077ebcf "pdflatex"
-  "task4_knowledge_reasoning.out" 1796742971.42723 2354 9b749ec1c57e4a36d15dd9bd2fed2daf "pdflatex"
-  "task4_knowledge_reasoning.tex" 1796742907.43966 16212 97698e19ed2635bd394abb2d2ae76224 ""
+  "task4_knowledge_reasoning.aux" 1796783765.89006 3994 83fd700993f9d07131f946a1c4ca7b99 "pdflatex"
+  "task4_knowledge_reasoning.out" 1796783765.89108 2354 9b749ec1c57e4a36d15dd9bd2fed2daf "pdflatex"
+  "task4_knowledge_reasoning.tex" 1796783682.27566 16132 95b09f309f19a86c43496a5eccc67d7c ""
   (generated)
   "task4_knowledge_reasoning.aux"
   "task4_knowledge_reasoning.log"

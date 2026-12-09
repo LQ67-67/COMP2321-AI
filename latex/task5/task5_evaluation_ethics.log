@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.7.28)  8 DEC 2026 20:23
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.7.28)  9 DEC 2026 10:57
 entering extended mode
  restricted \write18 enabled.
  file:line:error style messages enabled.
@@ -967,15 +967,15 @@ Package rerunfilecheck Info: File `task5_evaluation_ethics.out' has not changed.
 (rerunfilecheck)             Checksum: 931129CEF43D7575E353CA4D73E0AA45;928.
  ) 
 Here is how much of TeX's memory you used:
- 21105 strings out of 467525
- 340699 string characters out of 5418982
- 833664 words of memory out of 5000000
+ 21102 strings out of 467525
+ 340621 string characters out of 5418982
+ 834974 words of memory out of 5000000
  49173 multiletter control sequences out of 15000+600000
- 790476 words of font info for 313 fonts, out of 8000000 for 9000
+ 790203 words of font info for 311 fonts, out of 8000000 for 9000
  1302 hyphenation exceptions out of 8191
  90i,12n,131p,1071b,621s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/local/texlive/2026/texmf-dist/fonts/type1/public/inconsolata/Inconsolata-zi4b.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/inconsolata/Inconsolata-zi4r.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/LibertineMathMI.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/LibertineMathMI7.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinBiolinumT.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinBiolinumTB.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinLibertineT.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinLibertineTB.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinLibertineTI.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/NewTXMI7.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txmiaX.pfb></usr/local/texlive/2026/texmf-dist/fonts/type1/public/newtx/txsys.pfb>
-Output written on task5_evaluation_ethics.pdf (2 pages, 486260 bytes).
+Output written on task5_evaluation_ethics.pdf (2 pages, 485260 bytes).
 PDF statistics:
  165 PDF objects out of 1000 (max. 8388607)
  116 compressed objects within 2 object streams

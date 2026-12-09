@@ -1,6 +1,6 @@
 # Fdb version 4
-["pdflatex"] 1796744689.9479 "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task1/task1_problem_definition.tex" "task1_problem_definition.pdf" "task1_problem_definition" 1796744691.01285 0
-  "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task1/task1_problem_definition.tex" 1796731203.46993 10581 0de668edbae4be3908b5286f40e82c4b ""
+["pdflatex"] 1796783743.45559 "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task1/task1_problem_definition.tex" "task1_problem_definition.pdf" "task1_problem_definition" 1796783744.46523 0
+  "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task1/task1_problem_definition.tex" 1796783671.31747 10341 e564b644918205595f674850de378973 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/inconsolata/i4-t1-4.enc" 1558214095 7693 0f2dce6d313c82989ec3a67fc24df2a0 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_25tcsq.enc" 1490131464 2921 8ca0eb0831f9bc5da080d3697cfe67bf ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_76gpa5.enc" 1490131464 2933 9ad527ce78d7c5fa0a642dead095f172 ""
@@ -17,6 +17,7 @@
   "/usr/local/texlive/2026/texmf-dist/fonts/tfm/public/amsfonts/symbols/msbm5.tfm" 1246382020 940 75ac932a52f80982a9f8ea75d03a34cf ""
   "/usr/local/texlive/2026/texmf-dist/fonts/tfm/public/amsfonts/symbols/msbm7.tfm" 1246382020 940 228d6584342e91276bf566bcf9716b83 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/tfm/public/cm/cmr9.tfm" 1136768653 1292 6b21b9c2c7bebb38aa2273f7ca0fb3af ""
+  "/usr/local/texlive/2026/texmf-dist/fonts/tfm/public/inconsolata/t1-zi4b-4.tfm" 1558214095 1348 9fb9f210dfa0e6ca8349d4cb497f5e46 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/tfm/public/inconsolata/t1-zi4r-4.tfm" 1558214095 1328 82f7955e88a105d8e5acd89cb6526b12 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/tfm/public/libertine/LinBiolinumT-tlf-t1--base.tfm" 1490131464 1744 9486ddc64e90094bbb83f53a83b0e415 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/tfm/public/libertine/LinBiolinumT-tlf-t1.tfm" 1490131464 19548 768852037f39958c435d71846b8877ea ""
@@ -70,6 +71,7 @@
   "/usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy5.pfb" 1248133631 32915 7bf7720c61a5b3a7ff25b0964421c9b6 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy7.pfb" 1248133631 32716 08e384dc442464e7285e891af9f45947 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy8.pfb" 1248133631 32626 4f5c1b83753b1dd3a97d1b399a005b4b ""
+  "/usr/local/texlive/2026/texmf-dist/fonts/type1/public/inconsolata/Inconsolata-zi4b.pfb" 1558214095 80472 80293bde06887d309938fd1de50ad188 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/type1/public/inconsolata/Inconsolata-zi4r.pfb" 1558214095 55526 184de5d68af8c544d6d1653244a2b006 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinBiolinumT.pfb" 1354061736 548786 1e51d517556d29f2841d57da58668a69 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/type1/public/libertine/LinBiolinumTB.pfb" 1354061736 687959 b99c9f5a9b28f3dba077d1c078bceb3f ""
@@ -217,9 +219,9 @@
   "/usr/local/texlive/2026/texmf-var/web2c/pdftex/pdflatex.fmt" 1785245338 3636777 fff3ce0786bc8be53c2a1e2fe2f6b94f ""
   "/usr/local/texlive/2026/texmf.cnf" 1774209515 577 648cd9f92f9c0eac486f4c71c85cfbbe ""
   "state_space_diagram.pdf" 1796730927.80876 150615 1b4e8e021172d83fefc3b9e1271e7b15 ""
-  "task1_problem_definition.aux" 1796744690.82503 3211 840485ed9b002b9ef21e8794b0dffaad "pdflatex"
-  "task1_problem_definition.out" 1796744690.82564 1973 a0dc5185ee8845092d90b1c5b0fea1ba "pdflatex"
-  "task1_problem_definition.tex" 1796731203.46993 10581 0de668edbae4be3908b5286f40e82c4b ""
+  "task1_problem_definition.aux" 1796783744.28252 2731 dda4520f7eec8cf3f92b9afbb2de9629 "pdflatex"
+  "task1_problem_definition.out" 1796783744.28333 1973 a0dc5185ee8845092d90b1c5b0fea1ba "pdflatex"
+  "task1_problem_definition.tex" 1796783671.31747 10341 e564b644918205595f674850de378973 ""
   (generated)
   "task1_problem_definition.aux"
   "task1_problem_definition.log"
