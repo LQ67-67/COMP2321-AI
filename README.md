@@ -2,10 +2,10 @@
 
 **COMP2321 Artificial Intelligence Coursework** · University of Southampton · Author: **Qi Liu**
 
-[https://img.shields.io/badge/Python-3.11%2B-blue?style=flat-square]
-[https://img.shields.io/badge/Dependencies-Zero%20(Stdlib%20Only]-brightgreen?style=flat-square)
-[https://img.shields.io/badge/GUI-Tkinter%20Desktop%20Studio-orange?style=flat-square]
-[https://img.shields.io/badge/Reports-5%20LaTeX%20PDFs-lightgrey?style=flat-square]
+![Python](https://img.shields.io/badge/Python-3.11%2B-blue?style=flat-square)
+![Dependencies](<https://img.shields.io/badge/Dependencies-Zero%20(Stdlib%20Only)-brightgreen?style=flat-square>)
+![GUI](https://img.shields.io/badge/GUI-Tkinter%20Desktop%20Studio-orange?style=flat-square)
+![Reports](https://img.shields.io/badge/Reports-5%20LaTeX%20PDFs-lightgrey?style=flat-square)
 
 An 8-Puzzle state-space search solver, interactive Tkinter desktop visualizer, and five-part academic evaluation suite built entirely with the Python standard library. The project formalizes the 8-Puzzle, implements **BFS**, **Greedy Best-First Search**, and **$A^*$** with admissible heuristics (**Misplaced Tiles $h_1$** and **Manhattan Distance $h_2$**), and benchmarks them across preset and random boards.
 
@@ -97,7 +97,6 @@ COMP2321-AI/
 ├── tests/
 │   └── test_coursework.py       # Unit, optimality, dominance, and reproducibility tests
 └── latex/
-    ├── generate_figures.py      # Rebuilds TikZ diagrams and Task 5 Matplotlib charts
     ├── task1/                   # Task 1 report (.tex/.pdf) + state_space_diagram
     ├── task2/                   # Task 2 report (.tex/.pdf) + astar_flowchart
     ├── task3/                   # Task 3 report (.tex/.pdf) + architecture, trace & GUI screenshots
