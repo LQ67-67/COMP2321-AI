@@ -19,9 +19,7 @@ __pycache__/
 
 # Coursework brief & reference PDFs
 COMP2321_-_Coursework_1_Updated.pdf
-docs/
 
 # Scratch / legacy patterns
-1.md
 latex/task2/page_*.png
 latex/task2/test_tikz*
