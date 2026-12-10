@@ -38,7 +38,7 @@ A state $s \in S$ records the position of each tile on the $3 \times 3$ board. I
 \begin{equation}
   s = \begin{pmatrix} s_0 & s_1 & s_2 \\ s_3 & s_4 & s_5 \\ s_6 & s_7 & s_8 \end{pmatrix}.
 \end{equation}
-To check whether a board can reach the goal, we count the inversions among the numbered tiles ($1$ to $8$) and ignore the blank $0$. An inversion occurs whenever a larger number appears before a smaller number in the row-major sequence:
+To check whether a board can reach the goal, the solver counts the inversions among the numbered tiles ($1$ to $8$) and ignores the blank $0$. An inversion occurs whenever a larger number appears before a smaller number in the row-major sequence:
 \begin{equation}
   \mathrm{inv}(s) = \sum_{0 \le i < j \le 8,\; s_i, s_j \neq 0} \mathbb{I}(s_i > s_j).
 \end{equation}

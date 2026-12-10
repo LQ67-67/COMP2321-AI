@@ -30,11 +30,11 @@
 \maketitle
 
 \section{Evaluation Scope and Benchmark Bias}
-In task~3, this report compared five search configurations across nine preset boards and recorded solution length, node counts, and runtime. As a result, the $87.5\%$ completion rate for BFS and $A^*(h_1)$ resulted from the $50{,}000$-node cap. However, memory was not measured, even though as we all known that space is also a standard search metric~\cite{russell2021}. But both methods can solve the problem \texttt{C8} when that limit is removed.
+Task~3 compared five search configurations across nine preset boards, recording moves, node counts, and runtime, yet omitted peak memory despite space being a core search metric~\cite{russell2021}. The $87.5\%$ completion rate for BFS and $A^*(h_1)$ came from the $50{,}000$-node cap; both solve \texttt{C8} once uncapped.
 
-In the context of all $181{,}440$ possible solvable 8-Puzzles, the best solution is $22$ moves long, while $85.2\%$ of the boards require $19$ to $30$ moves (Table~\ref{tab:depth}). On the other hand, of the eight solvable presets in Task~3, only six (\texttt{C1} through \texttt{C6}) require $12$ or fewer moves, a range of solutions covering just $1.0\%$ of the state space. None of the presets lies in the range $19$ to $30$ moves. 
+Across all $181{,}440$ solvable 8-Puzzles, the average shortest solution is $22$ moves long, while $85.2\%$ of boards require $19$ to $30$ moves (Table~\ref{tab:depth}). Of the eight solvable presets in Task~3, six (\texttt{C1} through \texttt{C6}) require $12$ or fewer moves, covering just $1.0\%$ of the state space. None of the presets lies in the range $19$ to $30$ moves.
 
-Besides, for representative testing~\cite{mcgeoch2007}, we selected $1{,}000$ random boards using the seed \texttt{seed = 2321}.
+For representative testing~\cite{mcgeoch2007}, this evaluation sampled $1{,}000$ random boards using \texttt{seed = 2321} (\texttt{-{}-unbounded-median}).
 
 \begin{table}[!h]
 \centering
@@ -118,9 +118,7 @@ BFS trace logs $h$ and $f$ values unused by FIFO search & Display only active se
 Three practical changes can address these issues. First and foremost, benchmarks should test boards from every difficulty level and record peak memory alongside runtime. Second, adding linear-conflict penalties to $h_2$ when two tiles block each other in the same row or column~\cite{hansson1992} can reduce node expansions further. Third, the API should return clear optimality and truncation flags so that every run can be checked and audited~\cite{acm2018}.
 
 \section{Conclusion}
-In the end, the shallow conclusion in Task~3 overstated BFS completion ($87.5\%$ compared with $35.7\%$) and Greedy optimality ($75\%$ compared with $5.2\%$ under $h_2$). Across $1{,}000$ random boards, only $A^*$ with Manhattan Distance solved $100\%$ of cases optimally within the $50{,}000$-node limit. On \texttt{C8}, its traced memory peaked at $2.86\,\text{MiB}$. 
-
-As a result , the best soultion for solving 8-puzzle board games is $A^*$ with Manhattan Distance Algorithm.
+Task~3's shallow presets overstated BFS completion ($87.5\%$ vs.\ $35.7\%$) and Greedy optimality ($75\%$ vs.\ $5.2\%$ under $h_2$). Across $1{,}000$ random boards (\texttt{seed = 2321}), only $A^*$ with Manhattan Distance solved $100\%$ of cases optimally within $50{,}000$ nodes, peaking at $2.86\,\text{MiB}$ on \texttt{C8}.
 
 \begin{thebibliography}{9}
 \small
