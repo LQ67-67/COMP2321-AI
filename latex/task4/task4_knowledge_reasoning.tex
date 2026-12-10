@@ -53,7 +53,7 @@
 \maketitle
 
 \section{Knowledge Representation}
-To solve the 8-Puzzle reliably, an agent needs explicit domain knowledge about what makes a board valid, which slides stay inside the grid, and how close a board sits to the goal. This report formalizes that knowledge using logic and production rules, traces how inference guides $A^*$ step by step, and examines the limits of this representation.
+To solve the 8-Puzzle reliably, an agent needs explicit domain knowledge about what makes a board valid, which slides should stay inside the grid, and how close a board sits to the goal. This report formalizes that knowledge using logic and production rules, traces how inference guides $A^*$ step by step, and examines the limits of this representation.
 
 In \texttt{agent.py}, the $3\times 3$ board is read row by row into an immutable tuple $s=(s_0,\ldots,s_8)$ where $0$ represents the blank slot. Grid coordinate $(r,c)\in\{0,1,2\}^2$ maps to index $3r+c$, targeting $s^*=(1,2,3,4,5,6,7,8,0)$. Table~\ref{tab:knowledge} summarizes the six knowledge components stored or evaluated by the solver.
 
@@ -101,14 +101,14 @@ Applying a legal move swaps the blank with one adjacent neighbour to produce suc
 \end{multline}
 
 \subsection{Heuristic and Production Rules}
-Uninformed search treats every legal branch alike, whereas a heuristic estimates how many moves remain. Letting $(r_v,c_v)$ and $(r_v^*,c_v^*)$ denote the current and goal coordinates of numbered tile $v$, the solver supports Misplaced Tiles ($h_1$) and Manhattan Distance ($h_2$):
+Uninformed search treats every legal branch equally, while a heuristic estimates how many moves remain. Let $(r_v,c_v)$ and $(r_v^*,c_v^*)$ denote the current and goal coordinates of numbered tile $v$. The solver supports Misplaced Tiles ($h_1$) and Manhattan Distance ($h_2$):
 \begin{align}
 h_1(s)&=|\{v\in\{1,\ldots,8\}:(r_v,c_v)\ne(r_v^*,c_v^*)\}|,\\
 h_2(s)&=\sum_{v=1}^{8}\big(|r_v-r_v^*|+|c_v-c_v^*|\big).
 \end{align}
-Here $h_1$ counts out-of-place tiles, while $h_2$ sums the grid steps each tile needs along rows and columns. Because one slide moves a single tile by one cell, neither estimate can drop by more than $1$ per move ($h(s) \le 1 + h(s')$); combined with $h_1(s^*) = h_2(s^*) = 0$, both heuristics are consistent, admissible, and satisfy $h_1(s)\le h_2(s)$~\cite{russell2021}.
+Here, $h_1$ counts the tiles that are out of place, while $h_2$ sums the grid steps each tile needs along rows and columns. Because one slide moves a single tile by one cell, neither estimate can decrease by more than $1$ per move ($h(s) \le 1 + h(s')$). Together with $h_1(s^*) = h_2(s^*) = 0$, this makes both heuristics consistent and admissible, and they satisfy $h_1(s) \le h_2(s)$~\cite{russell2021}.
 
-Listing~\ref{lst:rules} expresses all six knowledge components as ten ordered IF--THEN production rules (\texttt{R1} to \texttt{R10}) for Greedy search and $A^*$, where $g$ records the exact steps taken so far. If queue $Q$ runs empty or hits an expansion, time, or cancellation limit, search terminates with an explicit status.
+Listing~\ref{lst:rules} shows all six knowledge components as ten ordered IF-THEN production rules (\texttt{R1} to \texttt{R10}) for Greedy search and $A^*$. In these rules, $g$ records the exact steps taken so far. If queue $Q$ becomes empty, or if an expansion, time, or cancellation limit is reached, the search stops immediately.
 
 \begin{lstlisting}[float=!t,caption={Production rules R1 to R10, in execution order.},label={lst:rules}]
 R1  Validate:
@@ -137,10 +137,14 @@ Priority:  A*: g(v) + h(v)     Greedy: h(v)
 
 \section{Reasoning Process}
 \subsection{Deduction Before Search: Solvability}
-Before exploring any moves, the solver deduces whether a board can reach $s^*$ at all. Sliding a tile left or right keeps the row-major tile order unchanged, while sliding a tile up or down moves it past two neighbours and changes $\mathrm{inv}(s)$ by $-2$, $0$, or $+2$. Adding an even number never turns an odd count even. On unsolvable benchmark \texttt{C9}, $s_0 = (1, 2, 3, 4, 5, 6, 8, 7, 0)$, only the pair $(8,7)$ is reversed, giving $\mathrm{inv}(s_0)=1$ (odd) against $\mathrm{inv}(s^*)=0$ (even). Rule~\texttt{R3} immediately infers that $s^*$ is unreachable and returns \texttt{"unsolvable"} with $0$ expansions, checking $\binom{8}{2}=28$ tile pairs instead of $181{,}440$ states.
+Before any moves are explored, the solver checks whether a board can reach $s^*$. Sliding a tile left or right keeps the row-major tile order unchanged. When a tile slides up or down, it passes two neighbours and changes $\mathrm{inv}(s)$ by $-2$, $0$, or $+2$. 
+
+Meanwhile, adding an even number never turns an odd count into an even one. On the unsolvable benchmark \texttt{C9}, where $s_0 = (1, 2, 3, 4, 5, 6, 8, 7, 0)$, only the pair $(8,7)$ is reversed. This gives $\mathrm{inv}(s_0) = 1$ (odd), compared with $\mathrm{inv}(s^*) = 0$ (even). 
+
+Besides, rule~\texttt{R3} infers that $s^*$ is unreachable and returns \texttt{"unsolvable"} with $0$ expansions. Only $\binom{8}{2} = 28$ tile pairs are checked instead of $181{,}440$ states.
 
 \subsection{Inference During Search: Move Selection}
-Once parity passes, heuristic inference guides which branch expands next. Consider $A^*(h_2)$ on benchmark \texttt{C3} with start board $(1, 2, 3,\allowbreak\ 5, 0, 6,\allowbreak\ 4, 7, 8)$, where tiles $4, 5, 7$, and $8$ each sit one step from home ($h_2(s_0)=4$). With the blank in the center, all four moves are legal (Table~\ref{tab:first}).
+Once a board passes the parity check, the solver uses the heuristic to choose the next branch to expand. For example, consider $A^*(h_2)$ on benchmark \texttt{C3}, which starts at $(1, 2, 3,\allowbreak\ 5, 0, 6,\allowbreak\ 4, 7, 8)$. In this state, tiles $4, 5, 7$, and $8$ are each one step away from their goal positions, so $h_2(s_0) = 4$. Because the blank tile is in the centre, all four moves are legal (Table~\ref{tab:first}).
 
 \begin{table}[!h]
 \centering
@@ -157,7 +161,7 @@ $f=g+h_2$ & 6 & 6 & 4 & 6 \\
 \end{tabular}
 \end{table}
 
-Sliding the blank \texttt{Left} lowers $h_2$ to $3$ and keeps $f=4$, whereas the other three moves raise $f$ to $6$. $A^*$ expands the \texttt{Left} child first while keeping the $f=6$ boards in $Q$ as backups. Table~\ref{tab:trace} traces the complete five-step chain to $s^*$. At every step, one board stays on $f=4$ while detours rise to $f=6$, and consistency guarantees that popping $s^*$ at Step~5 yields an optimal 4-move plan~\cite{russell2021}.
+Moving the blank \texttt{Left} brings a tile closer to its target position, so $h_2$ decreases to $3$ and the estimated total cost stays at $f = 4$. The other three moves shift a tile further from its target and raise $f$ to $6$. Because $A^*$ always chooses the board with the lowest $f$ value, it explores the \texttt{Left} move first, while the three $f = 6$ boards remain in queue $Q$. Table~\ref{tab:trace} shows all five steps needed to reach the goal $s^*$. At each step, one move keeps $f = 4$, whereas detours increase $f$ to $6$. Since $h_2$ is consistent, selecting $s^*$ from $Q$ at Step~5 guarantees that this 4-move path is the shortest possible~\cite{russell2021}.
 
 \begin{table*}[!t]
 \centering
@@ -189,7 +193,9 @@ Trace parents back: Left, Down, Right, Right. \\
 \end{table*}
 
 \section{Integration with the Algorithm}
-The solver embeds rules \texttt{R1} to \texttt{R10} directly inside \texttt{solve()} in \texttt{agent.py}: input checks enforce \texttt{R1} at entry, pre-search guards apply \texttt{R2} and \texttt{R3}, and the priority-queue loop executes \texttt{R4} through \texttt{R10}. Listing~\ref{lst:code} shows how \texttt{solve()} runs rules \texttt{R2} through \texttt{R10} in Python.
+Listing~\ref{lst:code} shows how \texttt{solve()} runs rules \texttt{R2} through \texttt{R10} in Python.
+
+The solver embeds rules \texttt{R1} to \texttt{R10} directly inside \texttt{solve()} in \texttt{agent.py}. Input checks enforce \texttt{R1} at the begining. Then pre-search guards apply \texttt{R2} after that. And then move on to \texttt{R3}, the priority-queue loop executes \texttt{R4} through \texttt{R10}. 
 
 \begin{lstlisting}[language=Python,float=!t,caption={Excerpt from \texttt{solve()} in \texttt{agent.py} showing embedded rules R2 to R10.},label={lst:code}]
 if start == goal:                            # R2
@@ -220,11 +226,7 @@ while heap:
                               child_h, next(order), child))
 \end{lstlisting}
 
-The code follows four simple steps. First, \texttt{R2} and \texttt{R3} stop right away if the board is already solved or unsolvable. Next, \texttt{R4} and \texttt{R5} put the start board in a min-heap and always pop the board with the lowest score. Then \texttt{R6} skips old copies of boards we already expanded, \texttt{R7} stops when the goal is popped, and \texttt{R8} records the current board before trying legal moves. Last, \texttt{R9} ignores moves that do not shorten the path, and \texttt{R10} saves each better move to the heap.
-
-\balance
-\subsection{Effect on Search}
-BFS shares the same parity and movement rules, yet explores blind in breadth-first order (Table~\ref{tab:results}). Heuristic guidance changes scaling sharply: on \texttt{C7}, $A^*(h_2)$ cuts node expansions by $70\%$ relative to $A^*(h_1)$ ($252$ vs.\ $840$) and by $98.1\%$ relative to BFS ($252$ vs.\ $13{,}164$) while preserving the 18-move optimum. On \texttt{C8}, Greedy search expands fewer states by chasing $h$ alone, yet stretches the path to $47$ or $63$ moves instead of $31$.
+The python code mainly follows four steps. First and foremost, \texttt{R2} and \texttt{R3} stop immediately if the board is already solved or unsolvable. Next, \texttt{R4} and \texttt{R5} place the start board in a min-heap and always pop the board with the lowest priority. Then, \texttt{R6} skips outdated entries for previously expanded boards, \texttt{R7} stops when the goal is popped, and \texttt{R8} records the current board before checking its legal moves. Last but not least, \texttt{R9} ignores moves that do not shorten the path, and \texttt{R10} adds each improved board to the heap.
 
 \begin{table}[!h]
 \centering
@@ -246,12 +248,16 @@ $A^*$, $h_2$ & 4 (4) & 252 (18) & 6,744 (31) & 0 \\
 \end{table}
 
 \section{Advantages and Limitations}
-Representing boards as 9-integer tuples paired with modular heuristic functions keeps every inference step easy to inspect and verify in Python (Table~\ref{tab:trace}). Parity deduction stops impossible $3\times 3$ boards before allocating search memory, cost tables prevent cycles, and heuristics can be swapped between $h_1$ and $h_2$ without touching movement or queue logic. Using a 9-integer tuple as a hashable dictionary key also gives $\mathcal{O}(1)$ state lookups without the variable blow-up of propositional time-step encodings~\cite{russell2021}.
+Representing each board as a 9-integer tuple with separate heuristic functions keeps every inference step easy to inspect and verify in Python (Table~\ref{tab:trace}). The parity check rejects unsolvable $3\times 3$ boards before searching, and cost tables prevent cycles. Besides, heuristics can also be swapped between $h_1$ and $h_2$ without changing the movement. Because a 9-integer tuple is hashable, it can be used directly as a dictionary key. As a result, the time complexity of this code will be $\mathcal{O}(1)$~\cite{russell2021}.
 
-At the same time, this representation has fixed structural limits. Every rule is hand-coded for a $3\times 3$ grid; moving to the $4\times 4$ 15-Puzzle requires incorporating the blank's row into the parity test. Neither $h_1$ nor $h_2$ models tile-blocking interactions, such as two tiles sitting reversed inside their goal row, where linear-conflict penalties~\cite{hansson1992} or disjoint pattern databases~\cite{korf2002} give tighter bounds. Memory also scales poorly to larger boards: while $A^*(h_2)$ peaked at $2.86\,\text{MiB}$ of traced Python memory on \texttt{C8}, the $\approx 10^{13}$ reachable states of the 15-Puzzle require low-memory search such as $\text{IDA}^*$~\cite{korf1985}.
+However, this representation has limits. Every rule is written specifically for a $3\times 3$ grid, so moving to the $4\times 4$ 15-Puzzle is not ideal. Neither $h_1$ nor $h_2$ accounts for tiles that block one another, such as two tiles that are reversed within their goal row. In those cases, linear-conflict penalties~\cite{hansson1992} or disjoint pattern databases~\cite{korf2002} provide tighter bounds. 
+
+Meanwhile, memory usage also scales poorly to larger boards, which means it has a bad space complexity. Although $A^*(h_2)$ peaked at $2.86\,\text{MiB}$ of traced Python memory on \texttt{C8}, the 15-Puzzle has $\approx 10^{13}$ reachable states and requires a low-memory method such as $\text{IDA}^*$~\cite{korf1985}.
 
 \section{Conclusion}
-Logical rules and heuristic estimates complement procedural search at three stages: parity deduction filters impossible inputs up front, transition rules keep every slide legal, and cost memory paired with consistent heuristics prunes cycles while guiding $A^*$ along shortest paths.
+The agent in \texttt{agent.py} applies domain knowledge during search through ten rules (\texttt{R1} to \texttt{R10}) inside \texttt{solve()}. Before any node is expanded, the parity check rejects the unsolvable board \texttt{C9} with $0$ expansions. And the boundary rules keep every move strictly inside the $3\times 3$ grid. 
+
+With the consistent heuristic $h_2$, $A^*$ finds optimal paths on all three solvable benchmarks (Table~\ref{tab:results}). On \texttt{C7}, $A^*(h_2)$ expands $252$ nodes, compared with $840$ for $A^*(h_1)$ and $13{,}164$ for BFS. It also solves \texttt{C8} in $6{,}744$ expansions, whereas $A^*(h_1)$ and BFS both reach the expansion cap. However, the current implementation does not scale directly to larger puzzles. The rules assume a $3\times 3$ grid, and $A^*$ stores visited states in memory. Solving the 15-Puzzle requires more complicated move rules that work on any grid size and a low-memory search method such as $\text{IDA}^*$.
 
 \begin{thebibliography}{9}
 \small

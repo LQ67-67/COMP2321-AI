@@ -78,12 +78,12 @@ Table~\ref{tab:paradigms} compares four standard search methods on this state sp
 To keep shortest-path guarantees without blind expansion, the solver uses $A^*$ graph search~\cite{hart1968}, scoring each board by $f(n) = g(n) + h(n)$. Because all $181{,}440$ reachable boards fit in desktop RAM inside a Python dictionary, graph-search $A^*$ skips repeated boards and runs faster on a $3 \times 3$ grid than low-memory iterative-deepening search ($\text{IDA}^*$)~\cite{korf1985}. For benchmark comparisons in Task~3, \texttt{agent.py} implements BFS, GBFS, and $A^*$.
 
 \section{Algorithm Design and Pseudocode}
-All three solvers in \texttt{agent.py} share the same input check, inversion-parity test, and move generator, which tries \texttt{UP}, \texttt{DOWN}, \texttt{LEFT}, and \texttt{RIGHT} in fixed order via \texttt{MOVES}. Testing moves in a fixed order keeps every run repeatable.
+All three solvers in \texttt{agent.py} share the same input check, inversion-parity test, and move generator, which tries \texttt{UP}, \texttt{DOWN}, \texttt{LEFT}, and \texttt{RIGHT} in fixed order via \texttt{MOVES}.
 
 \subsection{Breadth-First Search (BFS) and Greedy Best-First Search (GBFS)}
 BFS keeps waiting boards in a FIFO queue (\texttt{deque}) and records seen states in \texttt{Discovered} before queuing children (Listing~\ref{alg:bfs}). That check stops duplicate boards from entering the queue twice. Because every slide costs $1$, the first time BFS generates the goal board $s^*$ is already along a shortest path, so it returns immediately.
 
-GBFS replaces the FIFO queue with a min-heap ordered by $h(n)$ alone (Listing~\ref{alg:greedy}) and tracks path depths in \texttt{BestCost} and \texttt{ClosedCost}. Whenever a shorter route reaches a previously seen board $v$, updating \texttt{BestCost}$[v]$ and \texttt{Parent}$[v]$ in place ensures that the next popped heap entry for $v$ reads the updated depth $g_u = \texttt{BestCost}[v]$, while \texttt{ClosedCost} skips any trailing duplicate heap entries popped later. Because the priority key omits the steps already taken $g(n)$, GBFS finishes fast at the cost of longer solutions.
+GBFS replaces the FIFO queue with a min-heap ordered by $h(n)$ alone (Listing~\ref{alg:greedy}) and tracks path depths in \texttt{BestCost} and \texttt{ClosedCost}. Whenever a shorter route reaches a previously seen board $v$, updating \texttt{BestCost}$[v]$ and \texttt{Parent}$[v]$ in place ensures that the next popped heap entry for $v$ reads the updated depth $g_u = \texttt{BestCost}[v]$, while \texttt{ClosedCost} skips any trailing duplicate heap entries popped later. Because the priority key omits the steps already taken $g(n)$, GBFS finishes fast at the cost of longer steps.
 
 \begin{lstlisting}[float=t,caption={Breadth-First Search (BFS) solver.},label={alg:bfs}]
 function BFS_Solve(s0, s_star, E_max, T_max):
@@ -183,14 +183,14 @@ function A_Star_Solve(s0, s_star, h, E_max, T_max):
 \end{lstlisting}
 
 \section{Heuristics and Theoretical Properties}
-Both heuristics score only the numbered tiles $1$ to $8$ and ignore the blank slot $0$. Leaving out the blank avoids counting a single tile slide twice.
+Both heuristics score only the numbered tiles $1$ to $8$ and ignore the blank slot $0$. Leaving out the blank avoids counting a single tile move twice.
 
 \subsection{Misplaced Tiles (\texorpdfstring{$h_1$}{h1}) and Manhattan Distance (\texorpdfstring{$h_2$}{h2})}
 The Misplaced Tiles heuristic $h_1(s)$ counts how many numbered tiles sit outside their goal cells:
 \begin{equation}
   h_1(s) = \sum_{i=0}^8 \mathbb{I}(s_i \neq 0 \;\land\; s_i \neq s^*_i).
 \end{equation}
-One legal slide shifts only a single numbered tile into the blank. Each move can put at most one misplaced tile back in place, which keeps $h_1(s) \le h^*(s)$ and makes $h_1$ admissible.
+Each legal slide moves one numbered tile into the blank space. Because a single move can return at most one misplaced tile to its target position, solving the board takes at least $h_1(s)$ moves. Therefore, $h_1(s) \le h^*(s)$, so $h_1$ is admissible.
 
 The Manhattan Distance heuristic $h_2(s)$ adds up how many row and column steps each numbered tile sits away from its goal coordinate $(r^*(i), c^*(i))$:
 \begin{equation}
@@ -199,24 +199,24 @@ The Manhattan Distance heuristic $h_2(s)$ adds up how many row and column steps 
 In plain terms, $h_2(s)$ counts the moves needed if tiles could slide straight through one another without ever blocking each other's way. Real tiles cannot overlap, so the true solution takes at least $h_2(s)$ moves and $h_2$ is admissible. A single slide also changes one tile's grid distance by $1$. That bounds the heuristic step change to $|h_2(n) - h_2(n')| \le 1$, so $h_2(n) \le 1 + h_2(n') = c(n,a,n') + h_2(n')$ and $h_2$ is consistent.
 
 \subsection{Dominance, Completeness, and Optimality}
-When tile $i$ is already in its goal cell, it adds $0$ to both heuristics. Whenever tile $i$ is out of place, it adds $1$ to $h_1$ and at least $1$ to $h_2$, which means $h_2(s) \ge h_1(s)$ on every board $s$. Higher admissible estimates let $A^*(h_2)$ prune detours much earlier. By the $A^*$ dominance theorem~\cite{hart1968,dechter1985}, $A^*(h_2)$ expands a subset of the boards expanded by $A^*(h_1)$, apart from ties right on the optimal path cost $C^*$.
+If tile $i$ is already in its goal cell, it adds $0$ to both heuristics. Otherwise, it adds $1$ to $h_1$ and at least $1$ to $h_2$. Therefore, $h_2(s) \ge h_1(s)$ for every board $s$. Because $h_2$ gives higher admissible estimates, $A^*(h_2)$ rules out detours earlier. By the $A^*$ dominance theorem~\cite{hart1968,dechter1985}, every board expanded by $A^*(h_2)$ is also expanded by $A^*(h_1)$, except for ties at the optimal path cost $C^*$.
 
-All three solvers are complete on solvable boards because the reachable graph is finite ($181{,}440$ states), step costs equal $1$, and \texttt{Discovered} or \texttt{ClosedCost} prevents cycles. With a consistent heuristic, $f$-values never decrease along any path:
+All three solvers are complete on solvable boards because as the report mention before: the reachable graph is finite ($181{,}440$ states), every step costs $1$, and \texttt{Discovered} or \texttt{ClosedCost} prevents cycles. With a consistent heuristic, $f$-values never decrease along any path:
 \begin{equation}
   f(n') = g(n) + 1 + h(n') \ge g(n) + h(n) = f(n).
 \end{equation}
-Because boards leave the heap in non-decreasing $f$ order, the first time $s^*$ is popped its cost $g(s^*)$ equals the shortest path length $d^*$~\cite{dechter1985,russell2021}.
+Because boards leave the heap in non-decreasing $f$ order, the first time $s^*$ is popped its cost $g(s^*)$, which equals the shortest path length $d^*$~\cite{dechter1985,russell2021}.
 
 \balance
 \section{Parameters, Error Handling, and Tie-Breaking}
-Bad or impossible inputs are caught before any search structures are built. Every board must contain each integer from $0$ to $8$ once, and \texttt{validate\_state} raises a clear \texttt{ValueError} if the format is wrong. Valid boards then run through \texttt{inv(s0) \% 2 == inv(s\_star) \% 2}, so odd-parity puzzles return \texttt{unsolvable} right away instead of exploring $181{,}440$ unreachable states.
+Invalid or unsolvable inputs are noticed before any search structures are built. Every board must contain each integer from $0$ to $8$ once, and \texttt{validate\_state} raises a \texttt{ValueError} if the format is incorrect. Valid boards are then checked with \texttt{inv(s0) \% 2 == inv(s\_star) \% 2}. For odd-parity puzzles, the solver returns \texttt{unsolvable} immediately instead of exploring $181{,}440$ unreachable states.
 
-When several waiting boards share the same $f(n)$ score, tie-breaking decides which board expands first. Python's \texttt{heapq} compares $(f(n), h(n), \texttt{seq}(n))$, which favors smaller $h(n)$ (boards already further along a promising path) and checks an increasing counter \texttt{seq} after that. Including \texttt{seq} enforces first-in, first-out order without comparing raw board tuples.
+When several boards in the queue share the same $f(n)$ value, agent determines which board is expanded first. Python's \texttt{heapq} compares $(f(n), h(n), \texttt{seq}(n))$. It first prefers a smaller $h(n)$, choosing boards that are already further along a promising path. If $h(n)$ also ties, it uses an increasing counter \texttt{seq}. Including \texttt{seq} preserves first-in, first-out order.
 
-Explicit resource limits stop uninformed or weaker searches from hanging on deep puzzles. Automated benchmarks cap each run at $E_{\max} = 50{,}000$ expansions (about $28\%$ of the $181{,}440$ reachable states) and $T_{\max} = 10.0\,\text{s}$. Even 31-move boards finish well below that mark under $A^*(h_2)$. BFS halts at the cap when a puzzle is too deep, while the desktop interface (\texttt{visualizer.py}) raises the limits to $100{,}000$ expansions and $20.0\,\text{s}$ for interactive exploration.
+Resource limits prevent weaker searches from stalling on deep puzzles. Automated benchmarks cap each run at $E_{\max} = 50{,}000$ expansions (about $28\%$ of the $181{,}440$ reachable states) and $T_{\max} = 10.0\,\text{s}$. Under $A^*(h_2)$, even 31-move boards finish well below these limits, whereas BFS stops at the cap when a puzzle is too deep. For GUI, the desktop interface (\texttt{visualizer.py}) raises the limits to $100{,}000$ expansions and $20.0\,\text{s}$.
 
 \section{Conclusion}
-This report examined search strategies for the 8-Puzzle and designed a solver built around $A^*$ with Manhattan Distance. Checking input validity and inversion parity before search avoids wasted work on impossible boards, while consistent heuristic estimates guide expansion along shortest paths without revisiting closed states. Deterministic tie-breaking and resource limits keep every run reproducible in Task~3.
+This report examined search strategies for the 8-Puzzle and presented a solver based on $A^*$ with Manhattan Distance. On the one hand, checking input validity and inversion parity before search avoids unnecessary work on unsolvable boards. On the other hand, during search, a consistent heuristic guides expansion along shortest paths without revisiting closed states.
 
 \begin{thebibliography}{9}
 \small

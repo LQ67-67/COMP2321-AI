@@ -30,9 +30,11 @@
 \maketitle
 
 \section{Evaluation Scope and Benchmark Bias}
-Task~3 compared five search configurations across nine preset boards, recording solution length, node counts, and runtime, yet omitted peak memory despite space being a core search metric~\cite{russell2021}. The $87.5\%$ completion rate reported for BFS and $A^*(h_1)$ came from the $50{,}000$-node cap; both methods are complete and solve \texttt{C8} once uncapped.
+In task~3, this report compared five search configurations across nine preset boards and recorded solution length, node counts, and runtime. As a result, the $87.5\%$ completion rate for BFS and $A^*(h_1)$ resulted from the $50{,}000$-node cap. However, memory was not measured, even though as we all known that space is also a standard search metric~\cite{russell2021}. But both methods can solve the problem \texttt{C8} when that limit is removed.
 
-Across all $181{,}440$ solvable 8-Puzzle boards, the average shortest path takes $22$ moves and $85.2\%$ of boards require $19$ to $30$ moves (Table~\ref{tab:depth}). Six of Task~3's eight solvable presets (\texttt{C1} to \texttt{C6}) need $12$ or fewer moves, a shallow corner covering only $1.0\%$ of the state space, while zero presets sit between $19$ and $30$ moves. To measure representative performance~\cite{mcgeoch2007}, the benchmark suite evaluated $1{,}000$ random solvable boards sampled with fixed \texttt{seed = 2321} (\texttt{-{}-random-benchmark 1000 -{}-seed 2321 -{}-unbounded-median}).
+In the context of all $181{,}440$ possible solvable 8-Puzzles, the best solution is $22$ moves long, while $85.2\%$ of the boards require $19$ to $30$ moves (Table~\ref{tab:depth}). On the other hand, of the eight solvable presets in Task~3, only six (\texttt{C1} through \texttt{C6}) require $12$ or fewer moves, a range of solutions covering just $1.0\%$ of the state space. None of the presets lies in the range $19$ to $30$ moves. 
+
+Besides, for representative testing~\cite{mcgeoch2007}, we selected $1{,}000$ random boards using the seed \texttt{seed = 2321}.
 
 \begin{table}[!h]
 \centering
@@ -61,11 +63,11 @@ Across all $181{,}440$ solvable 8-Puzzle boards, the average shortest path takes
 \end{figure*}
 
 \section{Performance Analysis and Limitations}
-Figure~\ref{fig:eval_charts} and Table~\ref{tab:random} compare the preset suite against the random sample. On \texttt{C7}, $A^*(h_2)$ needed $252$ expansions against $13{,}164$ for BFS, and the parity check rejected \texttt{C9} with zero expansions. Across all $1{,}000$ random boards, $A^*(h_2)$ solved $100\%$ of cases optimally within $50{,}000$ expansions (median $484$ nodes), though one random board needed $10{,}957$ expansions versus $6{,}744$ on \texttt{C8}.
+Figure~\ref{fig:eval_charts} and Table~\ref{tab:random} compare the preset suite against the random sample. On \texttt{C7}, $A^*(h_2)$ needed $252$ expansions against $13{,}164$ for BFS, and the parity check rejected \texttt{C9} with zero expansions. Across all $1{,}000$ random boards, $A^*(h_2)$ solved $100\%$ of cases optimally within $50{,}000$ expansions.
 
 \begin{table}[!h]
 \centering
-\caption{Task~3 presets (C1 to C8) vs.\ $1{,}000$ random solvable boards (\texttt{seed = 2321}, $E_{\max}=50{,}000$). ``Shortest'' is the optimal share of solved runs; median nodes come from \texttt{-{}-unbounded-median}.}
+\caption{Task~3 presets (C1--C8) vs.\ \(1{,}000\) random solvable boards.}
 \label{tab:random}
 \footnotesize
 \setlength{\tabcolsep}{2.8pt}
@@ -84,7 +86,7 @@ $A^*$ ($h_2$)  & 100  & 100  & 100 & 100 & 484 \\
 \end{tabular}
 \end{table}
 
-Random sampling exposed sharp trade-offs in BFS and Greedy search. Under the $50{,}000$-node cap, BFS completion fell from $87.5\%$ to $35.7\%$, and uncapped BFS consumed $64.44\,\text{MiB}$ of traced memory on \texttt{C8} (versus $2.86\,\text{MiB}$ for $A^*(h_2)$). Greedy ($h_2$) finished every board quickly (median $335$ nodes), yet its optimal-path rate dropped from $75\%$ on presets to $5.2\%$ on random boards, averaging $21.5$ extra moves. Changing action order on \texttt{C8} also shifted Greedy ($h_1$) between $57$ and $63$ moves, and scaling to the $4\times 4$ 15-Puzzle would exceed in-memory limits.
+The random sample showed clear difference in BFS and Greedy search. Under the $50{,}000$-node cap, BFS completion fell from $87.5\%$ to $35.7\%$. Without the cap on \texttt{C8}, BFS used $64.44\,\text{MiB}$ of traced memory, compared with $2.86\,\text{MiB}$ for $A^*(h_2)$. Greedy ($h_2$) solved every board quickly, with a median of $335$ nodes. However, its optimal-path rate dropped from $75\%$ on the presets to $5.2\%$ on random boards, and its paths averaged $21.5$ extra moves. Changing the action order on \texttt{C8} also shifted Greedy ($h_1$) between $57$ and $63$ moves. Finally, scaling to the $4\times 4$ 15-Puzzle would exceed in-memory limits.
 
 \balance
 \section{Ethical Reflection and Improvements}
@@ -113,10 +115,12 @@ BFS trace logs $h$ and $f$ values unused by FIFO search & Display only active se
 \end{tabular}
 \end{table}
 
-Three practical changes would fix these issues. First, benchmarks should test boards from every difficulty band and track peak memory alongside runtime. Second, adding linear-conflict penalties to $h_2$ when two tiles block each other in the same row or column~\cite{hansson1992} can cut node expansions further. Third, returning clear optimality and truncation flags from the API makes every run easy to check and audit~\cite{acm2018}.
+Three practical changes can address these issues. First and foremost, benchmarks should test boards from every difficulty level and record peak memory alongside runtime. Second, adding linear-conflict penalties to $h_2$ when two tiles block each other in the same row or column~\cite{hansson1992} can reduce node expansions further. Third, the API should return clear optimality and truncation flags so that every run can be checked and audited~\cite{acm2018}.
 
 \section{Conclusion}
-Task~3's shallow presets overstated BFS completion ($87.5\%$ vs.\ $35.7\%$) and Greedy optimality ($75\%$ vs.\ $5.2\%$ under $h_2$). Across both the preset suite and $1{,}000$ random boards (\texttt{seed = 2321}), only $A^*$ with Manhattan Distance solved $100\%$ of cases optimally within the $50{,}000$-node budget, peaking at $2.86\,\text{MiB}$ of traced memory on \texttt{C8}.
+In the end, the shallow conclusion in Task~3 overstated BFS completion ($87.5\%$ compared with $35.7\%$) and Greedy optimality ($75\%$ compared with $5.2\%$ under $h_2$). Across $1{,}000$ random boards, only $A^*$ with Manhattan Distance solved $100\%$ of cases optimally within the $50{,}000$-node limit. On \texttt{C8}, its traced memory peaked at $2.86\,\text{MiB}$. 
+
+As a result , the best soultion for solving 8-puzzle board games is $A^*$ with Manhattan Distance Algorithm.
 
 \begin{thebibliography}{9}
 \small

@@ -1,6 +1,6 @@
 # Fdb version 4
-["pdflatex"] 1796785025.33855 "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task5/task5_evaluation_ethics.tex" "task5_evaluation_ethics.pdf" "task5_evaluation_ethics" 1796785026.37845 0
-  "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task5/task5_evaluation_ethics.tex" 1796784021.29251 8859 4b85351c2289a7d743980f4fb9bc37b7 ""
+["pdflatex"] 1796797131.9583 "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task5/task5_evaluation_ethics.tex" "task5_evaluation_ethics.pdf" "task5_evaluation_ethics" 1796797132.9512 0
+  "/Users/skim/Desktop/GitHub/COMP2321-AI/latex/task5/task5_evaluation_ethics.tex" 1796797131.85815 8816 81abaa852e8a48933fa83cb8b5103e77 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/inconsolata/i4-t1-4.enc" 1558214095 7693 0f2dce6d313c82989ec3a67fc24df2a0 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_25tcsq.enc" 1490131464 2921 8ca0eb0831f9bc5da080d3697cfe67bf ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/libertine/lbtn_76gpa5.enc" 1490131464 2933 9ad527ce78d7c5fa0a642dead095f172 ""
@@ -192,9 +192,9 @@
   "/usr/local/texlive/2026/texmf-var/web2c/pdftex/pdflatex.fmt" 1785245338 3636777 fff3ce0786bc8be53c2a1e2fe2f6b94f ""
   "/usr/local/texlive/2026/texmf.cnf" 1774209515 577 648cd9f92f9c0eac486f4c71c85cfbbe ""
   "eval_charts.pdf" 1796462314.97321 53422 0eab1b8276095c966a8abdbd03cce397 ""
-  "task5_evaluation_ethics.aux" 1796785026.21233 3350 7dca131502c24e251a7e21c3b8a4b9e2 "pdflatex"
-  "task5_evaluation_ethics.out" 1796785026.21295 928 931129cef43d7575e353ca4d73e0aa45 "pdflatex"
-  "task5_evaluation_ethics.tex" 1796784021.29251 8859 4b85351c2289a7d743980f4fb9bc37b7 ""
+  "task5_evaluation_ethics.aux" 1796797132.79298 3046 d361be96cebbb9513996683ac81d9f50 "pdflatex"
+  "task5_evaluation_ethics.out" 1796797132.79387 928 931129cef43d7575e353ca4d73e0aa45 "pdflatex"
+  "task5_evaluation_ethics.tex" 1796797131.85815 8816 81abaa852e8a48933fa83cb8b5103e77 ""
   (generated)
   "task5_evaluation_ethics.aux"
   "task5_evaluation_ethics.log"

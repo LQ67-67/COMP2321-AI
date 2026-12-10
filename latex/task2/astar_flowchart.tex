@@ -1,65 +1,52 @@
-\documentclass[tikz,border=6pt]{standalone}
+\documentclass[tikz,border=5pt]{standalone}
 \usepackage{tikz}
 \usepackage{amsmath}
 \usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc}
 
-\definecolor{ink}{HTML}{1E293B}
-\definecolor{muted}{HTML}{475569}
-\definecolor{blueborder}{HTML}{2563EB}
-\definecolor{bluefill}{HTML}{EFF6FF}
-\definecolor{amberborder}{HTML}{D97706}
-\definecolor{amberfill}{HTML}{FFFBEB}
-\definecolor{slateborder}{HTML}{475569}
-\definecolor{slatefill}{HTML}{F8FAFC}
-\definecolor{redborder}{HTML}{DC2626}
-\definecolor{redfill}{HTML}{FEF2F2}
-\definecolor{greenborder}{HTML}{16A34A}
-\definecolor{greenfill}{HTML}{F0FDF4}
-
 \begin{document}
 \begin{tikzpicture}[
-  font=\sffamily\footnotesize,
-  >={Stealth[length=2.2mm, width=1.6mm]},
+  font=\footnotesize,
+  >={Stealth[length=2.1mm, width=1.6mm]},
   startbox/.style={
-    rectangle, rounded corners=10pt,
-    draw=blueborder, fill=bluefill, line width=0.9pt,
-    text=ink, align=flush center, inner xsep=8pt, inner ysep=5pt,
+    rectangle, rounded corners=2.5pt,
+    draw=black!80, fill=gray!12, line width=0.72pt,
+    text=black!90, align=flush center, inner xsep=8pt, inner ysep=5pt,
     minimum width=4.2cm, minimum height=0.72cm
   },
   stepbox/.style={
-    rectangle, rounded corners=3.5pt,
-    draw=slateborder, fill=slatefill, line width=0.85pt,
-    text=ink, align=flush center, text width=4.15cm,
+    rectangle, rounded corners=2.5pt,
+    draw=black!80, fill=blue!6, line width=0.72pt,
+    text=black!90, align=flush center, text width=4.65cm,
     inner xsep=6pt, inner ysep=5pt,
     minimum height=0.80cm
   },
   initbox/.style={
-    stepbox, draw=blueborder, fill=bluefill
+    stepbox, draw=black!80, fill=gray!8
   },
   check/.style={
     diamond, aspect=2.45,
-    draw=amberborder, fill=amberfill, line width=0.85pt,
-    text=ink, align=flush center, inner xsep=2pt, inner ysep=1.5pt,
+    draw=black!80, fill=orange!12, line width=0.72pt,
+    text=black!90, align=flush center, inner xsep=2pt, inner ysep=1.5pt,
     minimum width=4.55cm, minimum height=1.08cm
   },
   goalcheck/.style={
-    check, draw=greenborder, fill=greenfill
+    check, draw=green!50!black, fill=green!7, line width=0.85pt
   },
   stopbad/.style={
-    rectangle, rounded corners=6pt,
-    draw=redborder, fill=redfill, line width=0.85pt,
-    text=redborder!80!black, align=flush center, inner xsep=6pt, inner ysep=4.5pt,
+    rectangle, rounded corners=2.5pt,
+    draw=orange!75!black, fill=orange!6, line width=0.72pt,
+    text=orange!75!black, align=flush center, inner xsep=6pt, inner ysep=4.5pt,
     minimum width=2.45cm, minimum height=0.74cm
   },
   stopgood/.style={
-    rectangle, rounded corners=6pt,
-    draw=greenborder, fill=greenfill, line width=0.95pt,
-    text=greenborder!75!black, align=flush center, inner xsep=6pt, inner ysep=5pt,
+    rectangle, rounded corners=2.5pt,
+    draw=green!50!black, fill=green!7, line width=0.85pt,
+    text=green!45!black, align=flush center, inner xsep=6pt, inner ysep=5pt,
     minimum width=2.45cm, minimum height=0.78cm
   },
-  arrow/.style={->, line width=0.85pt, draw=ink!85},
-  looparrow/.style={->, line width=0.95pt, draw=blueborder!90!black},
-  yn/.style={font=\sffamily\scriptsize\bfseries, text=muted, fill=white, inner sep=1.5pt}
+  arrow/.style={->, line width=0.75pt, draw=black!80},
+  looparrow/.style={->, line width=0.95pt, draw=blue!65!black},
+  yn/.style={font=\scriptsize\bfseries, text=black!75, fill=white, inner sep=1.5pt}
 ]
 
 % ── Straight central spine (x = 0) ───────────────────────────────────────────
@@ -140,10 +127,10 @@
 \draw[arrow] (goal.west) -- node[yn, above=1.5pt] {Yes} (done.east);
 
 % ── Single clean orthogonal loop-back on the right ───────────────────────────
-\coordinate (loop_x) at (3.00, 0);
-\draw[looparrow, rounded corners=4pt]
+\coordinate (loop_x) at (3.15, 0);
+\draw[looparrow, rounded corners=2.5pt]
   (expand.east) -- (loop_x |- expand.east)
-  -- node[yn, text=blueborder!90!black, right=2pt, pos=0.5] {Next step}
+  -- node[yn, text=blue!65!black, fill=white, inner sep=2pt, pos=0.5] {Next step}
   (loop_x |- active.east) -- (active.east);
 
 \end{tikzpicture}
