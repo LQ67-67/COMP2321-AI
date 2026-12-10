@@ -1,13 +1,27 @@
+# macOS
 .DS_Store
-.idea/inspectionProfiles/profiles_settings.xml
-.idea/modules.xml
-.idea/test01.iml
-.idea/Untitled.iml
-__pycache__/agent.cpython-312.pyc
-1.md
-__pycache__/visualizer.cpython-312.pyc
+
+# Python cache & local virtual environment
+__pycache__/
+*.pyc
+.venv/
+
+# IDE
+.idea/
+
+# LaTeX build artifacts & logs
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
+*.out
+*.synctex.gz
+
+# Coursework brief & reference PDFs
 COMP2321_-_Coursework_1_Updated.pdf
-.idea/misc.xml
-.idea/test03.iml
+docs/
+
+# Scratch / legacy patterns
+1.md
 latex/task2/page_*.png
 latex/task2/test_tikz*
